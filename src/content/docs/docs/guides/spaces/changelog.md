@@ -22,6 +22,17 @@ description: "What changed in HappyView's atproto spaces, release by release."
 - **`notifyCredentialsRevoked`**, the Nov 12 name, is sent first and taken beside `notifyCredentialRevoked`.
 - **Commit MACs in both revisions** when syncing a repo from its author's PDS. See [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses).
 
+### Blobs
+
+- **`getBlob` reads a native repo's blob through `com.atproto.space.getBlob`** on the author's PDS, with the author's OAuth session or, for a space HappyView hosts, a space credential HappyView issues itself. Public `sync.getBlob` doesn't serve a blob that only space records reference. It's still tried when the space call fails. See [Getting a blob](/docs/guides/spaces/records#getting-a-blob).
+- **HappyView keeps copies of the blobs in the repos it holds.** `uploadBlob` keeps a copy, space records hold it, and a copy nothing holds is deleted after an hour. A migration to the author's PDS uploads them. See [Blob copies](/docs/guides/spaces/records#blob-copies).
+- **New variable `SPACES_BLOB_MAX_BYTES`** (default 2,000,000). A write to a repo HappyView holds that references a larger blob is refused with `BlobTooLarge`.
+- **Blob responses carry the reference PDS's headers:** `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and a sandboxing `Content-Security-Policy`.
+
+### Spaces HappyView doesn't host
+
+- **Calls for a space HappyView doesn't host go to the caller's own PDS**, as the caller, for the methods Proposal 0016 implements on the user's PDS. This covers personal spaces. Space-host methods, space credentials and anonymous calls aren't forwarded. See [Spaces HappyView doesn't host](/docs/guides/spaces#spaces-happyview-doesnt-host).
+
 ---
 
 ## v2.17 beta and v3 alpha: Space moderation and access checks

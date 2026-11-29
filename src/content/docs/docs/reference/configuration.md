@@ -131,6 +131,7 @@ The three concurrency settings take effect on the next backfill. The backfill co
 | `HAPPYVIEW_INSTANCE_ID` | `HOSTNAME`, then the system's hostname, then a random id | Names this process in stored script metrics, trimmed and cut to 128 characters. Give each instance sharing a database its own. |
 | `SCRIPT_METRICS_ENABLED` | `true` | `true` or `false`. Whether scripts' timings are recorded for the [**Script performance**](/docs/reference/admin/metrics) page. Instance setting `script_metrics_enabled`. |
 | `FEATURE_SPACES_ENABLED` | `false` | `true` turns on [atproto spaces](/docs/guides/spaces), which are off by default. Instance setting `feature.spaces_enabled`: a stored value wins over this variable, unless the setting is [fixed](#settings-a-hosting-platform-fixes). |
+| `SPACES_BLOB_MAX_BYTES` | `2000000` | Largest space blob, in bytes, that HappyView keeps a copy of for a repository it holds. The default is Bluesky's image limit (`app.bsky.embed.images`, `maxSize`). A record in such a repository that references a larger blob is refused with `BlobTooLarge`. A value that isn't a positive whole number is logged and the default is used. See [Getting a blob](/docs/guides/spaces/records#getting-a-blob). |
 
 An out-of-range script limit in the environment is logged and the default is used; one saved as an instance setting is refused when saved. See [Limits](/docs/reference/scripts/limits).
 

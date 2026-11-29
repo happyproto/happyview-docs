@@ -214,6 +214,33 @@ When HappyView syncs a native repository, it authenticates the PDS's latest comm
 
 A commit that can't be authenticated isn't synced.
 
+## Spaces HappyView doesn't host
+
+A space's host is the `#atproto_pds` service of its authority's DID. Each author's records and blobs are served by that author's own PDS. A personal space, such as one with `com.atproto.personalspace.policy`, is anchored on the user's own DID, so its host is the user's PDS and all of its records are in the user's own repo there.
+
+When a call names a space HappyView doesn't host, HappyView sends it to the caller's own PDS as the caller, the way it forwards an [unrecognised method](/docs/reference/xrpc#xrpc-proxy). This applies only to a caller signed in through an app's DPoP session. The PDS's answer is passed back, including a blob's `Content-Type`.
+
+These methods are forwarded:
+
+- Repo reads: `getRecord`, `listRecords`, `getBlob`, `listBlobs`, `getLatestCommit`, `getRepoState`, `getRepo`, `listRepoOps`
+- Writes: `createRecord`, `putRecord`, `deleteRecord`, `applyWrites`, `clearRecords`
+- `getDelegationToken`
+- Managing a space the caller is the authority of: `getSpace`, `updateSpace`, `deleteSpace`, `removeWriter`, `exportSpaceMeta`, `importSpaceMeta`, `importRepo`, and the `memberspace` and `simplespace` member methods
+- The `dev.happyview.space.*` aliases, under the `com.atproto.space.*` names they stand for (`getMemberGrant` as `getDelegationToken`)
+- `com.atproto.simplespace.addMember`, as `putMember`
+
+The instance's [proxy mode](/docs/reference/admin/xrpc-proxy) applies, but not its routing for unknown methods: these always go to the caller's PDS.
+
+The space is sent in the `at:space/` form, and in the `at://` form once if the PDS refuses that one. A `getBlob` without `repo` names the caller's own repo. A body over 2 MiB is refused with `413 PayloadTooLarge`. An answer that isn't JSON is served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
+
+These calls aren't forwarded, and HappyView answers them as before:
+
+- Space-host and syncer methods, such as `authorizeSpaceSync`, `listWriters` and the `notify*` methods. Send these to the space authority's `#atproto_pds`.
+- Calls authenticated by a [space credential](/docs/guides/spaces/credentials). Present the credential to the host that serves the data: the author's PDS for records and blobs, or the authority's `#atproto_pds` for the space.
+- Anonymous calls, and calls signed in with a dashboard session cookie.
+
+Reading other members' repos in a space hosted elsewhere takes a space credential from that space's host. With it, call each member's PDS directly.
+
 ## Alignment with Proposal 0016
 
 HappyView implements [atproto Proposal 0016](https://github.com/bluesky-social/proposals) (Permissioned Data) with some HappyView-specific extensions.

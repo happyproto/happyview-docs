@@ -1561,7 +1561,35 @@ To stay in sync, a syncer keeps the last `spaceRev` it processed and passes it a
 
 ## Getting a blob
 
-`getBlob` returns a blob from a space. The blob must be referenced by a record in the space, or the call returns `404 Not Found`. HappyView fetches it from the author's PDS and passes it through with access control.
+`getBlob` returns a blob from a space. When the call names a `repo`, a record in that repo in the space must reference the blob, or the call returns `400 BlobNotFound`, as the reference PDS does. Without `repo`, as HappyView's earlier routes took it, any record in the space may reference it, and a blob none does returns `404 Not Found`.
+
+In Proposal 0016 a space blob is stored by its author's repo host, and is served only through `com.atproto.space.getBlob`. Public `com.atproto.sync.getBlob` doesn't serve a blob that only space records reference. Where HappyView gets the blob depends on where the author's repo lives (see [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses)):
+
+- **`native`**: HappyView calls `com.atproto.space.getBlob` on the author's PDS, and checks that the bytes match the CID. It uses the author's OAuth session when it holds one. Otherwise, when the space is one HappyView hosts, it uses a [space credential](/docs/guides/spaces/credentials) it issues itself. If neither works, it serves its own copy if it still holds one, and then tries public `sync.getBlob`.
+- **`polyfill` or `migrating`**: HappyView holds the repository, so it serves its own copy of the blob (see [Blob copies](#blob-copies)). Without one, it tries public `sync.getBlob`, which only works for a blob that a public record also references.
+
+### Blob copies
+
+For a repository HappyView holds, HappyView is the blob's host, so it keeps the bytes:
+
+1. `com.atproto.repo.uploadBlob` through HappyView keeps a copy, under the uploader's DID, and still sends the upload to their PDS. It does so only while [spaces are enabled](/docs/guides/spaces#feature-flag), and not for an uploader whose every space repository is on their PDS.
+2. A space record in a repository HappyView holds, that references the blob, holds the copy. Deleting the record, or its space, releases it.
+3. A copy no record holds is deleted after an hour. The sweep runs every 10 minutes.
+4. When the repository moves to its author's PDS, HappyView uploads the copies its records reference before replaying the records, so the PDS holds them too. Once the move completes, the PDS serves them, and HappyView's copies are released.
+
+An account may have at most 10 times `SPACES_BLOB_MAX_BYTES` of copies no record holds yet. An upload past that is still sent to the PDS, without a copy.
+
+The copies are stored in HappyView's database, and count toward its size.
+
+HappyView keeps copies of blobs up to `SPACES_BLOB_MAX_BYTES` (default 2,000,000 bytes, Bluesky's image limit). A write to a repository HappyView holds that references a larger blob is refused:
+
+```json
+{ "error": "BlobTooLarge", "message": "blob bafkrei... is 5242880 bytes; this instance keeps space blobs of at most 2000000 bytes" }
+```
+
+:::caution
+A blob with no copy can't be served for a repository HappyView holds, because the PDS won't serve it either. That includes a blob uploaded straight to the author's PDS rather than through HappyView, one uploaded while spaces were off, and one uploaded before this release. Upload space blobs through HappyView, and re-upload older ones.
+:::
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -1652,12 +1680,13 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.getBlob?space=at://di
 
 **Parameters:**
 
-| Field   | Type   | Required | Description              |
-| ------- | ------ | -------- | ------------------------ |
-| `space` | string | Yes      | The space URI            |
-| `cid`   | string | Yes      | The CID of the blob      |
+| Field   | Type   | Required | Description                                                                 |
+| ------- | ------ | -------- | --------------------------------------------------------------------------- |
+| `space` | string | Yes      | The space URI                                                               |
+| `repo`  | string | No       | The DID of the repo whose records reference the blob. The lexicon requires it; HappyView also takes a call without it. |
+| `cid`   | string | Yes      | The CID of the blob                                                         |
 
-The response body is the raw blob data with the original `Content-Type` header preserved.
+The response body is the raw blob, with the `Content-Type` it was uploaded with. As on the reference PDS, the response also carries `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and `Content-Security-Policy: default-src 'none'; sandbox`, so a browser won't render or run it as a page. An `<img>` or `<video>` element still displays it.
 
 ## Listing blobs
 
