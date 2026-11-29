@@ -3,7 +3,7 @@ title: "Project"
 description: "Admin API endpoints for deploying a project bundle to an instance and reading which one it serves."
 ---
 
-Admin API endpoints for deploying a project: the `happyview.toml` and `src/` that `hpy deploy` sends. A deploy is built by the same loader that builds `HAPPYVIEW_PROJECT` at boot, so a bundle that deploys is one that would boot. Both endpoints need `project:deploy`.
+Admin API endpoints for deploying a project: the `happyview.toml` and `src/` that `hpy deploy` sends. A deploy is built by the same loader that builds `HAPPYVIEW_PROJECT` at boot, so a bundle that deploys is one that would boot. Every endpoint needs `project:deploy`.
 
 ```sh
 # All examples assume $TOKEN is an API key (hv_...)
@@ -12,7 +12,23 @@ AUTH="Authorization: Bearer $TOKEN"
 
 A deployed project is fully owned by the deploy: a lexicon or script removed from the bundle is removed from the instance. Lexicons and scripts created in the dashboard are never touched. A project file with the same id as a dashboard one answers in its place, with a warning, and removing the file lets the dashboard one answer again.
 
-An instance started with `HAPPYVIEW_PROJECT` takes its project from that directory, and both endpoints answer `409` with `{"error": "ProjectFromFile"}`.
+An instance started with `HAPPYVIEW_PROJECT` takes its project from that directory, and every endpoint answers `409` with `{"error": "ProjectFromFile"}`.
+
+## Dashboard edits and drift
+
+A lexicon or script the deployed project defines can be changed through the [lexicon](/docs/reference/admin/lexicons#lexicons-a-project-file-defines) and [script](/docs/reference/admin/scripts#scripts-a-project-file-defines) endpoints, and so the dashboard. The change is made to the deployed bundle's own files and the result is stored as a new bundle, built and served as a deploy is. `happyview.toml` is edited in place, keeping its comments and layout.
+
+The bundle the last `PUT /admin/project` stored is the **base**. Every change made since is **drift**, listed by [`GET /admin/project`](#get-the-deployed-project). For each place drift touched, a deploy compares the base, the bundle served now and the upload:
+
+| The upload's version | State | |
+| --- | --- | --- |
+| matches what is served | | Not drift: the upload carries the change |
+| matches the base | `remote` | The deploy would undo a change made on the instance |
+| differs from both | `conflict` | Changed on both sides |
+
+A deploy that would undo any drift is refused with `409 ProjectDrift`, unless it sends `force=true`. A dry run is never refused and reports the drift. `hpy happyview sync` fetches the base and the served bundle from [`GET /admin/project/bundles/{sha256}`](#get-a-kept-bundle) and merges them into the project.
+
+Changes are kept apart from each other: two edits, or an edit and a deploy, that start from the same bundle can't both land. The second starts again from the first's result, or a deploy answers `412`.
 
 ## Deploy a project
 
@@ -20,7 +36,7 @@ An instance started with `HAPPYVIEW_PROJECT` takes its project from that directo
 PUT /admin/project?dry_run=true
 ```
 
-`dry_run` is optional and defaults to `false`.
+`dry_run` and `force` are optional and default to `false`. `force=true` deploys over [drift](#dashboard-edits-and-drift).
 
 The body is a tar.gz (`Content-Type: application/gzip`) of paths relative to the project root:
 
@@ -69,6 +85,8 @@ curl -X PUT "http://localhost:3000/admin/project" \
 | `changes`     | What the deploy changes, compared with the project being served. Each kind has `added`, `changed` and `removed`   |
 | `backfills`   | Collections whose backfill started, or on a dry run would start                                                   |
 | `warnings`    | Problems that did not stop the deploy, each with `path`, `message` and sometimes `line`                           |
+| `drift`       | The [drift](#dashboard-edits-and-drift) this bundle would undo, each with `kind`, `id`, `path`, `key` (inside `happyview.toml`), `state`, `at` and `by`. On a forced deploy, what it undid |
+| `plugin_drift` | Interpreters and libraries installed at another version than the base recorded, each with `id`, `deployed` and `installed`. Reported, never refused: the client installs plugins before it deploys |
 
 `changes` keys:
 
@@ -91,7 +109,8 @@ A backfill starts only for a record lexicon declared with `[lexicons."<nsid>"] b
 | 400    | the reason, as text  | The body could not be read                                                               |
 | 403    | `InsufficientPermissions` | The caller lacks `project:deploy`; the message names it                             |
 | 409    | `ProjectFromFile`    | The instance serves `HAPPYVIEW_PROJECT`                                                  |
-| 412    | `PreconditionFailed` | `If-Match` does not name the deployed project. `current` holds its `sha256`, or `null` |
+| 409    | `ProjectDrift`       | The deploy would undo [drift](#dashboard-edits-and-drift). `drift` lists it. Nothing was applied |
+| 412    | `PreconditionFailed` | `If-Match` does not name the deployed project, or another change landed while this one was stored. `current` holds its `sha256`, or `null` |
 | 413    | `BundleTooLarge`     | The body is over 50 MiB                                                                  |
 | 422    | `InvalidProject`     | The bundle is unsafe or the project does not build. Nothing was applied                 |
 
@@ -124,11 +143,36 @@ curl http://localhost:3000/admin/project -H "$AUTH"
 
 ```json
 {
-  "sha256": "4b1e…",
-  "deployed_at": "2026-10-28T18:04:11.502+00:00",
-  "deployed_by": "did:plc:abc123"
+  "sha256": "7c0d…",
+  "deployed_at": "2026-10-29T09:12:40.118+00:00",
+  "deployed_by": "did:plc:editor",
+  "origin": "dashboard",
+  "base": {
+    "sha256": "4b1e…",
+    "deployed_at": "2026-10-28T18:04:11.502+00:00",
+    "deployed_by": "did:plc:abc123"
+  },
+  "drift": [
+    {
+      "kind": "lexicon",
+      "id": "com.example.post",
+      "path": "happyview.toml",
+      "key": ["lexicons", "com.example.post", "indexed"],
+      "at": "2026-10-29T09:12:40.118+00:00",
+      "by": "did:plc:editor"
+    }
+  ],
+  "plugin_drift": []
 }
 ```
+
+| Field | Description |
+| --- | --- |
+| `sha256`, `deployed_at`, `deployed_by` | The bundle served now |
+| `origin` | `hpy` for a bundle a deploy sent, `dashboard` for one a dashboard edit made |
+| `base` | The last deploy |
+| `drift` | Every place changed since `base`, the newest change to each. `kind` is `lexicon`, `script`, `network_lexicon` or `labeler`. `key` is set for a key of `happyview.toml`; for a network lexicon or labeler it names the list it left |
+| `plugin_drift` | Interpreters and libraries installed at another version than `base` recorded |
 
 When the stored project did not build at boot, for example because an interpreter it needs was uninstalled, the instance still starts but serves no project, and the response carries the reason. Deploying again, after fixing what the problems name, clears it:
 
@@ -150,5 +194,13 @@ When the stored project did not build at boot, for example because an interprete
 ```
 
 An instance with nothing deployed yet answers `404` with `{"error": "NoProject"}`.
+
+## Get a kept bundle
+
+```
+GET /admin/project/bundles/{sha256}
+```
+
+Answers a kept bundle as `application/gzip`: the base, the one served now, or one of the few before it. `404` for any other hash.
 
 A deploy reaches the instance that received it. Other instances sharing the database serve it from their next restart.

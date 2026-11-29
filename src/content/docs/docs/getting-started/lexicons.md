@@ -71,7 +71,7 @@ A network lexicon is indexed like our own, but it never backfills on its own; st
 
 ## Lexicons added in the dashboard
 
-An operator can also add a lexicon to an instance in the dashboard, under **Data > Lexicons**, or through the admin API. Those **uploaded lexicons** live in that instance's database, not in our project. When a project file and an uploaded lexicon have the same NSID, the project's wins, and the dashboard refuses to change or delete it.
+An operator can also add a lexicon to an instance in the dashboard, under **Data > Lexicons**, or through the admin API. Those **uploaded lexicons** live in that instance's database, not in our project. When a project file and an uploaded lexicon have the same NSID, the project's wins. Changing it in the dashboard changes the deployed project's file, which `hpy happyview sync` brings back into our project.
 
 ## Removing a lexicon
 

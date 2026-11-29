@@ -232,7 +232,7 @@ The `id` must be a valid [NSID](https://atproto.com/specs/nsid). It is the
 lexicon's primary key, the XRPC method it is served at, and, for record
 lexicons, the collection HappyView filters Jetstream on. A document with no
 string `id`, or an `id` that is empty or malformed, is rejected with
-`400 Bad Request`, and an `id` a project file defines with `409 Conflict`.
+`400 Bad Request`. An `id` a deployed project defines is written to that project; see [Lexicons a project file defines](#lexicons-a-project-file-defines).
 
 **Response**: `201 Created` (new) or `200 OK` (upsert)
 
@@ -434,7 +434,9 @@ curl http://127.0.0.1:3000/admin/lexicons -H "$AUTH"
 | `source`, `layer` | string | The layer answering for this id. Both carry the same value; read `layer` |
 | `path` | string \| null | The project-relative file, for a project lexicon only |
 | `shadows_stored` | boolean | A stored row sits under this project file and answers again when the file goes |
-| `declared` | boolean | Listed under `[network_lexicons] include` in `happyview.toml`, so a delete is refused |
+| `declared` | boolean | Listed under `[network_lexicons] include` in the `happyview.toml` the instance boots from, so a delete is refused. One the deployed project lists is not `declared`: a delete takes it out of that list |
+| `locked` | boolean | Defined by a project file on the instance's own disk (`HAPPYVIEW_PROJECT`), so it can't be changed through the API |
+| `edited_since_deploy` | object \| null | For a project lexicon changed through the API since the last deploy: `at` and `by` (a DID) |
 | `authority_did` | string \| null | The authority a network lexicon was fetched from |
 | `last_fetched_at` | string \| null | When a network lexicon was last fetched |
 | `token_cost` | number \| null | The token cost, if set |
@@ -683,10 +685,16 @@ curl http://127.0.0.1:3000/admin/lexicons/xyz.statusphere.status/record-count -H
 
 ## Lexicons a project file defines
 
-When the instance runs a project, a lexicon defined by a file under `src/` answers ahead of any stored row with the same id. Uploading, deleting, adding as a network lexicon or removing as one is refused with `409 Conflict`:
+When the instance runs a project, a lexicon defined by a file under `src/` answers ahead of any stored row with the same id.
+
+On a [deployed](/docs/reference/admin/project) project, an upload or delete changes the project itself. The document is written to the lexicon's file, `indexed`, `rate_limited`, `backfill` and `token_cost` go to its `[lexicons."<nsid>"]` table in `happyview.toml`, and a delete removes both. A setting left out of an upload keeps the project's value. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A change the project would not build with is refused with `400 Bad Request`, and nothing changes. The upload answers `200 OK` with the edit's `project` report, and never starts a backfill.
+
+Removing a network lexicon that the deployed `happyview.toml` lists under `[network_lexicons] include` takes it out of that list.
+
+On an instance started with `HAPPYVIEW_PROJECT`, the files are on the instance's own disk, and every change is refused with `409 Conflict`:
 
 ```
-{ "error": "defined by the project file src/lexicons/com/example/thing.json; change that file instead" }
+{ "error": "defined by src/lexicons/com/example/thing.json in the project this instance serves from disk (HAPPYVIEW_PROJECT); change that file instead" }
 ```
 
 A stored row the file shadows is kept as it is and answers again when the file is removed.
