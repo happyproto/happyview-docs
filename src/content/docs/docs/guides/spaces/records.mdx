@@ -1561,7 +1561,7 @@ To stay in sync, a syncer keeps the last `spaceRev` it processed and passes it a
 
 ## Getting a blob
 
-`getBlob` returns a blob from a space. A record in the space must reference the blob, or the call returns `BlobNotFound`. When the call names a `repo`, that repo's records must reference it.
+`getBlob` returns a blob from a space. When the call names a `repo`, a record in that repo in the space must reference the blob, or the call returns `400 BlobNotFound`, as the reference PDS does. Without `repo`, as HappyView's earlier routes took it, any record in the space may reference it, and a blob none does returns `404 Not Found`.
 
 In Proposal 0016 a space blob is stored by its author's repo host, and is served only through `com.atproto.space.getBlob`. Public `com.atproto.sync.getBlob` doesn't serve a blob that only space records reference. Where HappyView gets the blob depends on where the author's repo lives (see [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses)):
 
@@ -1572,10 +1572,12 @@ In Proposal 0016 a space blob is stored by its author's repo host, and is served
 
 For a repository HappyView holds, HappyView is the blob's host, so it keeps the bytes:
 
-1. `com.atproto.repo.uploadBlob` through HappyView keeps a copy, under the uploader's DID, and still sends the upload to their PDS.
-2. A space record that references the blob holds the copy. Deleting the record, or its space, releases it.
+1. `com.atproto.repo.uploadBlob` through HappyView keeps a copy, under the uploader's DID, and still sends the upload to their PDS. It does so only while [spaces are enabled](/docs/guides/spaces#feature-flag), and not for an uploader whose every space repository is on their PDS.
+2. A space record in a repository HappyView holds, that references the blob, holds the copy. Deleting the record, or its space, releases it.
 3. A copy no record holds is deleted after an hour. The sweep runs every 10 minutes.
-4. When the repository moves to its author's PDS, HappyView uploads the copies its records reference before replaying the records, so the PDS holds them too.
+4. When the repository moves to its author's PDS, HappyView uploads the copies its records reference before replaying the records, so the PDS holds them too. Once the move completes, the PDS serves them, and HappyView's copies are released.
+
+An account may have at most 10 times `SPACES_BLOB_MAX_BYTES` of copies no record holds yet. An upload past that is still sent to the PDS, without a copy.
 
 The copies are stored in HappyView's database, and count toward its size.
 
@@ -1586,7 +1588,7 @@ HappyView keeps copies of blobs up to `SPACES_BLOB_MAX_BYTES` (default 2,000,000
 ```
 
 :::caution
-A blob uploaded straight to the author's PDS, not through HappyView, has no copy. HappyView can't serve it for a repository it holds, because the PDS won't serve it either. Upload space blobs through HappyView.
+A blob with no copy can't be served for a repository HappyView holds, because the PDS won't serve it either. That includes a blob uploaded straight to the author's PDS rather than through HappyView, one uploaded while spaces were off, and one uploaded before this release. Upload space blobs through HappyView, and re-upload older ones.
 :::
 
 <Tabs syncKey="lang">

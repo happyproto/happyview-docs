@@ -227,8 +227,11 @@ These methods are forwarded:
 - `getDelegationToken`
 - Managing a space the caller is the authority of: `getSpace`, `updateSpace`, `deleteSpace`, `removeWriter`, `exportSpaceMeta`, `importSpaceMeta`, `importRepo`, and the `memberspace` and `simplespace` member methods
 - The `dev.happyview.space.*` aliases, under the `com.atproto.space.*` names they stand for (`getMemberGrant` as `getDelegationToken`)
+- `com.atproto.simplespace.addMember`, as `putMember`
 
 The instance's [proxy mode](/docs/reference/admin/xrpc-proxy) applies, but not its routing for unknown methods: these always go to the caller's PDS.
+
+The space is sent in the `at:space/` form, and in the `at://` form once if the PDS refuses that one. A `getBlob` without `repo` names the caller's own repo. A body over 2 MiB is refused with `413 PayloadTooLarge`. An answer that isn't JSON is served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
 
 These calls aren't forwarded, and HappyView answers them as before:
 
