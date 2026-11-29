@@ -1561,7 +1561,12 @@ To stay in sync, a syncer keeps the last `spaceRev` it processed and passes it a
 
 ## Getting a blob
 
-`getBlob` returns a blob from a space. The blob must be referenced by a record in the space, or the call returns `404 Not Found`. HappyView fetches it from the author's PDS and passes it through with access control.
+`getBlob` returns a blob from a space. A record in the space must reference the blob, or the call returns `BlobNotFound`. When the call names a `repo`, that repo's records must reference it.
+
+In Proposal 0016 a space blob is stored by its author's repo host, and is served only through `com.atproto.space.getBlob`. Public `com.atproto.sync.getBlob` doesn't serve a blob that only space records reference. Where HappyView gets the blob depends on where the author's repo lives (see [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses)):
+
+- **`native`**: HappyView calls `com.atproto.space.getBlob` on the author's PDS with the author's OAuth session, and checks that the bytes match the CID. If that fails, it tries public `sync.getBlob`.
+- **`polyfill` or `migrating`**: HappyView fetches the blob from the author's PDS with public `sync.getBlob`. This only works for a blob that a public record also references.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -1652,12 +1657,13 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.getBlob?space=at://di
 
 **Parameters:**
 
-| Field   | Type   | Required | Description              |
-| ------- | ------ | -------- | ------------------------ |
-| `space` | string | Yes      | The space URI            |
-| `cid`   | string | Yes      | The CID of the blob      |
+| Field   | Type   | Required | Description                                                                 |
+| ------- | ------ | -------- | --------------------------------------------------------------------------- |
+| `space` | string | Yes      | The space URI                                                               |
+| `repo`  | string | No       | The DID of the repo whose records reference the blob. The lexicon requires it; HappyView also takes a call without it. |
+| `cid`   | string | Yes      | The CID of the blob                                                         |
 
-The response body is the raw blob data with the original `Content-Type` header preserved.
+The response body is the raw blob, with the `Content-Type` it was uploaded with. As on the reference PDS, the response also carries `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and `Content-Security-Policy: default-src 'none'; sandbox`, so a browser won't render or run it as a page. An `<img>` or `<video>` element still displays it.
 
 ## Listing blobs
 
