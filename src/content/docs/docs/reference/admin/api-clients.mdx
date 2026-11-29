@@ -92,6 +92,7 @@ interface ApiClient {
   updated_at: string;
   parent_client_id: string | null;
   owner_did: string | null;
+  require_space_consent: boolean;
 }
 
 const response = await fetch("http://127.0.0.1:3000/admin/api-clients", {
