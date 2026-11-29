@@ -24,7 +24,9 @@ description: "What changed in HappyView's atproto spaces, release by release."
 
 ### Blobs
 
-- **`getBlob` reads a native repo's blob through `com.atproto.space.getBlob`** on the author's PDS, with the author's OAuth session. Public `sync.getBlob` doesn't serve a blob that only space records reference. It's still tried when the space call fails. See [Getting a blob](/docs/guides/spaces/records#getting-a-blob).
+- **`getBlob` reads a native repo's blob through `com.atproto.space.getBlob`** on the author's PDS, with the author's OAuth session or, for a space HappyView hosts, a space credential HappyView issues itself. Public `sync.getBlob` doesn't serve a blob that only space records reference. It's still tried when the space call fails. See [Getting a blob](/docs/guides/spaces/records#getting-a-blob).
+- **HappyView keeps copies of the blobs in the repos it holds.** `uploadBlob` keeps a copy, space records hold it, and a copy nothing holds is deleted after an hour. A migration to the author's PDS uploads them. See [Blob copies](/docs/guides/spaces/records#blob-copies).
+- **New variable `SPACES_BLOB_MAX_BYTES`** (default 2,000,000). A write to a repo HappyView holds that references a larger blob is refused with `BlobTooLarge`.
 - **Blob responses carry the reference PDS's headers:** `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and a sandboxing `Content-Security-Policy`.
 
 ### Spaces HappyView doesn't host
