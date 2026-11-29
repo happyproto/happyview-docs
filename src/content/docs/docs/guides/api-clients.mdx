@@ -50,6 +50,8 @@ Go to **Access > API Clients**, click **Create API Client** and fill in:
 - **Allowed Origins:** (public clients only) which `Origin` headers to accept
 - **Scopes:** `atproto` is always included; add custom scopes if your instance uses them
 
+For local development, the Client ID URL can be an atproto loopback client ID instead: `http://localhost`, optionally followed by `redirect_uri` and `scope` query parameters, such as the one [`buildLoopbackClientId`](/docs/reference/sdk/oauth-client-browser#local-development) builds. The authorization server ties your app's tokens to that string, and HappyView sends it as you entered it, so enter the client ID your app signs in with, character for character.
+
 Save the client secret immediately. It's only shown once and is hashed before storage.
 
 ### From the API
