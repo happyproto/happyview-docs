@@ -50,7 +50,7 @@ A missing permission names it, and a server error carries an id to find in the i
 | `401 Unauthorized` | Missing or invalid credentials |
 | `403 Forbidden` | The caller isn't an operator, lacks the permission, or used a credential the route doesn't accept |
 | `404 Not Found` | The lexicon, user, job or other resource doesn't exist |
-| `409 Conflict` | The change conflicts with the current state, such as a lexicon a project file defines |
+| `409 Conflict` | The change conflicts with the current state, such as a lexicon a project file on the instance's disk defines, or a deploy that would undo dashboard edits |
 | `412 Precondition Failed` | An `If-Match` didn't match, as on [Project](/docs/reference/admin/project) |
 | `413 Payload Too Large` | A body over its limit, such as a project bundle |
 | `422 Unprocessable Entity` | Well-formed input that can't be applied, such as a project that doesn't build |
@@ -164,6 +164,7 @@ Each admin API endpoint requires a specific permission. See the [Permissions gui
 | `GET /admin/identity/resolve`            | Any operator               |
 | `PUT /admin/project`                     | `project:deploy`           |
 | `GET /admin/project`                     | `project:deploy`           |
+| `GET /admin/project/bundles/{sha256}`    | `project:deploy`           |
 | `GET /admin/linked-repos`                | `linked-repos:read`        |
 | `POST /admin/linked-repos`               | `linked-repos:create`      |
 | `POST /admin/linked-repos/{id}/authorize` | `linked-repos:create`     |

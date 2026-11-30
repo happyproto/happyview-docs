@@ -25,7 +25,7 @@ For a record lexicon, **Index records from the network** decides whether the ins
 
 #### Indexing a lexicon's collection
 
-A record lexicon's page has an **Indexed** switch, which sets whether the instance ingests the collection from the network. It works for local and network lexicons, including a network lexicon listed in `happyview.toml`, and needs `lexicons:create`. A lexicon from a project file shows **Indexed** as read-only; set `indexed` in its [`[lexicons."<nsid>"]` table](/docs/guides/configuration) instead.
+A record lexicon's page has an **Indexed** switch, which sets whether the instance ingests the collection from the network. It works for local and network lexicons, including a network lexicon listed in `happyview.toml`, and needs `lexicons:create`. A lexicon from a deployed project can be edited here too, **Indexed** included; the change is made to the project's files on the instance and marked **Edited since deploy** until the next deploy. Run `hpy happyview sync` to bring it into your project (see [Changes made in the dashboard](/docs/getting-started/deploying#changes-made-in-the-dashboard)). A lexicon from a project the instance reads from its own disk (`HAPPYVIEW_PROJECT`) is read-only; change its file instead.
 
 Turning the switch on indexes new records from then on. It doesn't fetch older ones; start a [backfill](#backfills) for those. Turning it off stops ingesting and keeps the records already stored. For a network lexicon, changing the switch also fetches the lexicon's current version from the network.
 

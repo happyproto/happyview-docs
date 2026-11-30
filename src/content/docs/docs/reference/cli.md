@@ -87,7 +87,7 @@ Add plugins to `happyview.toml` and `happyview.lock` and download them. With no 
 
 Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 
-### hpy happyview login, logout, whoami and deploy
+### hpy happyview login, logout, whoami, deploy and sync
 
 | Command | What it does |
 | --- | --- |
@@ -95,14 +95,17 @@ Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 | `hpy happyview login --key-stdin [--url <url>]` | Sign in with an API key from the instance's dashboard, read from standard input. |
 | `hpy happyview logout [--url <url>]` | Sign out of an instance. |
 | `hpy happyview whoami` | Show the instances you're signed in to. |
-| `hpy happyview deploy [--url <url>] [--dry-run] [--prune-plugins] [--yes]` | Make an instance match the project: its plugins from `happyview.lock`, then its lexicons, scripts and modules. See [Deploying](/docs/getting-started/deploying). |
+| `hpy happyview deploy [--url <url>] [--dry-run] [--force] [--prune-plugins] [--yes]` | Make an instance match the project: its plugins from `happyview.lock`, then its lexicons, scripts and modules. Stops when the deploy would undo changes made on the instance since the last deploy. See [Deploying](/docs/getting-started/deploying). |
+| `hpy happyview sync [--url <url>] [--dry-run] [--theirs]` | Bring changes made on the instance since the last deploy into the project. See [Changes made in the dashboard](/docs/getting-started/deploying#changes-made-in-the-dashboard). |
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--url <url>` | `HPY_HV_URL`, else the only instance you're signed in to | The instance, such as `https://happyview.example.com`. `login` asks for it when it's missing, and `logout` falls back only to the one instance you're signed in to. |
 | `--no-browser` | off | Print the sign-in URL instead of opening it. |
 | `--key-stdin` | off | Read an API key from standard input instead of using a browser. Can't go with `[identifier]` or `--no-browser`. |
-| `--dry-run` | off | Show what would change on the instance without changing it. |
+| `--dry-run` | off | Show what would change without changing it. For `sync`, print the changes as a diff and write nothing. |
+| `--force` | off | Deploy over changes made on the instance since the last deploy. They're lost. |
+| `--theirs` | off | For `sync`, take the instance's version of a file changed on both sides. |
 | `--prune-plugins` | off | Also uninstall interpreters and libraries `happyview.lock` doesn't list. |
 | `-y`, `--yes` | off | Don't ask for confirmation. |
 

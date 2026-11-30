@@ -29,9 +29,10 @@ The first three are logged when lexicons are uploaded, updated, or deleted via t
 
 | Event Type         | Severity | Subject               | Detail                   |
 | ------------------ | -------- | --------------------- | ------------------------ |
-| `project.deployed` | info     | The bundle's sha256   | `changes`, `backfills`   |
+| `project.deployed` | info     | The bundle's sha256   | `changes`, `backfills`, `overwrote` |
+| `project.edited`   | info     | The new bundle's sha256 | `edited`, `changes`    |
 
-Logged when a project is deployed through [`PUT /admin/project`](/docs/reference/admin/project). A dry run logs nothing. `changes` and `backfills` are the ones the deploy answered with.
+`project.deployed` is logged when a project is deployed through [`PUT /admin/project`](/docs/reference/admin/project). A dry run logs nothing. `changes` and `backfills` are the ones the deploy answered with, and `overwrote` lists the dashboard edits a forced deploy undid. `project.edited` is logged when a dashboard or admin API change is made to a deployed project's files; `edited` names where it wrote.
 
 ### Record events
 

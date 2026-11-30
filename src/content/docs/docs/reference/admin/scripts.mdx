@@ -871,7 +871,13 @@ interface EditorDeclarations {
 
 ## Scripts a project file defines
 
-When the instance runs a project, a script defined by a file under `src/` answers its trigger ahead of any dashboard script with the same id. Creating, patching, deleting or applying the codemod to it is refused with `409 Conflict`, naming the file. A dashboard script the file shadows is kept as it is and runs again when the file is removed.
+When the instance runs a project, a script defined by a file under `src/` answers its trigger ahead of any dashboard script with the same id. A dashboard script the file shadows is kept as it is and runs again when the file is removed.
+
+On a [deployed](/docs/reference/admin/project) project, creating, patching, deleting or applying the codemod to it changes the project itself. The body is written to the script's file, `description` goes to its `[scripts."<id>"]` table in `happyview.toml`, and a delete removes both. `script_type` must stay the file's language. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A compiled module's handler has no source on the instance, so changing one is refused with `400 Bad Request`. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, as a [refused deploy](/docs/reference/admin/project#errors) lists them, and nothing changes.
+
+On an instance started with `HAPPYVIEW_PROJECT`, every change is refused with `409 Conflict`, naming the file.
+
+Each script carries `locked`, `true` when the API can't change it (a file on the instance's own disk, or a compiled module's handler), and `edited_since_deploy`, `{ "at", "by" }` for a project script changed through the API since the last deploy, otherwise `null`.
 
 ## Preview or apply the v3 codemod
 

@@ -95,6 +95,29 @@ A deploy leaves alone:
 - lexicons and scripts added in the dashboard (where your project has the same one, the project's is used);
 - `ctx.env` values: set those under **System > ENV Variables** on the instance.
 
+## Changes made in the dashboard
+
+A lexicon or script from your project can still be changed in the instance's dashboard, as can its settings, such as **Indexed**. The instance makes the change to its copy of your project files: the lexicon's JSON file, the script's file, or its table in `happyview.toml`. The dashboard marks each one **Edited since deploy**.
+
+Those changes aren't in your project yet, so the next deploy would undo them. Before it changes anything, plugins included, `hpy happyview deploy` lists what was changed, by whom and when, and stops. While plugins are still to be installed, the instance can't build the project to compare, so `hpy` compares it with the instance's copies itself. Let's bring the changes into the project instead:
+
+```sh
+hpy happyview sync --dry-run
+hpy happyview sync
+```
+
+The dry run prints the changes as a diff and writes nothing. Then `sync` writes them:
+
+- A file changed only on the instance takes the instance's version.
+- A file we've also changed here is left as it is and listed. Merge it by hand, or run `hpy happyview sync --theirs` to take the instance's version.
+- `happyview.toml` is merged key by key, so our own edits elsewhere in it stay, and so do its comments.
+- A plugin moved to another version on the instance is pinned to that version in `happyview.toml` and `happyview.lock`.
+- A script variable added on the instance gets an empty line in `.env.example`. Its value stays on the instance.
+
+Once the project carries the changes, it deploys without complaint. To deploy over them instead, and lose them, use `hpy happyview deploy --force`.
+
+An instance started with `HAPPYVIEW_PROJECT` reads its project from files on its own disk, so the dashboard can't change what they define. Edit those files instead.
+
 ## Deploy from CI
 
 In CI, `hpy` uses an API key instead of a sign-in. Let's create one on the instance under **Access > API Keys** with these permissions:
