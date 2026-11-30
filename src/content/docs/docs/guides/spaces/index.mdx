@@ -214,6 +214,22 @@ When HappyView syncs a native repository, it authenticates the PDS's latest comm
 
 A commit that can't be authenticated isn't synced.
 
+## MACs on the reads HappyView serves
+
+A syncer reading with a space credential asks for a MAC, and checks it against the `#atproto_kem` key in the repo author's DID document. HappyView answers on `getLatestCommit`, `getRepo`, every page of `listRepoOps`, and `getRecord`, in both revisions of the request:
+
+- **Nov 12**: `Accept-Signature`, answered with an `Atproto-Space-Commit` or `Atproto-Space-Record` header and an `hmac-sha256` signature over it.
+- **Oct 29**: `Atproto-Space-Want-Mac`, answered with `Atproto-Space-Mac`.
+
+These responses list `Accept-Signature` and `Atproto-Space-Want-Mac` in `Vary`.
+
+HappyView can MAC only a repo whose `#atproto_kem` private key it holds: the repo of a space DID it created, which holds the policy and member list a space publishes when its policy sets `publishPolicy` or `publishMembers`. It doesn't hold its members' keys, so:
+
+- A credential read that asks for a MAC of a member's repo is refused with `InvalidSpaceMac`.
+- A member reading their own repo with their session is served without a MAC.
+
+A malformed request is refused with `InvalidSpaceMac`. A read that asks for no MAC is served without one, including a credential read, so readers written before MACs keep working. Proposal 0016 refuses that read instead.
+
 ## Spaces HappyView doesn't host
 
 A space's host is the `#atproto_pds` service of its authority's DID. Each author's records and blobs are served by that author's own PDS. A personal space, such as one with `com.atproto.personalspace.policy`, is anchored on the user's own DID, so its host is the user's PDS and all of its records are in the user's own repo there.
@@ -264,7 +280,7 @@ HappyView implements [atproto Proposal 0016](https://github.com/bluesky-social/p
 - **Repo export**: `getRepo` exports a user's repo as a STAR archive when the repo is named `repo`, or as a CAR v1 file (signedCommit + DRISL index) when it's named `did`
 - **Clearing a repo**: `clearRecords` deletes every record in the caller's repo in one commit
 - **Sync**: `registerNotify` by service identifier, `notifyRepoUpdate` and `notifyWrite` from repo hosts, `notifyWrite` to syncers, `listRepos` from the writer set with a space-wide revision
-- **Commit MACs** when syncing from a PDS: both the Nov 12 and Oct 29 revisions
+- **Commit MACs**: checked when syncing from a PDS, and served on the [reads HappyView answers](#macs-on-the-reads-happyview-serves), in both the Nov 12 and Oct 29 revisions
 - **Space-scoped blobs**: `getBlob`, `listBlobs`
 
 ### HappyView extensions (not in the protocol spec)
