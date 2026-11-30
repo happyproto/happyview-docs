@@ -193,7 +193,7 @@ The creator is automatically added as a member with `read` and `write`. Use [`co
 
 ### Policies
 
-A space has two independent policies. The **read policy** decides who can obtain a [space credential](/docs/guides/spaces/credentials). The **write policy** decides whose writes the space tracks: which repos appear in [`listRepos`](/docs/guides/spaces/records#listing-repos) and whose [write notifications](/docs/guides/spaces/notifications) HappyView accepts and forwards.
+A space has two independent policies. The **read policy** decides who can obtain a [space credential](/docs/guides/spaces/credentials). The **write policy** decides whose writes the space tracks: which repos appear in [`listWriters`](/docs/guides/spaces/records#listing-writers) and whose [write notifications](/docs/guides/spaces/notifications) HappyView accepts and forwards.
 
 Each policy is one of:
 
@@ -375,6 +375,8 @@ Only the space's creator, an operator with superadmin, or a caller presenting a 
 
 `com.atproto.space.listSpaces` returns spaces where the authenticated user is a member, or, for an operator with superadmin, where the account named by `did` is.
 
+Through an app's OAuth session, the session's `space:` grant must cover the filters, with `read_self` or `read`. A filter left out counts as `*`, so `listSpaces?spaceType=com.example.forum` needs a grant such as `space:com.example.forum?authority=*`, and a listing with no filters needs `space:*?authority=*`. A grant whose `authority` is `self` covers a listing filtered with `spaceDid` set to the user's own DID. A session whose grant doesn't cover the filters gets `403 Forbidden`. A first-party session, signed in to HappyView directly, has no grant to check.
+
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
 
@@ -472,6 +474,7 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.listSpaces?limit=20' 
 | -------- | ------- | -------- | -------------- | ---------------------------- |
 | `did` | string (DID) | No | the caller | Lists another account's spaces. Only an operator with superadmin may name an account other than the caller; anyone else gets `403 Forbidden`. |
 | `spaceType` | string (NSID) | No | | Lists only spaces of this type. `type`, the earlier name, is still accepted. Deprecated. Still served in v3 beta; removal is not yet scheduled. |
+| `spaceDid` | string (DID) | No | | Lists only spaces under this authority DID. |
 | `limit`  | integer | No       | 50             | Max spaces to return (1-100) |
 | `cursor` | string  | No       |                | Pagination cursor            |
 
