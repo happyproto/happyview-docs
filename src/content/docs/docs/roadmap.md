@@ -29,7 +29,7 @@ Releases come from these branches:
 
 `alpha`, which cut the `-alpha.N` prereleases, is parked and read-only.
 
-Every night, CI runs semantic-release on `beta` for the newest commit that passed its tests; `release/v2` releases on each push that passes them. semantic-release cuts a new version when the commits since the last release call for one and tags it with a `v` prefix. The GitHub release, with generated notes, is published once its binaries and images are built. See [Release](/docs/contributing/release).
+Every night, CI runs semantic-release on `beta` for the branch head, if that commit passed its tests; `release/v2` releases on each push that passes them. semantic-release cuts a new version when the commits since the last release call for one and tags it with a `v` prefix. The GitHub release, with generated notes, is published once its binaries and images are built. See [Release](/docs/contributing/release).
 
 ## Where releases are announced
 

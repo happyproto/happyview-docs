@@ -24,9 +24,9 @@ Every build is also tagged with its commit's short SHA. A prerelease never moves
 
 A release run is a run of `.github/workflows/ci.yml` dispatched with `release` set. It runs none of the checks. It:
 
-1. checks the [release gate](#the-release-gate) for the branch head;
+1. checks the [release gate](#the-release-gate) for the branch head and for each part it could release: the server and each SDK package;
 2. works out what changed since the branch's last `v*` tag;
-3. runs semantic-release for the server, if server paths changed, and for each SDK package that changed;
+3. runs semantic-release for each part that changed and passed the gate;
 4. if a server version was cut, builds and publishes everything for it in the same run (see [What a release publishes](#what-a-release-publishes)).
 
 A release run ignores the other inputs (`server` and the package boxes), so starting one never forces a version of something that didn't change.
@@ -36,10 +36,17 @@ A release run ignores the other inputs (`server` and the package boxes), so star
 The `Nightly release` workflow, `.github/workflows/nightly-release.yml`, starts at 09:23 UTC (03:23 US Central). For `main`, `beta` and `alpha` it:
 
 - skips the branch if its `ci.yml` predates release runs (it lacks the `NIGHTLY_RELEASE_CONTRACT` marker), or if its head already carries a `v*` tag;
-- checks the release gate, and starts a release run only if the gate passes;
+- leaves the branch alone while a release run for its head is still running;
+- checks the release gate, and starts a release run only if some part changed and passed it;
 - waits for the release runs it started.
 
-Its summary has a row per branch. The workflow fails when a branch's push run failed, when a release run failed, or when a tagged head's GitHub release is still a draft because its build failed. A branch whose push run is still running, was cancelled, is missing or left server code untested is listed as **waiting** and doesn't fail the workflow; the next night tries again.
+Its summary has a row per branch. The workflow fails when:
+- a branch's push run or a part's tests failed;
+- a release run failed or was cancelled;
+- a tagged head's GitHub release is still a draft, because its build failed;
+- a GitHub API call for a branch failed. The other branches are still handled.
+
+A branch whose push run is still running, was cancelled or is missing, or that has a part with untested changes, is listed as **waiting** and doesn't fail the workflow; the next night tries again. To clear a wait caused by a cancelled push run sooner, re-run that push run from the Actions tab. Once it passes, the next release run (nightly or by hand) releases the change.
 
 GitHub can start scheduled workflows hours late. Nothing in the nightly run depends on the time it starts, so a late run, or a manual run on top of it, releases what is unreleased and nothing twice. A skipped night is caught up the next night, since semantic-release releases every commit since the last tag.
 
@@ -55,7 +62,7 @@ gh workflow run ci.yml --ref beta -f release=true
 
 In the Actions tab, that is **CI → Run workflow**, with the branch picked and **Release** ticked.
 
-A release run takes about 30 minutes, most of it the native build. It needs the commit's push run to have passed first, which takes about 40 minutes after the push. A release run started before that releases nothing and says so in its summary.
+A release run takes about 30 minutes, most of it the native build. It releases only the commit at the branch head, and only once that commit's push run has passed, which takes about 40 minutes after the push. A release run started before then releases nothing and says so in its summary.
 
 For an emergency, `skip_ci_gate` releases without checking the push run:
 
@@ -65,17 +72,20 @@ gh workflow run ci.yml --ref beta -f release=true -f skip_ci_gate=true
 
 ## The release gate
 
-A release run releases a branch head only if CI already passed it. The `ci-gate` job, which runs `scripts/release/ci-gate.sh`, checks two things, both on the push runs of `ci.yml` on that branch.
+A release run releases a branch head only if CI already passed it. The `ci-gate` job, which runs `scripts/release/ci-gate.sh`, checks the push runs of `ci.yml` on that branch, in two steps.
 
 1. **The head's own push run succeeded.** Only the run's overall conclusion counts, so a job its path filter skipped passes only because the run as a whole did.
-2. **The server code at the head was tested.** A newer push cancels the older push's run, and the newer run tests only what the newer push changed, so a server change can reach a head whose own run skipped the server tests. Among the push runs for commits since the last `v*` tag, the newest one in which `unit-tests` actually ran must have succeeded, and no server path may have changed between its commit and the head. The server paths are the `server` filter in that `ci.yml`.
+2. **Each part's code at the head was tested.** The parts are the server and each SDK package, with the paths of its filter in that `ci.yml` and its own release tags. A newer push cancels the older push's run, and the newer run tests only what the newer push changed, so a change can reach a head whose own run skipped that part's tests. Among the push runs for commits since the part's last release tag, the newest one in which all of the part's test jobs ran is the one that counts: those jobs must have passed, and none of the part's paths may have changed between its commit and the head. Only the part's own jobs count, so a `coverage` failure doesn't hold back the server, and a run cancelled partway through counts neither way.
 
 | Gate result | Release run | Nightly run |
 | --- | --- | --- |
-| passed | releases | starts a release run |
-| failed: the push run, or the newest tested run, failed | fails, releases nothing | fails |
-| running, cancelled or missing push run | succeeds, releases nothing | lists the branch as waiting |
-| untested server code | succeeds, releases nothing | lists the branch as waiting |
+| passed | releases the parts that passed | starts a release run |
+| a part's tests failed | releases the other parts; the run fails | fails |
+| the head's push run failed | releases nothing; the run fails | fails |
+| the head's push run is running, cancelled or missing | releases nothing | lists the branch as waiting |
+| a part changed after its last complete test | releases the other parts | lists the branch as waiting |
+
+The server's test jobs are `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint` and `portability`. Each SDK package's is its `test-<package>` job. An npm version can't be taken back, so a package releases only after its own tests ran green since its last tag.
 
 Once started, a release job is never cancelled.
 
@@ -94,14 +104,14 @@ When `release` cuts a server version, `ci.yml` calls `.github/workflows/release-
 | Job | Publishes |
 | --- | --- |
 | `native` | Calls the `Release` workflow, `.github/workflows/release.yml`, which builds the native binaries and uploads them to the tag's GitHub release |
-| `images` | A container image for `linux/amd64` and `linux/arm64`, pushed to `ghcr.io/gamesgamesgamesgamesgames/happyview` with the version, `<major>.<minor>`, `<major>` and short-SHA tags, the middle two for stable versions only |
+| `images` | A container image for `linux/amd64` and `linux/arm64`, pushed to `ghcr.io/gamesgamesgamesgamesgames/happyview` with the version and short-SHA tags |
 | `publish` | Publishes the GitHub release, which semantic-release created as a draft, once `native` and `images` have succeeded |
-| `tag-latest` | For the highest stable version only: points `latest` at the finished multi-architecture image |
+| `tag-moving` | After `publish`: points `<major>.<minor>`, `<major>` and `latest` at the finished multi-architecture image. Each moves only when the version is the highest stable one of its line, never for a prerelease |
 | `plan-release-records` or `publish-release-records` | The release records, after `publish`; see [Release records](#release-records) |
 
 The `Release` workflow builds the native binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/), with the dashboard compiled in, and uploads them with a shell installer. The targets are macOS (`aarch64` and `x86_64`), Linux with glibc (`x86_64` and `aarch64`) and Linux with musl (`x86_64` and `aarch64`). Every version gets them, betas included.
 
-If a job fails, the run fails and the GitHub release stays a draft, which users and `hpy` don't see. The run's summary gives the command that rebuilds it; see [Rebuild a release](#rebuild-a-release).
+If `native` or `images` fails, the run fails and the GitHub release stays a draft, which users and `hpy` don't see. If a job after `publish` fails, `tag-moving` or the release records, the release is already public and the run fails. Either way, the run's summary gives the command that finishes it; see [Rebuild a release](#rebuild-a-release).
 
 ### Release records
 
@@ -131,7 +141,9 @@ To rebuild an existing release's artifacts, or to finish one whose build failed:
 gh workflow run release-artifacts.yml --ref beta -f tag=vX.Y.Z-beta.N
 ```
 
-Dispatch it from a release branch, not from the tag: the jobs build the tag's code, and the branch supplies the workflow files and keeps the `release-records` environment within reach. The `native`, `images` and `records` inputs, all on by default, pick what to rebuild; `publish` goes ahead without the ones you leave off. A rebuild of an older stable version never moves `latest`.
+Dispatch it from a release branch, not from the tag: the jobs build the tag's code, and the branch supplies the workflow files and keeps the `release-records` environment within reach. The `native`, `images` and `records` inputs, all on by default, pick what to rebuild; `publish` goes ahead without the ones you leave off. A rebuild republishes the version's own image tags, and moves `<major>.<minor>`, `<major>` and `latest` only if the version is still the highest stable one of each line, so rebuilding an older version never moves them back.
+
+It builds v3 and later only. To rebuild a 2.x release, re-run its CI run on `release/v2`, whose own workflow built it.
 
 `gh workflow run release.yml --ref vX.Y.Z-beta.N -f tag=vX.Y.Z-beta.N` still rebuilds the native binaries alone, but leaves a draft release a draft. Dispatched with its default tag, `dry-run`, the `Release` workflow builds without publishing.
 
