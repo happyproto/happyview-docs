@@ -32,6 +32,7 @@ description: "What changed in HappyView's atproto spaces, release by release."
 ### Users whose PDS doesn't support spaces
 
 - **Apps reach the spaces HappyView holds for these users** without a `space:` scope their PDS can't grant, within the scopes their session registered. An operator's own app needs nothing more; any other app needs the `dev.happyview.polyfillSpaces` permission set granted. A new API client setting, `require_space_consent`, says which. See [Spaces for users whose PDS doesn't support them](/docs/guides/spaces/polyfill-consent).
+- **Upgrading:** sessions that signed in before the upgrade get `403` on these spaces until HappyView's first background check of their PDS finishes, usually within seconds of their first request. See [When it applies](/docs/guides/spaces/polyfill-consent#when-it-applies).
 
 ### Spaces HappyView doesn't host
 

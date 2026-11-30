@@ -17,10 +17,12 @@ All of these must hold for a request:
 
 - The space is one HappyView hosts.
 - The user's repository in it is held by HappyView (`polyfill`). A `migrating` repository doesn't qualify: a migration starts only once the user's PDS serves spaces.
-- HappyView knows the user's PDS doesn't serve spaces: its method list leaves them out, or it answers that the methods aren't there, to an anonymous call or to one made as the user. A PDS that can't be reached, or whose answers say nothing either way, is treated as unknown, and the path stays shut.
+- HappyView knows the user's PDS doesn't serve spaces: its method list leaves them out, or it answers that the methods aren't there, to an anonymous call or to one made as the user. An answer to an anonymous call holds for everyone on that PDS; an answer to a call made as the user holds for that user only. A PDS that can't be reached, or whose answers say nothing either way, is treated as unknown, and the path stays shut.
 - The session's registered scopes cover the request, as a `space:` scope would. Those are bounded by the scopes the API client is registered with.
 
 A `space:` scope the user's PDS did grant always counts, and is checked first.
+
+HappyView checks a PDS at sign-in, and later in the background, about once an hour. A request never waits for a check. Sessions that signed in before an instance was upgraded to a release with this path have no answer for their PDS yet. Their first request starts the check, and they get `403` until it finishes, usually within seconds. The check made as the user uses the session's current access token, so on a PDS that answers every anonymous call with `401`, a session with an expired token waits until the token is refreshed, or until the user signs in again.
 
 ## Your own app, or someone else's
 
