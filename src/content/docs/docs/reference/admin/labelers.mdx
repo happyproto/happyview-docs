@@ -222,7 +222,7 @@ curl http://127.0.0.1:3000/admin/labelers -H "$AUTH"
 | Field        | Type         | Description                                        |
 | ------------ | ------------ | -------------------------------------------------- |
 | `did`        | string       | The labeler's DID                                  |
-| `declared`   | boolean      | Whether the project's `happyview.toml` subscribes to it under `[labels] subscribe` |
+| `declared`   | boolean      | Whether the `happyview.toml` the instance boots from subscribes to it under `[labels] subscribe` |
 | `status`     | string       | `active` or `paused`                               |
 | `cursor`     | number\|null | Last processed event cursor (null if never synced) |
 | `created_at` | string       | ISO 8601 creation timestamp                        |
@@ -325,7 +325,7 @@ DELETE /admin/labelers/{did}
 
 Requires `labelers:delete` permission. Removes the subscription and all labels emitted by this labeler.
 
-Deleting a labeler with `declared: true` returns `409 Conflict`; remove it from `[labels] subscribe` in `happyview.toml` instead. An unknown labeler returns `404 Not Found`.
+Deleting a labeler with `declared: true` returns `409 Conflict`; remove it from `[labels] subscribe` in that `happyview.toml` instead. A labeler the deployed project subscribes to is taken out of its `[labels] subscribe` as well, which shows as [drift](/docs/reference/admin/project#dashboard-edits-and-drift) until the next deploy. An unknown labeler returns `404 Not Found`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">

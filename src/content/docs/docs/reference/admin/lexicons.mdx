@@ -602,7 +602,7 @@ The records are deleted by a `happyview.delete-collection` [job](/docs/reference
 
 `delete_records=true` returns `400 Bad Request` for anything but a record lexicon, because a query or procedure lexicon stores no records of its own, and for a collection served by external record storage. The lexicon is left in place when the request is refused.
 
-Deleting a lexicon listed under `[network_lexicons] include` in `happyview.toml` returns `409 Conflict`.
+Deleting a lexicon listed under `[network_lexicons] include` in the `happyview.toml` the instance boots from returns `409 Conflict`. One the deployed project lists is taken out of that list, in the same change that deletes it.
 
 ## Count a collection's records
 
@@ -687,7 +687,11 @@ curl http://127.0.0.1:3000/admin/lexicons/xyz.statusphere.status/record-count -H
 
 When the instance runs a project, a lexicon defined by a file under `src/` answers ahead of any stored row with the same id.
 
-On a [deployed](/docs/reference/admin/project) project, an upload or delete changes the project itself. The document is written to the lexicon's file, `indexed`, `rate_limited`, `backfill` and `token_cost` go to its `[lexicons."<nsid>"]` table in `happyview.toml`, and a delete removes both. A setting left out of an upload keeps the project's value. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A change the project would not build with is refused with `400 Bad Request`, and nothing changes. The upload answers `200 OK` with the edit's `project` report, and never starts a backfill.
+On a [deployed](/docs/reference/admin/project) project, an upload or delete changes the project itself. The document is written to the lexicon's file, `indexed`, `rate_limited`, `backfill` and `token_cost` go to its `[lexicons."<nsid>"]` table in `happyview.toml`, and a delete removes both. A setting left out of an upload keeps the project's value; `"token_cost": null` removes the project's cost, and a negative one is refused with `400 Bad Request`. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, each problem with `path`, `message` and sometimes `line`, as a [refused deploy](/docs/reference/admin/project#errors) lists them. Nothing changes. The upload answers `200 OK` with the edit's `project` report.
+
+A change that would start a backfill the project declares, by turning `backfill` on or indexing a lexicon whose table already asks for one, needs `backfills:create` as well and is refused with `403 Forbidden` without it. The backfill starts with the change, and the report's `backfills` names it.
+
+Deleting a project lexicon that a stored row was under answers `200 OK` with `warnings` saying that row answers again, rather than `204 No Content`.
 
 Removing a network lexicon that the deployed `happyview.toml` lists under `[network_lexicons] include` takes it out of that list.
 
@@ -1000,6 +1004,6 @@ curl -X DELETE http://127.0.0.1:3000/admin/network-lexicons/xyz.statusphere.stat
 
 Stops tracking the network lexicon and deletes the lexicon from the `happyview_lexicons` table and from memory.
 
-A network lexicon listed under `[network_lexicons] include` in the project's `happyview.toml` reports `declared: true`, and removing it returns `409 Conflict`; remove it from the file instead.
+A network lexicon listed under `[network_lexicons] include` in the `happyview.toml` the instance boots from reports `declared: true`, and removing it returns `409 Conflict`; remove it from that file instead. One the deployed project lists is taken out of that list, which shows as [drift](/docs/reference/admin/project#dashboard-edits-and-drift) until the next deploy.
 
 **Response**: `204 No Content`, or `404 Not Found` for an NSID that isn't tracked. `delete_records=true` also deletes the collection's records, on the same terms as [deleting a lexicon](#delete-a-lexicon), and answers `202 Accepted` with `job_id` and `collection`.

@@ -99,7 +99,7 @@ A deploy leaves alone:
 
 A lexicon or script from your project can still be changed in the instance's dashboard, as can its settings, such as **Indexed**. The instance makes the change to its copy of your project files: the lexicon's JSON file, the script's file, or its table in `happyview.toml`. The dashboard marks each one **Edited since deploy**.
 
-Those changes aren't in your project yet, so the next deploy would undo them. Before it changes anything, `hpy happyview deploy` lists what was changed, by whom and when, and stops. Let's bring the changes into the project instead:
+Those changes aren't in your project yet, so the next deploy would undo them. Before it changes anything, plugins included, `hpy happyview deploy` lists what was changed, by whom and when, and stops. While plugins are still to be installed, the instance can't build the project to compare, so `hpy` compares it with the instance's copies itself. Let's bring the changes into the project instead:
 
 ```sh
 hpy happyview sync --dry-run
