@@ -375,14 +375,14 @@ Only the space's creator, an operator with superadmin, or a caller presenting a 
 
 `com.atproto.space.listSpaces` returns spaces where the authenticated user is a member, or, for an operator with superadmin, where the account named by `did` is.
 
-Through an app's OAuth session, the session's `space:` grant must cover the filters, with `read_self` or `read`. A filter left out counts as `*`, so `listSpaces?spaceType=com.example.forum` needs a grant such as `space:com.example.forum?authority=*`, and a listing with no filters needs `space:*?authority=*`. A grant whose `authority` is `self` covers a listing filtered with `spaceDid` set to the user's own DID. A session whose grant doesn't cover the filters gets `403 Forbidden`. A first-party session, signed in to HappyView directly, has no grant to check.
+Through an app's OAuth session, the session's `space:` grant must cover the filters, with `read_self` or `read`. A filter left out counts as `*`, so `listSpaces?spaceType=com.example.forum` needs a grant such as `space:com.example.forum?authority=*`, and a listing with no filters needs `space:*?authority=*`. A grant whose `authority` is `self` covers a listing filtered with `spaceDid` set to the user's own DID. A session whose grant doesn't cover the filters gets `403 Forbidden`. The examples below filter by type, which a grant such as `space:com.example.forum?authority=*` covers. A first-party session, signed in to HappyView directly, has no grant to check.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
 
 ```ts
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?limit=20",
+  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?spaceType=com.example.forum&limit=20",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -407,7 +407,7 @@ const data: ListSpacesResponse = await response.json();
 
 ```js
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?limit=20",
+  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?spaceType=com.example.forum&limit=20",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -425,7 +425,7 @@ const data = await response.json();
 ```rust
 let response = client
     .get("https://happyview.example.com/xrpc/com.atproto.space.listSpaces")
-    .query(&[("limit", "20")])
+    .query(&[("spaceType", "com.example.forum"), ("limit", "20")])
     .header("X-Client-Key", client_key)
     .header("Authorization", format!("DPoP {}", access_token))
     .header("DPoP", &dpop_proof)
@@ -443,7 +443,7 @@ accessToken := "..." // DPoP access token
 dpopProof := "..." // DPoP proof JWT for this request
 
 req, _ := http.NewRequest("GET",
-  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?limit=20",
+  "https://happyview.example.com/xrpc/com.atproto.space.listSpaces?spaceType=com.example.forum&limit=20",
   nil)
 req.Header.Set("X-Client-Key", clientKey)
 req.Header.Set("Authorization", "DPoP "+accessToken)
@@ -459,7 +459,7 @@ defer resp.Body.Close()
 <TabItem label="cURL">
 
 ```sh
-curl 'https://happyview.example.com/xrpc/com.atproto.space.listSpaces?limit=20' \
+curl 'https://happyview.example.com/xrpc/com.atproto.space.listSpaces?spaceType=com.example.forum&limit=20' \
   -H 'X-Client-Key: hvc_...' \
   -H 'Authorization: DPoP <token>' \
   -H 'DPoP: <proof>'
