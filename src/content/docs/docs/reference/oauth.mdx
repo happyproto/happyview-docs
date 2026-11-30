@@ -49,7 +49,8 @@ Returns the API clients that the calling app created for the authenticated user.
       "scopes": "atproto",
       "allowedOrigins": [],
       "isActive": true,
-      "createdAt": "2026-04-28T12:00:00Z"
+      "createdAt": "2026-04-28T12:00:00Z",
+      "requireSpaceConsent": true
     }
   ]
 }
@@ -80,7 +81,8 @@ GET /xrpc/dev.happyview.getApiClient?id=<client_id>
     "scopes": "atproto",
     "allowedOrigins": [],
     "isActive": true,
-    "createdAt": "2026-04-28T12:00:00Z"
+    "createdAt": "2026-04-28T12:00:00Z",
+    "requireSpaceConsent": true
   }
 }
 ```
@@ -114,6 +116,8 @@ interface CreateClientResponse {
     allowedOrigins: string[];
     isActive: boolean;
     createdAt: string;
+    /** Always true for clients created here: their users consent before they reach the spaces HappyView holds for them. */
+    requireSpaceConsent: boolean;
   };
   clientSecret?: string;
 }
@@ -275,7 +279,8 @@ curl -X POST https://happyview.example.com/xrpc/dev.happyview.createApiClient \
     "scopes": "atproto",
     "allowedOrigins": [],
     "isActive": true,
-    "createdAt": "2026-04-28T12:00:00Z"
+    "createdAt": "2026-04-28T12:00:00Z",
+    "requireSpaceConsent": true
   },
   "clientSecret": "hvs_f6e5d4c3b2a1..."
 }

@@ -1,0 +1,71 @@
+---
+title: Spaces for users whose PDS doesn't support them
+description: "How an app reaches the spaces HappyView holds for its users while their PDS can't grant space access, and when its users have to consent."
+---
+
+:::caution[Stopgap]
+This exists until users' PDSes support spaces. Once a user's PDS does, or their repository moves to it, only a `space:` scope their PDS granted counts.
+:::
+
+## Why this exists
+
+An app reaches a space through a `space:` OAuth scope, which the user's PDS grants at sign-in ([Proposal 0016](https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md#oauth-scopes)). A PDS that doesn't support spaces yet can't grant one. HappyView only honours a scope the user's PDS granted, not one an app reports, so without this an app couldn't reach those users' spaces at all. Their repositories are on HappyView precisely because their PDS can't hold them (see [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses)).
+
+## When it applies
+
+All of these must hold for a request:
+
+- The space is one HappyView hosts.
+- The user's repository in it is held by HappyView (`polyfill`). A `migrating` repository doesn't qualify: a migration starts only once the user's PDS serves spaces.
+- HappyView knows the user's PDS doesn't serve spaces: its method list leaves them out, or it answers that the methods aren't there, to an anonymous call or to one made as the user. An answer to an anonymous call holds for everyone on that PDS; an answer to a call made as the user holds for that user only. A PDS that can't be reached, or whose answers say nothing either way, is treated as unknown, and the path stays shut.
+- The session's registered scopes cover the request, as a `space:` scope would. Those are bounded by the scopes the API client is registered with.
+
+A `space:` scope the user's PDS did grant always counts, and is checked first.
+
+HappyView checks a PDS at sign-in, and later in the background, about once an hour. A request never waits for a check. Sessions that signed in before an instance was upgraded to a release with this path have no answer for their PDS yet. Their first request starts the check, and they get `403` until it finishes, usually within seconds. The check made as the user uses the session's current access token, so on a PDS that answers every anonymous call with `401`, a session with an expired token waits until the token is refreshed, or until the user signs in again.
+
+## Your own app, or someone else's
+
+Each API client has a setting, **Require user consent for HappyView-held spaces**. It is off for every existing client. An operator registering a client in HappyView's web admin chooses explicitly; the admin API's default is off. Clients that apps create through `dev.happyview.createApiClient` have it on.
+
+- **Off: your own app.** Its sessions reach the spaces above with the `space:` scopes they registered, with no further consent. This is for apps the instance's operator runs, as the instance's own dashboard does.
+- **On: someone else's app.** Its users must also grant the polyfill permission set at sign-in.
+
+Turning the setting on for an existing client stops its sessions from reaching these spaces until their users sign in again with the permission set. Until then, space requests get `403` with the error `SpaceConsentRequired`.
+
+## Asking for the permission set
+
+:::note[Once published]
+Asking for the permission set works once `dev.happyview.polyfillSpaces` is published to the network: the user's PDS has to resolve it to grant it. Until then, only apps that don't need consent can use the spaces this page describes.
+:::
+
+Add the permission set to your sign-in request, beside the `space:` scopes your app needs, with this instance named as its audience:
+
+```
+include:dev.happyview.polyfillSpaces?aud=<instance DID>%23happyview
+```
+
+The audience is one percent-encoded value: the instance's DID, a `#`, and a service name. HappyView only checks the DID, so consent given for one instance isn't consent for another. A `SpaceConsentRequired` error names the exact scope to ask for.
+
+For example, on an instance at `https://hv.example.com`:
+
+```
+atproto space:com.example.forum?authority=* include:dev.happyview.polyfillSpaces?aud=did%3Aweb%3Ahv.example.com%23happyview
+```
+
+A PDS that supports permission sets expands the set into `rpc:dev.happyview.space.polyfill?aud=…`, which is what HappyView looks for in the grant. A `did:web` with a port can't be named as an audience, so an instance whose `PUBLIC_URL` has a port, or one with no DID, can't offer the permission set: it answers `403 SpaceConsentUnavailable` instead.
+
+The permission set grants access to every space HappyView holds for the user, through the `space:` scopes your session registered. It doesn't name space types itself.
+
+## Revoking access
+
+Under your own app's setting, a user can't revoke space access on its own: revoking the app's session at their PDS revokes everything the app holds, space access included. Under someone else's app, the user can revoke the permission set by revoking the app at their PDS in the same way.
+
+## Errors
+
+| Status | Error | Meaning |
+| --- | --- | --- |
+| `403` | `SpaceConsentRequired` | The app's users must consent: sign the user in again with the permission set the message names. Also returned at `POST /oauth/sessions` when such an app registers a `space:` scope the user's PDS didn't grant. |
+| `403` | `SpaceConsentUnavailable` | The app's users must consent, and this instance can't offer the permission set (see above). |
+| `403` | none: the message says the session isn't authorized for this space | The session's scopes don't cover the request, or the polyfill path doesn't apply: the repository isn't held by HappyView, or the PDS isn't known to lack spaces. |
+| `400` | none: the message names the scopes the authorization server didn't grant | At `POST /oauth/sessions`, a `space:` scope the PDS didn't grant, when the polyfill path doesn't apply. |

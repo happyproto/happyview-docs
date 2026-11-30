@@ -29,6 +29,11 @@ description: "What changed in HappyView's atproto spaces, release by release."
 - **New variable `SPACES_BLOB_MAX_BYTES`** (default 2,000,000). A write to a repo HappyView holds that references a larger blob is refused with `BlobTooLarge`.
 - **Blob responses carry the reference PDS's headers:** `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and a sandboxing `Content-Security-Policy`.
 
+### Users whose PDS doesn't support spaces
+
+- **Apps reach the spaces HappyView holds for these users** without a `space:` scope their PDS can't grant, within the scopes their session registered. An operator's own app needs nothing more; any other app needs the `dev.happyview.polyfillSpaces` permission set granted. A new API client setting, `require_space_consent`, says which. See [Spaces for users whose PDS doesn't support them](/docs/guides/spaces/polyfill-consent).
+- **Upgrading:** sessions that signed in before the upgrade get `403` on these spaces until HappyView's first background check of their PDS finishes, usually within seconds of their first request. See [When it applies](/docs/guides/spaces/polyfill-consent#when-it-applies).
+
 ### Spaces HappyView doesn't host
 
 - **Calls for a space HappyView doesn't host go to the caller's own PDS**, as the caller, for the methods Proposal 0016 implements on the user's PDS. This covers personal spaces. Space-host methods, space credentials and anonymous calls aren't forwarded. See [Spaces HappyView doesn't host](/docs/guides/spaces#spaces-happyview-doesnt-host).

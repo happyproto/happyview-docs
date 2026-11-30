@@ -61,6 +61,7 @@ export const v3Sidebar: Sidebar = [
           d('guides/spaces/records'),
           d('guides/spaces/credentials'),
           d('guides/spaces/notifications'),
+          d('guides/spaces/polyfill-consent'),
           d('guides/spaces/changelog'),
         ],
       },
