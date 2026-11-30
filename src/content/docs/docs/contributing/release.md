@@ -1,9 +1,9 @@
 ---
 title: "Release"
-description: "How CI turns a merge into a HappyView release: version numbers, binaries, container images and the SDK packages."
+description: "How HappyView releases are cut, nightly or by hand: the CI gate, version numbers, binaries, container images and the SDK packages."
 ---
 
-HappyView releases are cut by CI. CI releases a push to `beta` or `release/v2` that changes the server or its build files, and a manual CI run with `server` selected. Both must pass the [release gate](#the-release-gate). The release gets a version computed from its commit messages, a GitHub release, container images and, except for some beta versions, native binaries. The release notes are on the [changelog](/docs/changelog), which is generated from the GitHub releases.
+HappyView releases are cut by CI. On `beta`, a push no longer releases anything: a release run does, every night or when started by hand, and only for a commit that already passed CI (see [The release gate](#the-release-gate)). `release/v2` still releases on every push that passes its checks. A release gets a version computed from its commit messages, native binaries, container images and a GitHub release, all from the same run, and the GitHub release stays a draft until the binaries and images exist. The release notes are on the [changelog](/docs/changelog), which is generated from the GitHub releases.
 
 Each branch runs the workflow files it carries. The sections from [How a version is chosen](#how-a-version-is-chosen) to [Pull request builds](#pull-request-builds) describe the pipeline on `beta`, the v3 line. [On release/v2](#on-releasev2) lists how the v2 fix line differs.
 
@@ -20,16 +20,64 @@ Every build is also tagged with its commit's short SHA. A prerelease never moves
 
 `latest` follows the newest 2.17.x release until v3 ships stable, because `beta` cuts only prereleases. A fix for v2 lands on `beta` first and is cherry-picked into `release/v2`; see [Fix v2 too](/docs/contributing/develop#fix-v2-too). Nothing merges `main` into `beta`.
 
+## Release runs
+
+A release run is a run of `.github/workflows/ci.yml` dispatched with `release` set. It runs none of the checks. It:
+
+1. checks the [release gate](#the-release-gate) for the branch head;
+2. works out what changed since the branch's last `v*` tag;
+3. runs semantic-release for the server, if server paths changed, and for each SDK package that changed;
+4. if a server version was cut, builds and publishes everything for it in the same run (see [What a release publishes](#what-a-release-publishes)).
+
+A release run ignores the other inputs (`server` and the package boxes), so starting one never forces a version of something that didn't change.
+
+### Every night
+
+The `Nightly release` workflow, `.github/workflows/nightly-release.yml`, starts at 09:23 UTC (03:23 US Central). For `main`, `beta` and `alpha` it:
+
+- skips the branch if its `ci.yml` predates release runs (it lacks the `NIGHTLY_RELEASE_CONTRACT` marker), or if its head already carries a `v*` tag;
+- checks the release gate, and starts a release run only if the gate passes;
+- waits for the release runs it started.
+
+Its summary has a row per branch. The workflow fails when a branch's push run failed, when a release run failed, or when a tagged head's GitHub release is still a draft because its build failed. A branch whose push run is still running, was cancelled, is missing or left server code untested is listed as **waiting** and doesn't fail the workflow; the next night tries again.
+
+GitHub can start scheduled workflows hours late. Nothing in the nightly run depends on the time it starts, so a late run, or a manual run on top of it, releases what is unreleased and nothing twice. A skipped night is caught up the next night, since semantic-release releases every commit since the last tag.
+
+`release/v2` isn't part of it: it releases on push from its own workflow (see [On release/v2](#on-releasev2)).
+
+### By hand
+
+To release a branch now, for an urgent fix:
+
+```sh
+gh workflow run ci.yml --ref beta -f release=true
+```
+
+In the Actions tab, that is **CI → Run workflow**, with the branch picked and **Release** ticked.
+
+A release run takes about 30 minutes, most of it the native build. It needs the commit's push run to have passed first, which takes about 40 minutes after the push. A release run started before that releases nothing and says so in its summary.
+
+For an emergency, `skip_ci_gate` releases without checking the push run:
+
+```sh
+gh workflow run ci.yml --ref beta -f release=true -f skip_ci_gate=true
+```
+
 ## The release gate
 
-The `release` job in `.github/workflows/ci.yml` cuts a version only when these jobs have passed:
+A release run releases a branch head only if CI already passed it. The `ci-gate` job, which runs `scripts/release/ci-gate.sh`, checks two things, both on the push runs of `ci.yml` on that branch.
 
-| Branch | Jobs that must pass |
-| --- | --- |
-| `beta` | `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint` and `portability` |
-| `release/v2` | `unit-tests`, `e2e-tests`, `frontend`, `playwright` and `lint` |
+1. **The head's own push run succeeded.** Only the run's overall conclusion counts, so a job its path filter skipped passes only because the run as a whole did.
+2. **The server code at the head was tested.** A newer push cancels the older push's run, and the newer run tests only what the newer push changed, so a server change can reach a head whose own run skipped the server tests. Among the push runs for commits since the last `v*` tag, the newest one in which `unit-tests` actually ran must have succeeded, and no server path may have changed between its commit and the head. The server paths are the `server` filter in that `ci.yml`.
 
-On `beta`, the job also waits on the rest of the CI jobs, such as `coverage`, `audit` and the SDK tests, whose failures don't stop it. If any job it waits on was cancelled, it doesn't run, so a run whose tests a newer push cancelled can't cut a version. Once started, a release job is never cancelled.
+| Gate result | Release run | Nightly run |
+| --- | --- | --- |
+| passed | releases | starts a release run |
+| failed: the push run, or the newest tested run, failed | fails, releases nothing | fails |
+| running, cancelled or missing push run | succeeds, releases nothing | lists the branch as waiting |
+| untested server code | succeeds, releases nothing | lists the branch as waiting |
+
+Once started, a release job is never cancelled.
 
 ## How a version is chosen
 
@@ -41,15 +89,19 @@ The `release` job runs a semantic-release version pinned in `ci.yml`. semantic-r
 
 ## What a release publishes
 
-After `release` cuts a version, three things run from it.
+When `release` cuts a server version, `ci.yml` calls `.github/workflows/release-artifacts.yml` for the new tag, in the same run:
 
 | Job | Publishes |
 | --- | --- |
-| `build` | A container image for `linux/amd64` and `linux/arm64`, pushed to `ghcr.io/gamesgamesgamesgamesgames/happyview` with the version, `<major>.<minor>`, `<major>` and short-SHA tags, the middle two for stable versions only |
-| `tag-latest` | Stable versions only: points `latest` at the finished multi-architecture image |
-| `dispatch-native-release` | Starts the `Release` workflow, `.github/workflows/release.yml`, for the new tag |
+| `native` | Calls the `Release` workflow, `.github/workflows/release.yml`, which builds the native binaries and uploads them to the tag's GitHub release |
+| `images` | A container image for `linux/amd64` and `linux/arm64`, pushed to `ghcr.io/gamesgamesgamesgamesgames/happyview` with the version, `<major>.<minor>`, `<major>` and short-SHA tags, the middle two for stable versions only |
+| `publish` | Publishes the GitHub release, which semantic-release created as a draft, once `native` and `images` have succeeded |
+| `tag-latest` | For the highest stable version only: points `latest` at the finished multi-architecture image |
+| `plan-release-records` or `publish-release-records` | The release records, after `publish`; see [Release records](#release-records) |
 
-The `Release` workflow builds the native binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/), with the dashboard compiled in, and uploads them to the tag's GitHub release with a shell installer. The targets are macOS (`aarch64` and `x86_64`), Linux with glibc (`x86_64` and `aarch64`) and Linux with musl (`x86_64` and `aarch64`).
+The `Release` workflow builds the native binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/), with the dashboard compiled in, and uploads them with a shell installer. The targets are macOS (`aarch64` and `x86_64`), Linux with glibc (`x86_64` and `aarch64`) and Linux with musl (`x86_64` and `aarch64`). Every version gets them, betas included.
+
+If a job fails, the run fails and the GitHub release stays a draft, which users and `hpy` don't see. The run's summary gives the command that rebuilds it; see [Rebuild a release](#rebuild-a-release).
 
 ### Release records
 
@@ -71,29 +123,23 @@ The release's channels come from its version:
 
 The `Backfill release records` workflow (`workflow_dispatch`) publishes past releases. It always prints its plan first, and writes only when dispatched with `dry-run` off.
 
-### Native binaries for beta
+## Rebuild a release
 
-A beta version gets native binaries at most once every 20 hours. When another prerelease native build, including one started by hand, succeeded or is still running within that window, `dispatch-native-release` skips the build and writes the command that would run it to the job summary. The tag and the container images are published for every beta version regardless.
-
-Once a day, the `Native catch-up` workflow, `.github/workflows/native-catch-up.yml`, builds the newest v3 release's binaries if it has none, so the last cut of a busy day gets them at the next daily run, at 06:17 UTC. A stable v3 version always gets native binaries.
-
-### Build native binaries by hand
-
-To build the binaries for a version whose build was skipped, or to rerun one:
+To rebuild an existing release's artifacts, or to finish one whose build failed:
 
 ```sh
-gh workflow run release.yml --ref vX.Y.Z-beta.N -f tag=vX.Y.Z-beta.N
+gh workflow run release-artifacts.yml --ref beta -f tag=vX.Y.Z-beta.N
 ```
 
-Dispatched with its default tag, `dry-run`, the workflow builds without publishing.
+Dispatch it from a release branch, not from the tag: the jobs build the tag's code, and the branch supplies the workflow files and keeps the `release-records` environment within reach. The `native`, `images` and `records` inputs, all on by default, pick what to rebuild; `publish` goes ahead without the ones you leave off. A rebuild of an older stable version never moves `latest`.
 
-If `dispatch-native-release` itself failed after the tag was created, rerun that job from the CI run.
+`gh workflow run release.yml --ref vX.Y.Z-beta.N -f tag=vX.Y.Z-beta.N` still rebuilds the native binaries alone, but leaves a draft release a draft. Dispatched with its default tag, `dry-run`, the `Release` workflow builds without publishing.
 
 ## The SDK packages
 
 The five JavaScript SDK packages release from `beta`, with versions of their own, and none of them releases from `release/v2`: `@happyview/oauth-client`, `@happyview/oauth-client-browser`, `@happyview/oauth-client-node`, `@happyview/lex-agent` and `@happyview/nsid`.
 
-A package releases when its `test-<package>` job passes on a push that changes its files, or on a manual CI run with that package selected. The release gate's guard against cancelled jobs applies to it too. `@happyview/oauth-client-browser`, `@happyview/oauth-client-node` and `@happyview/lex-agent` also release on changes to `packages/oauth-client/`, and `@happyview/nsid` on changes to the `happyview-nsid` crate. Each package runs semantic-release from its own directory and publishes to npm under the dist-tag `beta` from `beta`, or `latest` from `main`.
+A package releases in a release run when its files changed since the branch's last `v*` tag and the [release gate](#the-release-gate) passed. A package release needs no server version: it runs whether or not the server releases. `@happyview/oauth-client-browser`, `@happyview/oauth-client-node` and `@happyview/lex-agent` also release on changes to `packages/oauth-client/`, and `@happyview/nsid` on changes to the `happyview-nsid` crate. Each package runs semantic-release from its own directory and publishes to npm under the dist-tag `beta` from `beta`, or `latest` from `main`.
 
 The three packages that depend on `@happyview/oauth-client` wait for its release when it changed. Before they publish, `scripts/resolve-workspace-deps.sh` replaces their `workspace:` ranges with the newest version of each dependency published under the branch's dist-tag. When that dist-tag has no version, it tries each earlier branch's dist-tag in turn: from `beta`, that is `latest`.
 
@@ -108,7 +154,8 @@ Pull request builds aren't releases, and they publish nothing on a release line.
 - `.releaserc.json` lists `release/v2` as its only branch, and refuses any version outside 2.17.x.
 - A pull request into it must pass `v2-guard`, which refuses `feat` and breaking changes and v3 history. See [Fix v2 too](/docs/contributing/develop#fix-v2-too).
 - The server's release runs on changes to fewer paths: changes under `scripts/` and `.github/workflows/` don't trigger it.
-- `release` waits only on the five jobs in [The release gate](#the-release-gate), and has no guard against cancelled jobs. It fetches the git notes and pins its semantic-release version, as `beta` does.
+- It still releases on push, with no release runs and no nightly run. `release` waits on `unit-tests`, `e2e-tests`, `frontend`, `playwright` and `lint` in the same run, and has no guard against cancelled jobs. It fetches the git notes and pins its semantic-release version, as `beta` does.
+- Its GitHub releases are published at once, not kept as drafts.
 - The Dockerfile writes the version into `Cargo.toml` itself; there is no `scripts/stamp-version.sh`.
 - The `build` job attaches two native binaries to the GitHub release, `happyview-linux-amd64` and `happyview-linux-arm64`. There is no `Release` workflow and no cargo-dist build.
 - No SDK package releases from it.

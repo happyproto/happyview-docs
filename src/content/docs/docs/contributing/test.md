@@ -25,7 +25,7 @@ The checks below are the ones CI runs on `beta`, and the **Required to merge** c
 | `DCO` | Yes | [Sign off every commit](/docs/contributing/develop#sign-off-every-commit) |
 | `docs-moved` | Yes | Nothing to run. It fails when a change adds or modifies a file under `docs/` or `packages/docs/`, because HappyView's docs live in their own repositories |
 
-Some checks that aren't required to merge still gate a release. [The release gate](/docs/contributing/release#the-release-gate) lists the gate for each branch.
+Some checks that aren't required to merge still gate a release: on `beta`, a release needs the whole push run to have passed. [The release gate](/docs/contributing/release#the-release-gate) has the rules.
 
 CI runs a job only when the files it covers change. The path filters are in the `changes` job of `.github/workflows/ci.yml`, which lists the server's files and, for each `test-<package>` check, the files that trigger it.
 
