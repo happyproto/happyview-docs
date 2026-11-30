@@ -1417,9 +1417,9 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.getRepo?space=at://di
 
 The response body is a CAR v1 file with content type `application/vnd.ipld.car`.
 
-## Listing repos
+## Listing writers
 
-`listRepos` returns the space's writer set: every repo whose writes the space has accepted, with its current revision and LtHash digest. A repo joins the writer set when it commits to the space and passes the space's [write policy](/docs/guides/spaces/managing-spaces#policies).
+`listWriters` returns the space's writer set: every repo whose writes the space has accepted, with its current revision and LtHash digest. A repo joins the writer set when it commits to the space and passes the space's [write policy](/docs/guides/spaces/managing-spaces#policies).
 
 Syncers call this to find every repo in the space, and to catch up after missing a [write notification](/docs/guides/spaces/notifications). The caller must be a member with `read` access to the whole space, or present a [space credential](/docs/guides/spaces/credentials) whose audience is the space authority's DID.
 
@@ -1428,7 +1428,7 @@ Syncers call this to find every repo in the space, and to catch up after missing
 
 ```ts
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.space.listWriters?space=at://did:web:happyview.example.com/space/com.example.forum/main",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -1438,16 +1438,17 @@ const response = await fetch(
   },
 );
 interface Repo {
-  did: string;
+  $type: "com.atproto.space.defs#repoWrite";
+  repo: string;
   repoRev: string;
   data: { $bytes: string };
   spaceRev: string;
 }
-interface ListReposResponse {
+interface ListWritersResponse {
   repos: Repo[];
   cursor?: string;
 }
-const data: ListReposResponse = await response.json();
+const data: ListWritersResponse = await response.json();
 ```
 
 </TabItem>
@@ -1455,7 +1456,7 @@ const data: ListReposResponse = await response.json();
 
 ```js
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.space.listWriters?space=at://did:web:happyview.example.com/space/com.example.forum/main",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -1472,7 +1473,7 @@ const data = await response.json();
 
 ```rust
 let response = client
-    .get("https://happyview.example.com/xrpc/com.atproto.space.listRepos")
+    .get("https://happyview.example.com/xrpc/com.atproto.space.listWriters")
     .query(&[("space", "at://did:web:happyview.example.com/space/com.example.forum/main")])
     .header("X-Client-Key", client_key)
     .header("Authorization", format!("DPoP {}", access_token))
@@ -1491,7 +1492,7 @@ accessToken := "..." // DPoP access token
 dpopProof := "..." // DPoP proof JWT for this request
 
 req, _ := http.NewRequest("GET",
-  "https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.space.listWriters?space=at://did:web:happyview.example.com/space/com.example.forum/main",
   nil)
 req.Header.Set("X-Client-Key", clientKey)
 req.Header.Set("Authorization", "DPoP "+accessToken)
@@ -1507,7 +1508,7 @@ defer resp.Body.Close()
 <TabItem label="cURL">
 
 ```sh
-curl 'https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://did:web:happyview.example.com/space/com.example.forum/main' \
+curl 'https://happyview.example.com/xrpc/com.atproto.space.listWriters?space=at://did:web:happyview.example.com/space/com.example.forum/main' \
   -H 'X-Client-Key: hvc_...' \
   -H 'Authorization: DPoP <token>' \
   -H 'DPoP: <proof>'
@@ -1530,19 +1531,17 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://
 {
   "repos": [
     {
-      "did": "did:plc:author1",
+      "$type": "com.atproto.space.defs#repoWrite",
+      "repo": "did:plc:author1",
       "repoRev": "3l2tkbx7225co",
-      "rev": "3l2tkbx7225co",
       "data": { "$bytes": "q83vEjRWeJC..." },
-      "hash": { "$bytes": "q83vEjRWeJC..." },
       "spaceRev": "3l2tkbx7a2v4s"
     },
     {
-      "did": "did:plc:author2",
+      "$type": "com.atproto.space.defs#repoWrite",
+      "repo": "did:plc:author2",
       "repoRev": "3l2tkbwz4fa2k",
-      "rev": "3l2tkbwz4fa2k",
       "data": { "$bytes": "3q2+7wABAgM..." },
-      "hash": { "$bytes": "3q2+7wABAgM..." },
       "spaceRev": "3l2tkbx7a3k2s"
     }
   ],
@@ -1555,7 +1554,9 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.listRepos?space=at://
 | `repos`  | array   | The repos on this page, in the order their updates were sequenced. A repo updated while paging can appear again on a later page. |
 | `cursor` | string? | The `spaceRev` of the last repo on the page. Absent when the page is empty. |
 
-Each repo carries `did`, `repoRev` (its revision as last reported to HappyView), `data` (its LtHash digest), and `spaceRev` (the space revision of its last update). `rev` repeats `repoRev` under the alpha lexicon's name, and `hash` repeats `data` under its name before proposal 0016. Both are deprecated, still served in v3 beta, and removal is not yet scheduled.
+Each repo is a `com.atproto.space.defs#repoWrite`: `repo` (its DID), `repoRev` (its revision as last reported to HappyView), `data` (its LtHash digest), and `spaceRev` (the space revision of its last update). HappyView doesn't record removals from the writer set yet, so no `#repoRemoved` items are listed. An unknown space fails with `400 SpaceNotFound`.
+
+`listRepos`, the Oct 29 name, lists the same writer set in its own shape: each repo carries `did` in place of `repo` and no `$type`, plus `rev`, which repeats `repoRev` under the alpha lexicon's name, and `hash`, which repeats `data` under its name before proposal 0016. `listRepos` and both fields are deprecated, still served in v3 beta, and removal is not yet scheduled.
 
 To stay in sync, a syncer keeps the last `spaceRev` it processed and passes it as `cursor` on the next call. See [Receiving notifications](/docs/guides/spaces/notifications#receiving-notifications).
 

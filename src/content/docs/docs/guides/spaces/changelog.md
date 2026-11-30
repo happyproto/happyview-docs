@@ -19,7 +19,10 @@ description: "What changed in HappyView's atproto spaces, release by release."
 ### Sync
 
 - **`notifyRepoUpdate`** from repo hosts is taken as `notifyWrite`'s spec shape is, with the lexicon's required fields and a per-sender limit. See [notifyRepoUpdate](/docs/guides/spaces/notifications#notifyrepoupdate).
-- **`notifyCredentialsRevoked`**, the Nov 12 name, is sent first and taken beside `notifyCredentialRevoked`.
+- **`notifyCredentialsRevoked`**, the Nov 12 name, is sent first and taken beside `notifyCredentialRevoked`. Either is taken with service auth addressed to an account whose repo in the space HappyView holds.
+- **`listWriters`** serves the writer set as `#repoWrite` items. `listRepos` is still served. See [Listing writers](/docs/guides/spaces/records#listing-writers).
+- **`listSpaces` checks an app session's `space:` grant against its filters**, as the beta text says: a filter left out counts as `*`, so an unfiltered listing needs `space:*?authority=*`. See [Listing spaces](/docs/guides/spaces/managing-spaces#listing-spaces).
+- **`authorizeSpaceSync` answers `SpaceDeleted`** for a deleted space, when the request's delegation token or client attestation verifies. Any other request still gets `SpaceNotFound`.
 - **Commit MACs in both revisions** when syncing a repo from its author's PDS. See [Repositories on authors' PDSes](/docs/guides/spaces#repositories-on-authors-pdses).
 
 ### Blobs
