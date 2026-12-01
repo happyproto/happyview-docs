@@ -190,7 +190,7 @@ For each commit to a repo in the space, HappyView POSTs to `<endpoint>/xrpc/com.
 | `spaceRev`     | string  | The space revision this update was assigned |
 | `prevSpaceRev` | string? | The space revision before it. Absent on the first update in the space. |
 
-Every accepted update advances the space revision, a TID that increases across all repos in the space. A syncer that receives a `prevSpaceRev` newer than the last `spaceRev` it saw has missed a notification. It catches up by calling [`listRepos`](/docs/guides/spaces/records#listing-repos) with `cursor` set to the last space revision it processed.
+Every accepted update advances the space revision, a TID that increases across all repos in the space. A syncer that receives a `prevSpaceRev` newer than the last `spaceRev` it saw has missed a notification. It catches up by calling [`listWriters`](/docs/guides/spaces/records#listing-writers) with `cursor` set to the last space revision it processed.
 
 Delivery is best effort. HappyView does not retry a failed call.
 
