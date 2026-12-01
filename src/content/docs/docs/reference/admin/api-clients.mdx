@@ -85,6 +85,7 @@ interface ApiClient {
   client_type: "confidential" | "public";
   allowed_origins: string[] | null;
   rate_limit_enabled: boolean;
+  rate_limit_mode: "default" | "custom" | "off";
   rate_limit_capacity: number | null;
   rate_limit_refill_rate: number | null;
   is_active: boolean;
@@ -163,6 +164,7 @@ curl http://127.0.0.1:3000/admin/api-clients -H "$AUTH"
     "client_type": "confidential",
     "allowed_origins": null,
     "rate_limit_enabled": true,
+    "rate_limit_mode": "custom",
     "rate_limit_capacity": 200,
     "rate_limit_refill_rate": 5.0,
     "is_active": true,
