@@ -19,7 +19,7 @@ Returns a paginated list of jobs, newest first.
 | --------- | ------ | ------------------------------------------------------------------------------------- |
 | `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed` or `failed` |
 | `limit`   | number | Maximum number of results, 1 to 100 (default: 50)                                     |
-| `cursor`  | string | The `cursor` from a previous response, a `created_at` timestamp                      |
+| `cursor`  | string | The `cursor` from a previous response                                                |
 
 **Permission:** `jobs:read`
 
@@ -46,11 +46,11 @@ Returns a paginated list of jobs, newest first.
       "created_at": "2026-07-01T12:00:00+00:00"
     }
   ],
-  "cursor": "2026-07-01T12:00:00+00:00"
+  "cursor": "2026-07-01T12:00:00+00:00~550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-`cursor` is the last job's `created_at` when there are more jobs, and `null` otherwise. Passing it back returns the jobs created before that timestamp, newest first. A `status` that names no status returns an empty list.
+`cursor` is set when there are more jobs, and `null` otherwise. Treat it as opaque: it names the last job returned, by its `created_at` and id, so passing it back returns the jobs after that one, newest first, including others created in the same instant. A `status` that names no status returns an empty list.
 
 ## Get job
 
