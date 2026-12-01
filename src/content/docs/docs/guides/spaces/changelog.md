@@ -7,10 +7,10 @@ description: "What changed in HappyView's atproto spaces, release by release."
 
 ### Moving repositories to authors' PDSes
 
-- **A migration starts from an app's session** for the user, when its grant allows creating the repository's records, the user's PDS serves spaces, and the user's DID document names an `#atproto_kem` key at that PDS. It writes with that session. A space's own authority repository doesn't move automatically. See [When a repository moves](/docs/guides/spaces#when-a-repository-moves).
+- **A migration starts from an app's session** for the user. It moves the repository only when the session's grant allows creating its records, the user's PDS serves spaces, and the user's DID document names an `#atproto_kem` key and that PDS. It writes with that session. A space's own authority repository doesn't move. See [When a repository moves](/docs/guides/spaces#when-a-repository-moves).
 - **Migrations resume.** A migration sends only what the PDS lacks, so a run that ended partway, or was taken over, picks up where it left off. Rate limits are waited out, or the migration is scheduled for later.
 - **Writes during a migration reach the PDS.** Near the end of a move, a write may answer `503 RepoMoving` with `Retry-After`, or `409` if the repository moved while it was in progress. See [Writes while a repository moves](/docs/guides/spaces/records#writes-while-a-repository-moves).
-- **A failed or cancelled migration removes what it sent.** A repository whose migrations keep not finishing is tried again after 10 minutes, then 1 hour, 6 hours and 24 hours.
+- **A failed or cancelled migration tries to remove what migrations sent.** After a migration that didn't move the repository, another can't start for 10 minutes, then 1 hour, 6 hours and 24 hours as more come in a row.
 - **The PDS learns the space's revoked credentials** before a migration sends it anything.
 
 ### Space URIs

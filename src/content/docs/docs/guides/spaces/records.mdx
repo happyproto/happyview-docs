@@ -1018,7 +1018,7 @@ POST /xrpc/com.atproto.space.clearRecords
 
 While a repository is [moving to its author's PDS](/docs/guides/spaces#how-a-migration-runs), writes to it still go to HappyView. Two answers are possible near the end of a move. Neither applies the write, so it's safe to send again:
 
-- **`503 RepoMoving`, with `Retry-After`.** The migration is holding the repository's writes for its last round, usually for a few seconds. Send the write again after `Retry-After` seconds.
+- **`503 RepoMoving`, with `Retry-After`.** The migration is holding the repository's writes while it finishes its last round. Send the write again after `Retry-After` seconds.
 - **`409 Conflict`.** The repository moved to its author's PDS while the write was in progress. Send it again, and it goes to the PDS.
 
 These apply to `createRecord`, `putRecord`, `deleteRecord`, `applyWrites` and `clearRecords`.
