@@ -35,6 +35,14 @@ PUBLIC_URL=https://happyview.example.com
 
 `PUBLIC_URL` is used to construct OAuth redirect URIs, so it must exactly match the URL people reach, including the scheme. A mismatch breaks OAuth login.
 
+Set `TRUSTED_PROXIES` to your proxy's address or range, and to your CDN's published ranges if one is in front of it:
+
+```sh
+TRUSTED_PROXIES=172.18.0.0/16
+```
+
+Without it, every caller seems to come from the proxy, and the space routes' per-address rate limit treats them all as one caller. This is pending [happyview#591](https://github.com/gamesgamesgamesgamesgames/happyview/pull/591).
+
 ## Reverse proxy subpath
 
 If you need HappyView to share a domain with other services, set `BASE_PATH` to mount it at a subpath. For example, to serve the dashboard at `https://example.com/hv/`:
@@ -98,6 +106,8 @@ See the [database setup guide](/docs/guides/database/database-setup) for configu
 HappyView has a per-client token-bucket rate limiter for XRPC endpoints. The defaults (set via `DEFAULT_RATE_LIMIT_CAPACITY` and `DEFAULT_RATE_LIMIT_REFILL_RATE`) apply to any [API client](/docs/guides/api-clients) that doesn't have per-client overrides. Raise the defaults cautiously: they exist so one misbehaving integrator can't saturate the instance.
 
 Per-client overrides are set at client creation or via `PUT /admin/api-clients/{id}` (see [API clients](/docs/reference/admin/api-clients)).
+
+The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget. Pending [happyview#591](https://github.com/gamesgamesgamesgamesgames/happyview/pull/591).
 
 ## Logging
 
