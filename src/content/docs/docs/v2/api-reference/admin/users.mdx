@@ -153,7 +153,7 @@ curl -X POST http://127.0.0.1:3000/admin/users \
 | `template`    | string   | no       | Permission template: `viewer`, `operator`, `manager`, or `full_access`             |
 | `permissions` | string[] | no       | Explicit list of permissions to grant (used instead of or in addition to `template`) |
 
-If neither `template` nor `permissions` is provided, the user is created with no permissions.
+If neither `template` nor `permissions` is provided, the user gets the `viewer` template.
 
 **Response**: `201 Created`
 
