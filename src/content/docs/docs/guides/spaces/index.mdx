@@ -206,6 +206,43 @@ The grant, its reason, and every record list and blob opened under it go to the 
 
 A space repository can move from HappyView to its author's PDS. Each repository goes through three states: `polyfill` (held by HappyView), `migrating`, and `native` (held by the author's PDS). Migration is gated by the `feature.spaces_pds_migration` flag. Operators can follow progress with [`GET /admin/spaces/migration-status`](/docs/reference/admin/spaces#space-migration-status).
 
+### When a repository moves
+
+With the flag on, HappyView starts a migration for a user's repository when an app's session for the user can do it:
+
+- The session's grant, as its authorization server reported it, allows creating the repository's records in the space. An empty repository needs a grant to create some record there.
+- The user's PDS serves spaces.
+- The user's DID document names an `#atproto_kem` key at that PDS. A PDS publishes the key once it's ready to authenticate the account's space commits.
+
+The migration writes to the PDS with that same session. HappyView's own dashboard sign-in never starts one.
+
+A space's own authority repository doesn't move automatically.
+
+### How a migration runs
+
+- **One at a time.** A repository has at most one migration running or queued.
+- **Only what's missing is sent.** The migration compares HappyView's copy with what the PDS already holds, and sends only the records the PDS lacks or holds at another version. A run that ended partway, or was taken over by another worker, picks up from what the PDS holds.
+- **Revocations go first.** Before sending anything, HappyView tells the PDS which of the space's credentials are revoked. If the PDS doesn't take them, nothing is sent and the migration is tried again later.
+- **Blobs go with their records.** Each batch's blobs are uploaded just before the batch. A blob larger than the PDS accepts fails the migration with a message giving the blob's size.
+- **Rate limits are waited out.** When the PDS rate-limits the migration, HappyView waits up to a minute at a time, and five minutes in all, before sending again. A longer wait ends the run and schedules the migration for when the PDS is ready. The repository stays on HappyView in the meantime.
+- **Writes stay open.** Writes during the migration go to HappyView's copy, and the migration sends them on before it switches. For a moment at the end, a repository that keeps changing may answer writes with `503 RepoMoving` and a `Retry-After` header. See [Writes while a repository moves](/docs/guides/spaces/records#writes-while-a-repository-moves).
+- **The switch is verified.** The repository switches to `native` only once the PDS's commit describes exactly the records HappyView holds. HappyView then adopts that commit.
+
+### When a migration doesn't finish
+
+- **A failed or cancelled run cleans up after itself.** It removes from the PDS the records it sent, at the versions it sent them. A record the user changed on the PDS since, or one HappyView never sent, is left alone.
+- **A paused run, or one waiting out a rate limit, keeps what it sent**, and resumes from it.
+- **Cancelling a queued or paused migration starts a cleanup** of what earlier runs sent.
+
+A repository whose last migration didn't move it waits before HappyView tries again:
+
+- 10 minutes after one such run;
+- 1 hour after two in a row;
+- 6 hours after three in a row;
+- 24 hours after four or more in a row.
+
+A migration that moves the repository resets the count. A run skipped while waiting on something outside HappyView always waits only 10 minutes. That covers no grant yet, no `#atproto_kem` key yet, an unreadable DID document, or a session at a different PDS than the one the DID document names.
+
 When HappyView syncs a native repository, it authenticates the PDS's latest commit:
 
 - A commit in the earlier, signed shape is checked against the author's `#atproto` key.

@@ -1014,6 +1014,15 @@ POST /xrpc/com.atproto.space.clearRecords
 - If the repo changes while the clear runs, the clear answers `409`. Try again.
 - Clearing an empty repo changes nothing.
 
+## Writes while a repository moves
+
+While a repository is [moving to its author's PDS](/docs/guides/spaces#how-a-migration-runs), writes to it still go to HappyView. Two answers are possible near the end of a move. Neither applies the write, so it's safe to send again:
+
+- **`503 RepoMoving`, with `Retry-After`.** The migration is holding the repository's writes for its last round, usually for a few seconds. Send the write again after `Retry-After` seconds.
+- **`409 Conflict`.** The repository moved to its author's PDS while the write was in progress. Send it again, and it goes to the PDS.
+
+These apply to `createRecord`, `putRecord`, `deleteRecord`, `applyWrites` and `clearRecords`.
+
 ## Optimistic concurrency
 
 `swapRecord` and `swapCommit` provide optimistic concurrency control to prevent lost updates when several writers change the same space.
@@ -1576,7 +1585,7 @@ For a repository HappyView holds, HappyView is the blob's host, so it keeps the 
 1. `com.atproto.repo.uploadBlob` through HappyView keeps a copy, under the uploader's DID, and still sends the upload to their PDS. It does so only while [spaces are enabled](/docs/guides/spaces#feature-flag), and not for an uploader whose every space repository is on their PDS.
 2. A space record in a repository HappyView holds, that references the blob, holds the copy. Deleting the record, or its space, releases it.
 3. A copy no record holds is deleted after an hour. The sweep runs every 10 minutes.
-4. When the repository moves to its author's PDS, HappyView uploads the copies its records reference before replaying the records, so the PDS holds them too. Once the move completes, the PDS serves them, and HappyView's copies are released.
+4. When the repository moves to its author's PDS, HappyView uploads the copies each batch of records references just before sending that batch, so the PDS holds them too. Once the move completes, the PDS serves them, and HappyView's copies are released.
 
 An account may have at most 10 times `SPACES_BLOB_MAX_BYTES` of copies no record holds yet. An upload past that is still sent to the PDS, without a copy.
 
