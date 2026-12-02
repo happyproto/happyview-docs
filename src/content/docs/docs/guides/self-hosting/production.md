@@ -109,6 +109,14 @@ Per-client overrides are set at client creation or via `PUT /admin/api-clients/{
 
 The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget.
 
+From v3.0.0-beta.39, each space call refused for its budget logs one warning naming the route and the kind of budget, never the caller's address or DID:
+
+```
+WARN happyview::xrpc: space call refused: rate limit reached route="com.atproto.space.getRecord" budget="ip"
+```
+
+`budget` is `client`, `service`, `user`, `ip` (an address, or an IPv6 /64) or `anonymous`. To watch for callers hitting the limits, count these lines, for example with `grep 'space call refused: rate limit reached'`. Many `ip` refusals from one instance behind a proxy usually mean `TRUSTED_PROXIES` isn't set.
+
 ## Logging
 
 HappyView's default `RUST_LOG` setting (`happyview=debug,tower_http=debug,sqlx=warn`) is noisy, though the Docker Compose files set a quieter one. For production, drop the verbosity:
