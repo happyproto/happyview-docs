@@ -112,6 +112,8 @@ GET /admin/lexicon-publishing/dns
 
 Looks up `_lexicon.<authority>` for every distinct authority among the publishable lexicons, eight at a time with a five-second timeout each. It's separate from the overview because DNS is slow.
 
+Answers are reused for five minutes when they name a DID, and for one minute when they don't or the lookup failed, so a record you just added shows up within a minute. The single-lexicon check below always looks again, and its answer is what this list shows next.
+
 ```json
 [
   {
@@ -133,7 +135,7 @@ GET /admin/lexicon-publishing/dns/{nsid}
 
 **Permission:** `lexicons:read`
 
-Looks up the `_lexicon` record for one lexicon's authority, with the same five-second timeout, and says which DID it should name.
+Looks up the `_lexicon` record for one lexicon's authority, with the same five-second timeout, and says which DID it should name. It never uses a reused answer.
 
 ```json
 {

@@ -316,6 +316,24 @@ GET /admin/lexicons
 
 Requires `lexicons:read`.
 
+All parameters are optional:
+
+| Parameter | Description |
+| --- | --- |
+| `q` | Only lexicons whose id or `defs.main.description` contains this text, ignoring case. |
+| `type` | `record`, `query`, `procedure`, `space` or `definitions`. |
+| `layer` | `project`, `manual` or `network`. |
+| `indexed` | `true` or `false`. |
+| `sort` | `id`, `type`, `layer`, `created_at`, `updated_at` or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the catalog's order, or by id when `dir` is given. |
+| `dir` | `asc` (the default) or `desc`. |
+| `counts` | `true` adds `record_count` to each record lexicon. Needs `records:read`, as does `sort=record_count`. |
+| `limit` | Lexicons per page, at most 500. |
+| `cursor` | The `cursor` from the previous page. |
+
+Without `limit` or `cursor`, the response is an array of lexicons, as it has always been. With either, it's `{"lexicons": [...], "cursor": "..."}`, where `cursor` is `null` on the last page.
+
+Counting a large instance's records takes a while, so `record_count` comes from counts kept for a minute. Counts up to ten minutes old are served while a new count runs, and anything older is counted again first. If counting fails, the list comes back without `record_count`, unless it was sorted by it.
+
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
 
@@ -345,6 +363,10 @@ interface Lexicon {
   // null for a project lexicon, which has no stored row.
   created_at: string | null;
   updated_at: string | null;
+  // `defs.main.description`. Omitted when the lexicon has none.
+  description?: string;
+  // Records indexed under a record lexicon's collection. Only with `counts=true`.
+  record_count?: number;
 }
 
 const response = await fetch("http://127.0.0.1:3000/admin/lexicons", {
