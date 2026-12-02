@@ -751,6 +751,8 @@ Apps reach an auth plugin through these public endpoints:
 | `POST /external-auth/{plugin}/connect`  | Connect with API key (for `api_key` auth type) |
 | `POST /external-auth/{plugin}/refresh`  | Refresh the caller's tokens if they have expired |
 
+`GET /external-auth/{plugin}/authorize?redirect_uri=...` returns `{"authorize_url", "state"}`. After the provider's callback, HappyView sends the user to `redirect_uri` with `auth=success`, or with `auth=error` and a `message`. The `redirect_uri` must be on the instance's own origin, or on an origin the calling app's API client registered: its client URI, a redirect URI or an allowed origin. Anything else gets a `400`.
+
 `GET /external-auth/accounts` includes each link's `expires_at` (RFC 3339, or `null` for a token that never expires).
 
 `POST /external-auth/{plugin}/refresh` returns `{"refreshed": bool, "expires_at": string|null}`. Tokens are never returned. It answers `404` when the caller has no link to that plugin, and `502` when the plugin's `refresh_tokens` call fails. It answers `409` when the token has expired and the provider issued no refresh token, so the account must be relinked.
