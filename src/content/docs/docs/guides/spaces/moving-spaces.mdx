@@ -1,5 +1,5 @@
 ---
-title: Moving a space to another host
+title: Moving a space to another PDS
 description: "Move a space HappyView created to another PDS while keeping its DID and addresses, and manage its DID's rotation keys and PLC operations."
 ---
 
@@ -7,11 +7,15 @@ description: "Move a space HappyView created to another PDS while keeping its DI
 This feature is experimental and will change. See the [atproto spaces overview](/docs/guides/spaces) for context.
 :::
 
-Every space HappyView creates has a [`did:plc` of its own](/docs/guides/spaces/managing-spaces#space-authority), so it can move. An operator can move a space to another PDS. The space keeps its DID and every `at:space/` address, and HappyView stays on as its managing app, deciding who can read and write from the member list it keeps. Operators can also add rotation keys to the space's DID, sign other PLC operations for it, or export HappyView's rotation key.
+A space HappyView creates has a [`did:plc` of its own](/docs/guides/spaces/managing-spaces#space-authority), so an operator can move it to another PDS. The space keeps its DID and every address. HappyView stays on as its managing app, deciding who can read and write from the member list it keeps.
 
-Spaces created before space DIDs, on the instance's DID or their creator's, can't be moved this way.
+Operators can also add rotation keys to the space's DID, sign other PLC operations for it, or export HappyView's rotation key.
 
-Everything on this page is off until a super admin turns it on.
+Spaces created before v3.0.0-beta.4, on the instance's DID or on the creator's DID, can't be moved.
+
+Each action on this page is off by default and has its own setting, which a super admin turns on. See [Turning it on](#turning-it-on).
+
+In short, to move a space: set `space_handoff.migrate` to `admin` and set `SPACE_HANDOFF_ACCOUNT_MAILBOX`, sign in again for the move, call `POST /admin/spaces/{id}/handoff`, and follow it with `GET /admin/spaces/{id}/handoff`.
 
 ## Where a space is hosted
 
@@ -20,10 +24,10 @@ A space is in one of three states:
 | State | What it means |
 | --- | --- |
 | `hosted` | HappyView hosts the space. Every space starts here. |
-| `handing_off` | The space is moving. HappyView is still its host and still signs as its DID, but takes no writes. |
+| `handing_off` | The space is moving. HappyView is still its host and still signs as its DID. |
 | `delegated` | The space's DID names another PDS, which hosts it. HappyView is only its managing app, and signs nothing as the space's DID. |
 
-While a space is `handing_off`, HappyView keeps serving reads, credentials, the writer set and the member list. Writes, policy changes and notifications get `503 SpaceMoving` with a `Retry-After` header. A member change that would take write access from anyone is refused, and the space can't be deleted.
+While a space is `handing_off`, HappyView keeps serving reads, credentials, the writer set and the member list. Writes, policy changes and notifications get `503 SpaceMoving` with a `Retry-After` header. While the space is moving, a member change that would take write access from anyone is refused, and the space can't be deleted.
 
 Once a space is `delegated`, HappyView serves its own index of the space and its member list:
 
@@ -66,7 +70,7 @@ The caller must be a super admin, signed in to the dashboard, with a fresh [re-a
 
 Every action on this page needs all of these:
 
-- the dashboard session. An API key, DPoP token or any other `Authorization` header is refused, as is the hosting platform.
+- the dashboard session. Requests made with an API key, a DPoP token or any other `Authorization` header are refused, and so are requests from the hosting platform.
 - the `spaces:manage-identity` permission. The viewer, maintainer and manager role templates don't include it, so it has to be granted on its own.
 - the action's setting, set to `admin`.
 - a re-authentication token for that action.
@@ -94,13 +98,13 @@ HappyView asks the admin's PDS for a fresh login. When the sign-in completes, it
 | Cancel a move | `handoff-cancel:<move id>` |
 | Bring a space back | `undelegate:<space id>` |
 
-A re-authentication stores no session, so the admin's existing session and its grants stay as they were. HappyView can't check that the PDS really asked for a fresh login.
+A re-authentication stores no session, so the admin's existing session and its grants stay as they were. HappyView can't check that the PDS really asked for a fresh login, so a re-authentication is only as strong as that PDS makes it.
 
 ## The space's DID
 
 ### Reading it
 
-`GET /admin/spaces/{id}/identity`, with `spaces:read`, returns the DID's current state from the directory's audit log: its rotation keys and who holds each one (HappyView, the creator or someone else), whether HappyView can still sign for it, and the operations signed here. Each caller can make 30 reads a minute, dry runs included.
+`GET /admin/spaces/{id}/identity`, with `spaces:read`, returns the DID's current state from the directory's audit log: its rotation keys and who holds each one (HappyView, the creator or someone else), whether HappyView can still sign for it, and the operations signed here. Each caller can make 30 reads a minute, counting this route and [dry runs](#signing-other-operations) together.
 
 ### Adding a rotation key
 
@@ -109,7 +113,7 @@ POST /admin/spaces/{id}/identity/rotation-keys
 { "key": "did:key:zDnae…", "position": 0, "confirmDid": "did:plc:…" }
 ```
 
-`key` is a P-256 or secp256k1 `did:key`. By default it's added first, above HappyView's own key. A key ranked above HappyView's can change the DID document without HappyView, and can undo HappyView's operations for 72 hours. This is the preferred way to give a space's owner control, because no key leaves HappyView.
+`key` is a P-256 or secp256k1 `did:key`. By default it's added first, above HappyView's own key. A key ranked above HappyView's can change the DID document without HappyView. It can also undo any operation HappyView signs, for 72 hours after that operation. No key leaves HappyView, so this is the way to give a space's owner control unless you need HappyView's key exported.
 
 ### Signing other operations
 
@@ -124,9 +128,9 @@ HappyView refuses an operation that:
 
 - changes nothing;
 - drops HappyView's own rotation key, unless `confirmRelinquish` is `true`;
-- points `#atproto`, `#atproto_kem` or `#atproto_pds` (or `#atproto_space` or `#atproto_space_host`) away from HappyView, unless `acknowledgeWarnings` is `true`. HappyView keeps hosting the space either way, so moving a space should go through [a move](#moving-a-space-to-another-pds) instead.
+- points `#atproto`, `#atproto_kem` or `#atproto_pds` (or `#atproto_space` or `#atproto_space_host`) away from HappyView, unless `acknowledgeWarnings` is `true`. HappyView keeps hosting the space even if those entries change, so use [a move](#moving-a-space-to-another-pds) to change hosts.
 
-Each DID can have one operation in flight, and five an hour. A refusal from the directory comes back as `PlcOperationRefused` with the directory's message. If the directory's answer is lost, the call returns `PlcOperationPending` with the operation's id. HappyView settles the operation on the next call for that DID, at least two minutes later: it checks the audit log, and submits the same signed operation again if it's under 15 minutes old and still fits.
+Each DID can have one operation in flight, and five an hour. A refusal from the directory comes back as `PlcOperationRefused` with the directory's message. If the directory's answer is lost, the call returns `PlcOperationPending` with the operation's id. At least two minutes later, the next call for that DID settles it. HappyView checks the audit log and, if the operation is under 15 minutes old and still fits, submits the same signed operation again.
 
 ### Exporting HappyView's rotation key
 
@@ -141,17 +145,17 @@ Only super admins can export, once a day per DID. The answer carries the private
 
 A move keeps the space's DID and addresses. The space's DID becomes an account on the other PDS, which hosts the space from then on. HappyView stays as its managing app and keeps indexing it.
 
-Moves are tested against the reference PDS. Other PDSes may not work yet.
+Moves work with the reference PDS. Other PDSes haven't been tested and may fail.
 
 ### Before a move
 
 A move is refused unless:
 
 - `space_handoff.migrate` is `admin`;
-- [`SPACE_HANDOFF_ACCOUNT_MAILBOX`](/docs/reference/configuration) is set, because the space's account on the other PDS needs an email address;
-- the other PDS can import a space. HappyView asks it with `com.atproto.space.exportSpaceMeta`, which ships with `importSpaceMeta`;
+- [`SPACE_HANDOFF_ACCOUNT_MAILBOX`](/docs/reference/configuration) is set to the email address HappyView gives the space's account on the other PDS;
+- the other PDS can import a space. HappyView checks by calling `com.atproto.space.exportSpaceMeta`: a PDS that offers it also offers `importSpaceMeta`;
 - every member repo in the space is on its member's own PDS. HappyView must not host any of them;
-- the space's own repo holds no records the space doesn't publish, because that repo moves empty.
+- the space's own repo holds only the records the space publishes, its policy and member records, because that repo moves empty.
 
 ### Starting a move
 
@@ -166,18 +170,18 @@ POST /admin/spaces/{id}/handoff
 }
 ```
 
-`inviteCode` is for a PDS that needs one to create an account. `confirmNewMembersNeedSpacesPds` acknowledges that, once the space moves, new members need a PDS that serves spaces. `confirmDropPublishedMembers` is needed only when the space publishes its member list, which the move withdraws.
+`inviteCode` is for a PDS that needs one to create an account. `confirmNewMembersNeedSpacesPds` acknowledges that, after the move, new members need a PDS that serves spaces. A move without it is refused. `confirmDropPublishedMembers` is needed only when the space publishes its member list, which the move withdraws.
 
 The answer is `202 Accepted` with the move's `id`. A job, `happyview.handoff-space-did`, runs the move in these steps:
 
 1. **Freeze.** HappyView withdraws the space's published policy and member records and marks the space `handing_off`.
 2. **Account.** HappyView creates an account for the space's DID on the other PDS, with a generated handle and password and an address from `SPACE_HANDOFF_ACCOUNT_MAILBOX`.
 3. **Import.** HappyView imports the space there with `importSpaceMeta`. Its policy there is `com.atproto.managedspace.policy`, naming HappyView as the [managing app](#happyview-as-the-managing-app), with the space's writer set.
-4. **Switch.** HappyView signs a PLC operation that points the DID at the other PDS: its keys and endpoint replace HappyView's, and HappyView's rotation key stays in the list, below any key already ranked above it. If the other PDS still serves the older `simplespace` methods, the `#atproto_space` and `#atproto_space_host` entries point at it; otherwise they're dropped. Once the directory has the operation, the space is `delegated`.
-5. **Activate** the account on the other PDS.
+4. **Switch.** HappyView signs a PLC operation that points the DID at the other PDS. The operation replaces HappyView's `#atproto` and `#atproto_kem` keys and its endpoint with the other PDS's. HappyView's rotation key stays in the list, below any key already ranked above it. If the other PDS still serves the older `simplespace` methods, the `#atproto_space` and `#atproto_space_host` entries point at it; otherwise they're dropped. Once the directory has the operation, the space is `delegated`.
+5. **Activate.** HappyView activates the account on the other PDS.
 6. **Sync.** HappyView asks the new host for a space credential, so it can keep indexing the space.
 
-Each step is recorded when it finishes. A job that stops and resumes checks the other PDS and the directory rather than trusting the record. Before the switch, a step that fails for good hosts the space here again. From the switch on, the job only goes forward, and retries.
+Each step is recorded when it finishes. When a stopped job resumes, it checks the other PDS and the directory instead of trusting its own record. Before the switch, a step that fails permanently returns the space to HappyView. From the switch on, the job only goes forward, and retries.
 
 ### Cancelling a move
 
@@ -186,7 +190,7 @@ POST /admin/spaces/{id}/handoff/{move id}/cancel
 { "confirmDid": "did:plc:…" }
 ```
 
-A cancel looks at where the DID points now, not at the job's last step. If the DID already points at the other PDS, the cancel brings it back. Otherwise the space is hosted here again and nothing is signed. The generic job routes can't cancel or pause a move.
+A cancel looks at where the DID points now, not at the job's last step. If the DID already points at the other PDS, the cancel brings it back. Otherwise the space is hosted here again and nothing is signed. The generic job routes can't cancel or pause a move, so use this route.
 
 ### Bringing a space back
 
@@ -195,7 +199,7 @@ POST /admin/spaces/{id}/undelegate
 { "confirmDid": "did:plc:…" }
 ```
 
-HappyView signs an operation that restores its own keys and endpoint, unless the DID already points here, deactivates the space's account on the other PDS if it can, and hosts the space again. This also recovers a space left `handing_off` with no move running.
+HappyView signs an operation that restores its own keys and endpoint, unless the DID already points here, deactivates the space's account on the other PDS if it can, and hosts the space again. Use it also to recover a space stuck in `handing_off` with no move running.
 
 ### After a move
 
@@ -205,7 +209,7 @@ Once a minute, HappyView:
 - keeps its credential for the space fresh;
 - reads the space's writer set and syncs the repos that changed.
 
-It also watches the space's DID: every five minutes for 72 hours after the switch, then daily. An operation HappyView didn't sign, or one that points the DID somewhere else, raises an alert in the [event log](/docs/guides/event-logs). HappyView never takes a space back on its own. Bringing a space back is always an admin's undelegate.
+It also watches the space's DID: every five minutes for 72 hours after the switch, then daily. An operation HappyView didn't sign, or one that points the DID somewhere else, raises an alert in the [event log](/docs/guides/event-logs). HappyView never takes a space back on its own: only an admin can bring it back.
 
 Every start, step, cancel, undelegate and completion is a protected audit event.
 
@@ -215,6 +219,6 @@ A space's new host asks HappyView who can read and write, with `com.atproto.mana
 
 - The space's own DID and its creator can always read and write. `allowedApps` still applies to their reads.
 - A check that names no account asks about a read with no user. Only a public read policy grants it.
-- Members limited to their own records don't get read access, because a space credential covers the whole space.
+- Members who can read only their own records get no read access through this check, because a space credential covers the whole space.
 
 The managing app is named `<instance DID>#happyview_spaces` by default. The `spaces.managing_app_fragment` setting, or `SPACES_MANAGING_APP_FRAGMENT`, changes the fragment for moves made after the change. HappyView answers only for spaces it has moved, only while its DID document has a service entry under that fragment, and only to service auth from the space's DID addressed to that exact name. Each space DID can make 1200 checks a minute.

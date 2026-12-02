@@ -14,7 +14,7 @@ This API is experimental and will change. See the [atproto spaces overview](/doc
 Every space has an **authority**: the DID that other services resolve to find the space's host and the key that signs its [credentials](/docs/guides/spaces/credentials). HappyView gives every space it creates a `did:plc` of its own, which is both the authority and the DID in the space URI:
 
 ```
-at:space/did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/com.example.forum/main
+at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main
 ```
 
 The space's DID document names:
@@ -22,7 +22,7 @@ The space's DID document names:
 - `#atproto_pds`: the instance, which hosts the space;
 - `#atproto`: the key that signs the space's credentials and any service auth HappyView sends as the space;
 - `#atproto_kem`: the key that MACs the space's own repo, which holds its published policy and member records;
-- `#atproto_space_host` and `#atproto_space`: the instance and the `#atproto` key again, under the names syncers written for the Oct 29 text look up.
+- `#atproto_space_host` and `#atproto_space`: the instance and the `#atproto` key again, under the names older syncers look up, from the Oct 29 draft of the spaces proposal.
 
 HappyView creates the DID's keys, seals them with `TOKEN_ENCRYPTION_KEY`, and publishes the DID to `PLC_URL` when the space is created. Creating a space fails if either is missing. A DID published to `plc.directory` is permanent, so HappyView refuses to publish one there unless `PUBLIC_URL` is a public `https` address. A development instance should point `PLC_URL` at a local directory.
 
@@ -32,9 +32,9 @@ There is one DID for each creator, type and `skey`. A creator who creates a spac
 
 ### Rotation keys
 
-The DID's rotation keys say who can change its DID document. HappyView holds one. A creator can pass their own `did:key` (P-256 or secp256k1) as `rotationKey` when creating the space, and it's listed ahead of HappyView's. A key listed higher can undo an operation signed by a lower one for 72 hours, so a creator holding one can move the space to another host without HappyView. HappyView can't recover the key if the creator loses it.
+The DID's rotation keys say who can change its DID document. HappyView holds one. A creator can pass their own `did:key` (P-256 or secp256k1) as `rotationKey` when creating the space, and it's listed ahead of HappyView's. A key listed higher can undo an operation signed by a lower one for 72 hours. A creator holding one can therefore move the space to another host without HappyView. HappyView can't recover the key if the creator loses it.
 
-Operators can add rotation keys later, sign other PLC operations for the DID, or move the space to another PDS. See [Moving a space to another host](/docs/guides/spaces/moving-spaces).
+Operators can add rotation keys later, sign other PLC operations for the DID, or move the space to another PDS. See [Moving a space to another PDS](/docs/guides/spaces/moving-spaces).
 
 ### Spaces created before space DIDs
 
@@ -42,7 +42,7 @@ Spaces created before v3.0.0-beta.4 keep the authority they were created with. M
 
 ### Publishing the space host
 
-HappyView still publishes two entries in its own DID document the first time a space is created, if they're missing:
+HappyView publishes two entries in its own DID document the first time a space is created, if they're missing:
 
 - `#atproto_space_host`, a service entry of type `AtprotoSpaceHost` pointing at the instance
 - `#atproto_space`, the verification method that signs the commits of the repos HappyView holds, and the credentials of spaces on the instance's DID

@@ -5,10 +5,10 @@ description: "What changed in HappyView's atproto spaces, release by release."
 
 ## Next beta: the Nov 12 and Nov 24 space revisions
 
-### Moving a space to another host
+### Moving a space to another PDS
 
-- **An operator can move a space HappyView created to another PDS.** The space keeps its DID and addresses, and HappyView stays on as its managing app. Moves are off by default, and so far are tested against the reference PDS only. See [Moving a space to another host](/docs/guides/spaces/moving-spaces).
-- **Admin tools for a space's DID:** read its state, add a rotation key, sign other PLC operations, and export HappyView's rotation key. Each is behind its own setting, the `spaces:manage-identity` permission and a fresh sign-in. See [The space's DID](/docs/guides/spaces/moving-spaces#the-spaces-did).
+- **An operator can move a space HappyView created to another PDS.** The space keeps its DID and addresses, and HappyView stays on as its managing app. Moves are off by default, and work with the reference PDS; other PDSes haven't been tested. See [Moving a space to another PDS](/docs/guides/spaces/moving-spaces).
+- **Admin tools for a space's DID:** read its state, add a rotation key, sign other PLC operations, and export HappyView's rotation key. Each is behind its own setting, the `spaces:manage-identity` permission and a re-authentication. See [The space's DID](/docs/guides/spaces/moving-spaces#the-spaces-did).
 - **HappyView answers `com.atproto.managedspace.checkAccess`** for spaces it has moved, from the member list it keeps. See [HappyView as the managing app](/docs/guides/spaces/moving-spaces#happyview-as-the-managing-app).
 
 ### Moving repositories to authors' PDSes
