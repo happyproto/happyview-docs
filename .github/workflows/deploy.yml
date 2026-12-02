@@ -19,9 +19,12 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # sequoia publishes new blog posts as site.standard documents; without
-      # these it skips (scripts/sequoia-publish.mjs).
+      # these it skips (scripts/sequoia-publish.mjs). sequoia signs in at
+      # PDS_URL, and defaults to bsky.social, where happyview.dev no longer
+      # lives.
       ATP_IDENTIFIER: ${{ vars.ATP_IDENTIFIER }}
       ATP_APP_PASSWORD: ${{ secrets.ATP_APP_PASSWORD }}
+      PDS_URL: https://pds.kart.sh
     steps:
       - uses: actions/checkout@v7
 
