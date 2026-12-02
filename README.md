@@ -18,7 +18,7 @@ bun run test:browser  # types in search on the built site; run after a build
 - `src/sidebar.ts` is the v3 sidebar. A page not listed there builds but is reachable only by link.
 - `src/content/blog/` holds the blog posts. A post's file name is its URL.
 - `src/content/landing/` holds the landing page's copy and the sample project it shows.
-- `src/redirects.json` maps every URL the old site served to its new home: the old root URLs and the `/docs/v2/` pages go to the same page on v2.happyview.dev. The build writes it to `dist/_redirects` for wisp.place, and `test/legacy-urls.test.ts` checks that every URL in `test/legacy-urls.txt` still answers.
+- `src/redirects.json` maps every URL the old site served to its new home: the old root URLs and the `/docs/v2/` pages go to the same page on v2.happyview.dev, and the few old root URLs that only held v3 pages go to those pages under `/docs/`. The build writes it to `dist/_redirects` for wisp.place, and `test/legacy-urls.test.ts` checks that every URL in `test/legacy-urls.txt` still answers.
 - `src/styles/marketing.css` holds the rules this site uses from happyproto.at's stylesheet. `src/styles/docs.css` points Starlight's colours and type at the design system's tokens.
 
 ## Writing a page
