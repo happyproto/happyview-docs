@@ -24,9 +24,11 @@ To use an explicit key instead, set the `ATTESTATION_PRIVATE_KEY` environment va
 |----------|----------|---------|-------------|
 | `ATTESTATION_PRIVATE_KEY` | no | auto-generated | Hex-encoded 32-byte secp256k1 private key |
 | `ATTESTATION_KEY_ID` | no | `did:web:localhost#attestation` | Key identifier included in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set |
-| `ATTESTATION_SIG_TYPE` | no | `games.gamesgamesgamesgames.attestation` | The `$type` value used in signature objects. Read only when `ATTESTATION_PRIVATE_KEY` is set |
+| `ATTESTATION_SIG_TYPE` | no | `dev.happyview.attestationSignature` | The `$type` value used in signature objects. Read only when `ATTESTATION_PRIVATE_KEY` is set |
 
 A generated key takes the default `$type`, and a key ID derived from your `PUBLIC_URL`. For example, `PUBLIC_URL=https://happyview.example.com` produces a key ID of `did:web:happyview.example.com#attestation`. Set `ATTESTATION_KEY_ID` whenever you set `ATTESTATION_PRIVATE_KEY`, or verifiers get a `localhost` key ID.
+
+The default `$type` used to be `games.gamesgamesgamesgames.attestation`. An instance that stored that old default switches to `dev.happyview.attestationSignature` when it upgrades. Signatures made under either name still verify. A `$type` you set yourself isn't changed.
 
 ### Priority order
 
@@ -66,7 +68,7 @@ The returned signature object:
 
 ```json
 {
-  "$type": "games.gamesgamesgamesgames.attestation",
+  "$type": "dev.happyview.attestationSignature",
   "key": "did:web:happyview.example.com#attestation",
   "signature": {
     "$bytes": "base64-encoded-signature"

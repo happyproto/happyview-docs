@@ -59,7 +59,7 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | `DEFAULT_RATE_LIMIT_REFILL_RATE` | `2.0` | Requests per second a new API client's budget refills by. |
 | `ATTESTATION_PRIVATE_KEY` | stored, else generated | A hex secp256k1 key for [attestation signing](/docs/guides/attestation-signing). |
 | `ATTESTATION_KEY_ID` | `did:web:localhost#attestation` | The key's id in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set; otherwise the stored key's id is used, else `did:web:<PUBLIC_URL host>#attestation`. |
-| `ATTESTATION_SIG_TYPE` | `games.gamesgamesgamesgames.attestation` | The signature's `$type`. Read only when `ATTESTATION_PRIVATE_KEY` is set. |
+| `ATTESTATION_SIG_TYPE` | `dev.happyview.attestationSignature` | The signature's `$type`. Read only when `ATTESTATION_PRIVATE_KEY` is set. |
 
 ## Management tickets and caller assertions
 

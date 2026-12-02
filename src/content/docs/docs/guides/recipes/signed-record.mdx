@@ -87,7 +87,7 @@ export default async function handle(input: { text: string }) {
 3. Attach the signature to the body as `body.signature`, then save the record with `record.create`. Declare `signature` in the record lexicon, so apps reading the record know the field exists.
 4. Return the signature alongside the URI.
 
-The signature's `$type` defaults to `games.gamesgamesgamesgames.attestation`. Set `ATTESTATION_SIG_TYPE` to use another type.
+The signature's `$type` defaults to `dev.happyview.attestationSignature`. Set `ATTESTATION_SIG_TYPE` to use another type.
 
 ## Usage
 
@@ -185,7 +185,7 @@ curl -X POST http://127.0.0.1:3000/xrpc/xyz.example.createPost \
   "uri": "at://did:plc:abc/xyz.example.post/3abc123",
   "cid": "bafyrei...",
   "signature": {
-    "$type": "games.gamesgamesgamesgames.attestation",
+    "$type": "dev.happyview.attestationSignature",
     "key": "did:web:happyview.example.com#attestation",
     "signature": { "$bytes": "..." }
   }

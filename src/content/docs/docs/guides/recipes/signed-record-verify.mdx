@@ -115,6 +115,8 @@ export default async function handle(input: { uri: string }) {
 2. If a signature is present, rebuild the same field table that was signed and verify it with `verify_signature` on [`happyview.atproto`](/docs/reference/scripts/libraries).
 3. Return `verified` as `true` if the signature is valid, and `false` if it's missing or doesn't match.
 
+`verify_signature` accepts a signature whose `$type` is the type the instance signs with, or either default: `dev.happyview.attestationSignature`, or the old `games.gamesgamesgamesgames.attestation`. A signature with any other `$type` doesn't verify.
+
 `verify_signature` returns `false` only when it checked and the signature didn't match. It *raises* when it couldn't check at all: `UNVERIFIABLE` for unparseable signature bytes or a missing field, and `NO_SIGNER` when the instance has no key. The `pcall` (Lua) or `try`/`catch` (JavaScript and TypeScript) keeps that apart from a bad signature, because assigning it to `verified` would report a decode bug as a forged record. The script reports it as `verifyError` instead, with `verified` left unset.
 
 ## Usage
@@ -182,7 +184,7 @@ curl "http://127.0.0.1:3000/xrpc/xyz.example.getPost?uri=at://did:plc:abc/xyz.ex
     "text": "Hello world",
     "createdAt": "2026-04-30T12:00:00Z",
     "signature": {
-      "$type": "games.gamesgamesgamesgames.attestation",
+      "$type": "dev.happyview.attestationSignature",
       "key": "did:web:happyview.example.com#attestation",
       "signature": { "$bytes": "..." }
     }
