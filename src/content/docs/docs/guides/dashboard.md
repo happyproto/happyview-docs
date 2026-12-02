@@ -158,7 +158,7 @@ A `space.access_granted` event lists the **Reads under this grant**, with **Load
 
 ### Experiments
 
-Toggle experimental feature flags for your instance, such as `feature.spaces_enabled`, which turns on atproto spaces and is off by default. See [Feature flags](/docs/reference/admin/feature-flags).
+Turn feature flags on or off for your instance, such as `feature.spaces_enabled`, which turns on atproto spaces and is off by default. See [Feature flags](/docs/reference/admin/feature-flags).
 
 ## About
 
