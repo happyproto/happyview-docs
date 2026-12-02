@@ -41,7 +41,7 @@ Set `TRUSTED_PROXIES` to your proxy's address or range, and to your CDN's publis
 TRUSTED_PROXIES=172.18.0.0/16
 ```
 
-Without it, every caller seems to come from the proxy, and the space routes' per-address rate limit treats them all as one caller. This is pending [happyview#591](https://github.com/gamesgamesgamesgamesgames/happyview/pull/591).
+Without it, every caller seems to come from the proxy, and the space routes' per-address rate limit treats them all as one caller.
 
 ## Reverse proxy subpath
 
@@ -107,7 +107,7 @@ HappyView has a per-client token-bucket rate limiter for XRPC endpoints. The def
 
 Per-client overrides are set at client creation or via `PUT /admin/api-clients/{id}` (see [API clients](/docs/reference/admin/api-clients)).
 
-The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget. Pending [happyview#591](https://github.com/gamesgamesgamesgamesgames/happyview/pull/591).
+The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget.
 
 ## Logging
 

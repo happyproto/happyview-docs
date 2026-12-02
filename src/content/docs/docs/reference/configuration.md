@@ -57,7 +57,7 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | `PLATFORM_API_KEY_HASH` | none | The SHA-256, as 64 hex characters, of the key a hosting platform uses for `/admin/platform`. See [Platform](/docs/reference/admin/platform). |
 | `DEFAULT_RATE_LIMIT_CAPACITY` | `100` | Request budget for a new API client. |
 | `DEFAULT_RATE_LIMIT_REFILL_RATE` | `2.0` | Requests per second a new API client's budget refills by. |
-| `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the space routes' per-address rate limit keys on. Unset, `X-Forwarded-For` is ignored and the connection's address is used. Pending [happyview#591](https://github.com/gamesgamesgamesgamesgames/happyview/pull/591). |
+| `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the space routes' per-address rate limit keys on (since v3.0.0-beta.38). Unset, `X-Forwarded-For` is ignored and the connection's address is used. |
 | `ATTESTATION_PRIVATE_KEY` | stored, else generated | A hex secp256k1 key for [attestation signing](/docs/guides/attestation-signing). |
 | `ATTESTATION_KEY_ID` | `did:web:localhost#attestation` | The key's id in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set; otherwise the stored key's id is used, else `did:web:<PUBLIC_URL host>#attestation`. |
 | `ATTESTATION_SIG_TYPE` | `games.gamesgamesgamesgames.attestation` | The signature's `$type`. Read only when `ATTESTATION_PRIVATE_KEY` is set. |
