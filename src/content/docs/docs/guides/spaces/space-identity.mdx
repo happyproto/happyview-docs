@@ -1,0 +1,45 @@
+---
+title: "A creator's own rotation key"
+description: "Let the creator of a space with its own DID add a rotation key of their own, ranked first, from HappyView's page."
+---
+
+:::danger[Experimental]
+This feature is experimental and will change. See the [atproto spaces overview](/docs/guides/spaces) for context.
+:::
+
+A space HappyView creates on its own `did:plc` can be given a rotation key held by the space's creator, so the creator can take its identity elsewhere without an admin. The creator adds the key themselves, from a page HappyView serves.
+
+A key added this way ranks first, above HappyView's own. Whoever holds its private key can change the space's DID document, and for 72 hours can undo changes HappyView makes. HappyView can't recover the space if the creator loses the key.
+
+## Turning it on
+
+The feature is off until a super admin turns on the `space_handoff.owner_rotation_keys` setting. The setting takes `off` or `on`, and is changed only through the identity-settings route, in the dashboard session, after a fresh sign-in:
+
+```
+PUT /admin/spaces/identity-settings/space_handoff.owner_rotation_keys
+{ "value": "on" }
+```
+
+Each change is a protected audit event. The setting is separate from the admin settings for space identities, and neither turns the other on.
+
+HappyView serves the page only when:
+
+- it isn't under a base path (`BASE_PATH`), since it would then share its origin with other apps;
+- `PUBLIC_URL` is `https`;
+- the request is for `PUBLIC_URL`'s own host. A request on another of the instance's domains is redirected there.
+
+A proxy in front of HappyView must pass the `Host` it was asked for through, or `PUBLIC_URL` must name the host it rewrites to.
+
+## For the creator
+
+An app links the creator to the page with the space's id, and nothing else:
+
+```
+https://happyview.example.com/owner/space-identity?space=<space id>
+```
+
+1. The creator enters their handle and signs in. Their PDS is asked for a fresh login.
+2. The creator pastes a `did:key` they created themselves (P-256 or secp256k1), and types the space's DID to confirm. The page shows the key's curve and a short fingerprint before anything is added.
+3. HappyView adds the key, ranked first, and signs the operation.
+
+Only the account that created the space can add a key, and only one key can be added this way per space DID. After that, or once any key already ranks above HappyView's, changes go through an admin.
