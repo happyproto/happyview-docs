@@ -176,7 +176,19 @@ The `key` field contains the full API key. It is only returned in this response,
 GET /admin/api-keys
 ```
 
-Requires `api-keys:read` permission.
+Requires `api-keys:read` permission. Lists your own keys, newest first.
+
+| Param        | Type    | Required | Description |
+| ------------ | ------- | -------- | ----------- |
+| `q`          | string  | no       | Only keys whose name or key prefix contains this text, ignoring case |
+| `revoked`    | boolean | no       | `true` for revoked keys only, `false` for live ones only |
+| `permission` | string  | no       | Only keys holding this permission, such as `lexicons:read` |
+| `sort`       | string  | no       | `name` (ignoring case), `created_at` or `last_used_at`. With only `dir`, by name. A key never used goes last. |
+| `dir`        | string  | no       | `asc` (the default) or `desc` |
+| `limit`      | number  | no       | Keys per page, at most 500 |
+| `cursor`     | string  | no       | The `cursor` from the previous page |
+
+Without `limit` or `cursor`, the response is an array of keys, as it has always been. With either, it's `{"api_keys": [...], "cursor": "..."}`, where `cursor` is `null` on the last page. An unknown `sort` gets a `400`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">

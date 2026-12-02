@@ -15,6 +15,17 @@ GET /admin/linked-repos
 
 Returns every grant, newest first. Never includes session data or tokens.
 
+| Param    | Description |
+| -------- | ----------- |
+| `q`      | Only grants whose handle, DID or reason contains this text, ignoring case |
+| `status` | `pending`, `active` or `needs_reauth` |
+| `sort`   | `handle`, `status`, `created_at`, `authorized_at` or `last_refreshed_at`. With only `dir`, by handle. A grant without a handle or time goes last. |
+| `dir`    | `asc` (the default) or `desc` |
+| `limit`  | Grants per page, at most 500 |
+| `cursor` | The `cursor` from the previous page |
+
+All are optional. With `limit` or `cursor`, the response also has `"cursor"`, which is `null` on the last page. An unknown `sort` or `status` gets a `400`.
+
 **Permission:** `linked-repos:read`
 
 **Response:**

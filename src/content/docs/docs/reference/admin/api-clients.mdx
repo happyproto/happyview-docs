@@ -64,9 +64,18 @@ GET /admin/api-clients
 
 Requires `api-clients:view`. Returns clients ordered by `created_at` descending. Secrets are never returned.
 
-| Param       | Type   | Required | Description                                                  |
-| ----------- | ------ | -------- | ------------------------------------------------------------ |
-| `parent_id` | string | no       | Only clients whose `parent_client_id` is this id (query param) |
+| Param         | Type    | Required | Description                                                  |
+| ------------- | ------- | -------- | ------------------------------------------------------------ |
+| `parent_id`   | string  | no       | Only clients whose `parent_client_id` is this id |
+| `q`           | string  | no       | Only clients whose name, client key, client ID URL, client URI or owner DID contains this text, ignoring case |
+| `client_type` | string  | no       | `public` or `confidential` |
+| `active`      | boolean | no       | `true` for clients that can sign in, `false` for deactivated ones |
+| `sort`        | string  | no       | `name` (ignoring case), `client_type`, `created_at` or `updated_at`. With only `dir`, by name. |
+| `dir`         | string  | no       | `asc` (the default) or `desc` |
+| `limit`       | number  | no       | Clients per page, at most 500 |
+| `cursor`      | string  | no       | The `cursor` from the previous page |
+
+Without `limit` or `cursor`, the response is an array of clients, as it has always been. With either, it's `{"api_clients": [...], "cursor": "..."}`, where `cursor` is `null` on the last page. Ties in a sort go by id, a missing time goes last, and an unknown `sort` or `client_type` gets a `400`.
 
 The list includes `builtin-hpy`, the public client hpy signs in with (`client_key` `hvc_hpy`). HappyView writes it at every boot, and updating it, deleting it, adding or revoking a secret, or provisioning or rotating an authentication key for it answers `409 Conflict`.
 
