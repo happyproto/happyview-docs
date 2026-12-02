@@ -295,7 +295,7 @@ What a backfill's records cost in record scripts, reported in a backfill job's
 
 {/* BEGIN generated: permissions (generate-permissions.mjs) */}
 
-HappyView has **54 permissions**. An operator holds any mix of them; the four built-in templates are starting points. Each template includes everything in the one before it: **Viewer** (11), **Maintainer** (15), **Manager** (42) and **Full Access** (all 54). The operator with superadmin holds every permission and can't be restricted.
+HappyView has **55 permissions**. An operator holds any mix of them; the four built-in templates are starting points. Each template includes everything in the one before it: **Viewer** (11), **Maintainer** (15), **Manager** (42) and **Full Access** (all 55). The operator with superadmin holds every permission and can't be restricted.
 
 | Permission | What it allows | Lowest template that grants it |
 |---|---|---|
@@ -357,6 +357,7 @@ HappyView has **54 permissions**. An operator holds any mix of them; the four bu
 | `spaces:manage-records` | Reserved; grants no access. Use `spaces:inspect` to read space contents. | Manager |
 | `spaces:manage-credentials` | Issue and revoke space access credentials | Manager |
 | `spaces:inspect` | Request time-limited access to read records and blobs in private spaces | Full Access |
+| `spaces:manage-identity` | Add rotation keys to a space's DID and sign PLC operations for it, where the operator allows | Full Access |
 | **Scripts** | | |
 | `scripts:read` | View trigger-keyed scripts | Viewer |
 | `scripts:manage` | Create, update, and delete trigger-keyed scripts | Manager |
