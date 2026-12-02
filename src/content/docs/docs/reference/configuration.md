@@ -146,6 +146,14 @@ The [space inspector](/docs/guides/spaces#moderating-spaces) lets operators with
 
 A grant asks for 60 minutes by default, or the maximum if that's shorter.
 
+## Space hand-off
+
+An admin can move a space whose DID this instance created to another PDS. The space gets an account on that PDS, and the account needs an email address.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SPACE_HANDOFF_ACCOUNT_MAILBOX` | _(none)_ | An email address, such as `spaces@example.com`. Each moved space's account gets this address with the space in a `+` tag, such as `spaces+space-abc123@example.com`. A space can't be moved until it's set. |
+
 ## Logging, retention and telemetry
 
 | Variable | Default | What it does |
