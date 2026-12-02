@@ -45,8 +45,11 @@ jobs:
       - name: Install wispctl
         run: npm i -g wispctl@2.1.0
 
-      # wispctl reads the app password from WISPCTL_APP_PASSWORD, so the
-      # secret never appears on the command line.
+      # The site deploys as WISP_HANDLE (happyproto.at), which owns the
+      # happyview.dev domain claim on wisp.place. The blog's site.standard
+      # records are a separate account (ATP_IDENTIFIER, above). wispctl reads
+      # the app password from WISPCTL_APP_PASSWORD, so the secret never appears
+      # on the command line.
       #
       # The account's PDS rate-limits uploadBlob. wispctl retries each blob
       # for only about six seconds before it gives up, so a deploy that

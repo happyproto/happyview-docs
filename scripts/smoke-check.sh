@@ -3,7 +3,7 @@
 # actually request. Usage: scripts/smoke-check.sh BASE_URL [ATTEMPTS]
 #
 # BASE_URL has no trailing slash, e.g. https://happyview.dev or
-# https://sites.wisp.place/happyview.dev/happyview-docs. A fresh deploy takes a
+# https://sites.wisp.place/happyproto.at/happyview-docs. A fresh deploy takes a
 # moment to reach wisp.place's edge, so the whole set is retried every 15
 # seconds, up to ATTEMPTS times (default 8).
 set -uo pipefail

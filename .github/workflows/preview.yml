@@ -4,7 +4,8 @@ name: Preview
 # wisp.place preview site, pr-<sha7>, at
 # https://pr-<sha7>-<claim>.preview.wisp.place/, and the URL is posted on
 # the pull request. Preview sites are served with X-Robots-Tag: noindex.
-# Off until WISP_PREVIEW_CLAIM names a claimed wisp subdomain.
+# Off until WISP_PREVIEW_CLAIM names a wisp subdomain claimed by the
+# WISP_HANDLE account.
 #
 # Draft pull requests get no preview. Each preview is a new site, so wispctl
 # uploads every file again, and previews on every draft push ran into the
