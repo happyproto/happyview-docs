@@ -55,7 +55,36 @@ Returns a paginated list of jobs, newest first.
 }
 ```
 
-`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir` or `include` gets a `400`.
+`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir`, `include` or `fields` gets a `400`.
+
+### Progress summary
+
+Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: its progress in one shape for every kind of job, or `null` when the job reports nothing it can show. `progress` stays the raw value the job wrote.
+
+```json
+{
+  "processed": 4100000,
+  "total": 6400000,
+  "unit": "repos",
+  "stage": "scanning_repos",
+  "records_seen": 912000,
+  "records_written": 0,
+  "rate_per_s": 850.4,
+  "eta_s": 2704.6
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `processed`, `total` | How far the job has got, in `unit`s. `total` is `null` when unknown. |
+| `unit` | `repos`, `records`, `events`, `accounts`, or a script job's own. |
+| `stage` | What the job is doing now. |
+| `records_seen` | Records the job has handled, whether or not they changed anything. |
+| `records_written` | Records whose write changed what was stored: new, or different. A backfill of a collection you already hold sees many records and writes few. |
+| `rate_per_s` | `unit`s per second over about the last 30 seconds. |
+| `eta_s` | Seconds left at that rate, when there's a `total`. |
+
+A script job gets a summary when its progress uses these field names. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status` and `progress_summary`.
 
 ### Backfills in the list
 
