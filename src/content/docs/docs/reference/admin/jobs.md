@@ -18,8 +18,13 @@ Returns a paginated list of jobs, newest first.
 | Parameter | Type   | Description                                                                           |
 | --------- | ------ | ------------------------------------------------------------------------------------- |
 | `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed` or `failed` |
+| `type`    | string | Only jobs of this type, such as `happyview.delete-collection`, or `happyview.backfill` for backfills |
+| `q`       | string | Only jobs whose id, type or error contains this text, ignoring case |
+| `sort`    | string | `created_at`, the only order available |
+| `dir`     | string | `desc` (newest first, the default) or `asc` |
+| `include` | string | `backfills` lists backfills among the jobs. Needs `backfill:read`. |
 | `limit`   | number | Maximum number of results, 1 to 100 (default: 50)                                     |
-| `cursor`  | string | The `cursor` from a previous response, a `created_at` timestamp                      |
+| `cursor`  | string | The `cursor` from a previous response                                                 |
 
 **Permission:** `jobs:read`
 
@@ -46,11 +51,21 @@ Returns a paginated list of jobs, newest first.
       "created_at": "2026-07-01T12:00:00+00:00"
     }
   ],
-  "cursor": "2026-07-01T12:00:00+00:00"
+  "cursor": "2026-07-01T12:00:00+00:00~550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-`cursor` is the last job's `created_at` when there are more jobs, and `null` otherwise. Passing it back returns the jobs created before that timestamp, newest first. A `status` that names no status returns an empty list.
+`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir` or `include` gets a `400`.
+
+### Backfills in the list
+
+With `include=backfills`, backfills are listed among the jobs by `created_at`, and the cursor pages through both together. `status`, `type` and `q` apply to them too. Each backfill comes as a job with `job_type` `happyview.backfill`:
+
+- `input` has `collection`, `did`, `scope` and `source`.
+- `progress` has `processed`, `total`, `unit` (`"repos"`), `stage` and `records`.
+- `backfill` is the backfill's full record, as [`GET /admin/backfill/status`](/docs/reference/admin/backfill) lists it.
+
+Pause, resume and cancel a backfill through its own [backfill routes](/docs/reference/admin/backfill), not `/admin/jobs/{id}`.
 
 ## Get job
 
