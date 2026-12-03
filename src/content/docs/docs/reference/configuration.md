@@ -156,7 +156,7 @@ An admin can move a space whose DID this instance created to another PDS, and ac
 | `SPACE_HANDOFF_ACCOUNT_MAILBOX` | _(none)_ | An email address, such as `spaces@example.com`. Each moved space's account gets this address with the space in a `+` tag, such as `spaces+space-abc123@example.com`. A space can't be moved until it's set. |
 | `SPACE_HANDOFF_ROTATION_KEYS` | `off` | `admin` lets admins with `spaces:manage-identity` add a rotation key to a space's DID. A stored setting wins. |
 | `SPACE_HANDOFF_PLC_OPERATIONS` | `off` | `admin` lets them sign other PLC operations for a space's DID. A stored setting wins. |
-| `SPACE_HANDOFF_KEY_EXPORT` | `off` | `admin` lets super admins export HappyView's rotation key for a space's DID. A stored setting wins. |
+| `SPACE_HANDOFF_KEY_EXPORT` | `off` | `admin` lets operators with superadmin export HappyView's rotation key for a space's DID. A stored setting wins. |
 | `SPACES_MANAGING_APP_FRAGMENT` | `happyview_spaces` | The fragment, with or without `#`, of the name HappyView answers `checkAccess` under for spaces it has moved, as in `<instance DID>#happyview_spaces`. A change applies to moves made after it. |
 
 ## Logging, retention and telemetry
