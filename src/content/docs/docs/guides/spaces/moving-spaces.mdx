@@ -13,7 +13,7 @@ Operators can also add rotation keys to the space's DID, sign other PLC operatio
 
 Spaces created before v3.0.0-beta.4, on the instance's DID or on the creator's DID, can't be moved.
 
-Each action on this page is off by default and has its own setting, which a super admin turns on. See [Turning it on](#turning-it-on).
+Each action on this page is off by default and has its own setting, which an operator with superadmin turns on. See [Turning it on](#turning-it-on).
 
 In short, to move a space: set `space_handoff.migrate` to `admin` and set `SPACE_HANDOFF_ACCOUNT_MAILBOX`, sign in again for the move, call `POST /admin/spaces/{id}/handoff`, and follow it with `GET /admin/spaces/{id}/handoff`.
 
@@ -64,7 +64,7 @@ PUT /admin/spaces/identity-settings/{key}
 { "value": "admin" }
 ```
 
-The caller must be a super admin, signed in to the dashboard, with a fresh [re-authentication](#re-authentication) for `setting:<key>`. A setting the hosting platform fixes can't be changed. Each change is a protected audit event.
+The caller must be an operator with superadmin, signed in to the dashboard, with a fresh [re-authentication](#re-authentication) for `setting:<key>`. A setting the hosting platform fixes can't be changed. Each change is a protected audit event.
 
 ### Who can act
 
@@ -139,7 +139,7 @@ POST /admin/spaces/{id}/identity/export-rotation-key
 { "confirmDid": "did:plc:…" }
 ```
 
-Only super admins can export, once a day per DID. The answer carries the private key, as `privateKeyMultibase`, with `Cache-Control: no-store`. Anyone holding it can do anything HappyView's key can do with the DID.
+Only operators with superadmin can export, once a day per DID. The answer carries the private key, as `privateKeyMultibase`, with `Cache-Control: no-store`. Anyone holding it can do anything HappyView's key can do with the DID.
 
 ## Moving a space to another PDS
 
