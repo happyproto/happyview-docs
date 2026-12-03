@@ -506,7 +506,7 @@ curl http://127.0.0.1:3000/admin/spaces/access-grants/6f1ecb2a-.../reads -H "$AU
       "event_type": "space.moderator_read",
       "severity": "info",
       "actor_did": "did:plc:moderator",
-      "subject": "at://did:web:happyview.example.com/space/com.example.forum/main",
+      "subject": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
       "detail": { "action": "list_records", "grant_id": "6f1ecb2a-...", "scope": "space", "...": "..." },
       "created_at": "2026-01-01T00:05:00Z"
     }
@@ -593,9 +593,9 @@ curl "http://127.0.0.1:3000/admin/spaces?limit=20" -H "$AUTH"
   "spaces": [
     {
       "id": "0b6c1f0e-...",
-      "uri": "at://did:web:happyview.example.com/space/com.example.forum/main",
-      "did": "did:web:happyview.example.com",
-      "authority_did": "did:web:happyview.example.com",
+      "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
+      "did": "did:plc:2xgjmsk3q4rbyvh7tlhxm6ae",
+      "authority_did": "did:plc:2xgjmsk3q4rbyvh7tlhxm6ae",
       "creator_did": "did:plc:creator123",
       "type": "com.example.forum",
       "skey": "main",
@@ -845,7 +845,7 @@ curl "http://127.0.0.1:3000/admin/spaces/0b6c1f0e-.../records?collection=com.exa
 {
   "records": [
     {
-      "uri": "at://did:web:happyview.example.com/space/com.example.forum/main/did:plc:abc/com.example.forum.post/3k...",
+      "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main/did:plc:abc/com.example.forum.post/3k...",
       "did": "did:plc:abc",
       "collection": "com.example.forum.post",
       "rkey": "3k...",
@@ -1151,7 +1151,7 @@ curl "http://127.0.0.1:3000/admin/accounts/did:plc:abc/space-records?collection=
 {
   "records": [
     {
-      "uri": "at://did:web:happyview.example.com/space/com.example.forum/main/did:plc:abc/com.example.forum.post/3k...",
+      "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main/did:plc:abc/com.example.forum.post/3k...",
       "did": "did:plc:abc",
       "collection": "com.example.forum.post",
       "rkey": "3k...",
@@ -1159,7 +1159,7 @@ curl "http://127.0.0.1:3000/admin/accounts/did:plc:abc/space-records?collection=
       "indexed_at": "2026-01-01T00:00:00Z",
       "record": { "...": "..." },
       "space_id": "0b6c1f0e-...",
-      "space_uri": "at://did:web:happyview.example.com/space/com.example.forum/main"
+      "space_uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main"
     }
   ],
   "cursor": "..."
