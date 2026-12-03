@@ -200,6 +200,14 @@ A tombstone is written for every deleted, taken-down or suspended account, but t
 
 `jetstream.apply_failed` is logged when an event keeps failing for a reason that is not a database outage. HappyView retries it for about 31 seconds, logs this event and skips it, so one bad event does not stall the stream. Database outages are never skipped: see [Real-time indexing](/docs/architecture#real-time-indexing).
 
+### Linked repo events
+
+| Event Type | Severity | Subject | Detail |
+| --- | --- | --- | --- |
+| `linked_repo.needs_reauth` | error | The linked account's DID | `linked_repo_id`, `error` |
+
+`linked_repo.needs_reauth` is logged once, when a [linked repo](/docs/guides/linked-repos) starts needing reauthorization: its authorization server refused the grant, another authorization of the same account replaced its session, or refreshing it has failed for over 7 days. Writes through the grant fail until an operator authorizes it again from the dashboard.
+
 ### Other events
 
 | Event Type | Severity | Subject | Detail |
