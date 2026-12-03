@@ -1,11 +1,11 @@
 ---
 title: Feature flags
-description: "Admin API endpoint for reading which feature flags are on."
+description: "Admin API endpoints for reading and changing feature flags."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Read which feature flags are on. Requires `settings:manage`.
+Read which feature flags are on, and turn them on or off. Both require `settings:manage`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -54,7 +54,15 @@ AUTH="Authorization: Bearer $TOKEN"
 GET /admin/feature-flags
 ```
 
-Returns the dashboard's feature flags and their current status. The list has one flag, `feature.spaces_enabled`. Flags are backed by the `happyview_instance_settings` table. A flag is enabled when its stored setting, or its environment variable (`FEATURE_SPACES_ENABLED`) if none is stored, is `"true"`, ignoring case.
+Returns every feature flag and its current status:
+
+| Flag | Environment variable | What it turns on |
+| ---- | -------------------- | ---------------- |
+| `feature.spaces_enabled` | `FEATURE_SPACES_ENABLED` | [atproto spaces](/docs/guides/spaces) |
+| `feature.spaces_pds_migration` | none | [Moving space repositories to authors' PDSes](/docs/guides/spaces#when-a-repository-moves) |
+| `feature.space_inspector_enabled` | `SPACE_INSPECTOR_ENABLED` | The [space inspector](/docs/reference/admin/spaces#the-space-inspector) |
+
+Flags are stored in the `happyview_instance_settings` table. A flag is on when its stored setting, or its environment variable if none is stored, is `"true"`, ignoring case.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -65,6 +73,7 @@ interface FeatureFlag {
   name: string;
   description: string;
   enabled: boolean;
+  locked: boolean;
 }
 
 const response = await fetch("http://127.0.0.1:3000/admin/feature-flags", {
@@ -127,7 +136,8 @@ curl http://127.0.0.1:3000/admin/feature-flags -H "$AUTH"
     "key": "feature.spaces_enabled",
     "name": "atproto spaces",
     "description": "Permissioned data in spaces, with membership and invites.",
-    "enabled": false
+    "enabled": false,
+    "locked": false
   }
 ]
 ```
@@ -138,5 +148,105 @@ curl http://127.0.0.1:3000/admin/feature-flags -H "$AUTH"
 | `name`        | string  | Human-readable name                          |
 | `description` | string  | What the flag controls                       |
 | `enabled`     | boolean | Whether the flag is currently enabled        |
+| `locked`      | boolean | Whether the hosting platform fixes the flag, so it can't be changed here |
 
-To toggle a flag, use `PUT /admin/settings/{key}` with the body `{"value": "true"}` or `{"value": "false"}`. See [Instance settings](/docs/reference/admin/settings) for details.
+## Turn a flag on or off
+
+```
+PUT /admin/feature-flags/{key}
+```
+
+The body is `{ "enabled": true }` or `{ "enabled": false }`. `enabled` must be a boolean, not a string.
+
+<Tabs syncKey="lang">
+<TabItem label="TypeScript">
+
+```ts
+const response = await fetch(
+  "http://127.0.0.1:3000/admin/feature-flags/feature.space_inspector_enabled",
+  {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: true }),
+  },
+);
+const flag: FeatureFlag = await response.json();
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+const response = await fetch(
+  "http://127.0.0.1:3000/admin/feature-flags/feature.space_inspector_enabled",
+  {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: true }),
+  },
+);
+const flag = await response.json();
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+let client = reqwest::Client::new();
+let response = client
+    .put("http://127.0.0.1:3000/admin/feature-flags/feature.space_inspector_enabled")
+    .bearer_auth(token)
+    .json(&serde_json::json!({ "enabled": true }))
+    .send()
+    .await?;
+let flag: serde_json::Value = response.json().await?;
+```
+
+</TabItem>
+<TabItem label="Go">
+
+```go
+body := strings.NewReader(`{"enabled": true}`)
+req, _ := http.NewRequest("PUT", "http://127.0.0.1:3000/admin/feature-flags/feature.space_inspector_enabled", body)
+req.Header.Set("Authorization", "Bearer "+token)
+req.Header.Set("Content-Type", "application/json")
+resp, err := http.DefaultClient.Do(req)
+if err != nil {
+  log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+
+</TabItem>
+<TabItem label="cURL">
+
+```sh
+curl -X PUT http://127.0.0.1:3000/admin/feature-flags/feature.space_inspector_enabled \
+  -H "$AUTH" -H "Content-Type: application/json" \
+  -d '{"enabled": true}'
+```
+
+</TabItem>
+</Tabs>
+
+**Response**: `200 OK`, with the flag in the same shape as the list.
+
+```json
+{
+  "key": "feature.space_inspector_enabled",
+  "name": "Space inspector",
+  "description": "Let admins open private space contents under a time-limited, audited grant.",
+  "enabled": true,
+  "locked": false
+}
+```
+
+| Status | When |
+| ------ | ---- |
+| `404 Not Found` | The key isn't one of the flags above. Other settings change through [`PUT /admin/settings/{key}`](/docs/reference/admin/settings#upsert-a-setting). |
+| `409 Conflict` | The hosting platform fixes the flag. |
+| `400` or `422` | The body isn't `{ "enabled": <boolean> }`. |
+
+A change is recorded in the [event log](/docs/guides/event-logs). Turning `feature.spaces_enabled` or `feature.spaces_pds_migration` on or off logs `feature_flag.enabled` or `feature_flag.disabled`. The space inspector logs its own [protected events](/docs/guides/event-logs#protected-events), `space_inspector.enabled` and `space_inspector.disabled`. Setting a flag to the value it already has logs nothing.
+
+`PUT /admin/settings/{key}` still changes a flag too, with the same events.
