@@ -71,6 +71,8 @@ Off unless set. Both are for a hosting platform that manages many instances from
 | `MANAGEMENT_TICKET_ISSUER` | none | The issuer whose management tickets this instance accepts on its admin API. Set with the two below, or not at all. |
 | `MANAGEMENT_TICKET_AUDIENCE` | none | The name a ticket must carry as `aud` to be for this instance. |
 | `MANAGEMENT_TICKET_JWKS` | none | The issuer's public keys, a JSON key set (`{"keys": [...]}`) of P-256 keys with a `kid` each. During a key rotation, both keys. A partial or invalid setting is logged and leaves tickets off. |
+| `MANAGEMENT_RETURN_ORIGINS` | none | Comma-separated origins, beside the instance's own domains, that an attached account's sign-in started through the [admin API](/docs/reference/admin/service-identity#sign-in-as-the-attached-account) may return to. |
+| `DID_WEB_HOST` | none | The one host `did:web` may be set up on. Set, `did:web` is allowed only while the instance's primary domain is this host. Unset, `did:web` names the primary domain, whatever it is. |
 | `CALLER_ASSERTION_KEY` | none | A private P-256 JWK with a `kid`. Lets scripts ask for a [caller assertion](/docs/reference/scripts/contract#caller-assertions), signed with this key. Set with the one below, or not at all. |
 | `CALLER_ASSERTION_AUDIENCES` | none | The services, separated by commas, a caller assertion may be addressed to. A partial or invalid setting is logged and leaves caller assertions off. |
 
