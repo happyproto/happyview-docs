@@ -15,7 +15,7 @@ atproto spaces are containers for permissioned data in atproto. Unlike regular p
 
 A **space** is identified by three components:
 
-- **Space DID**: the DID of the space's authority. Spaces created through HappyView use the instance's service identity DID, or the creator's DID when the instance publishes no identity. See [Space authority](/docs/guides/spaces/managing-spaces#space-authority).
+- **Space DID**: the DID of the space's authority. HappyView gives each space it creates a `did:plc` of its own. See [Space authority](/docs/guides/spaces/managing-spaces#space-authority).
 - **Type**: the space type as an NSID, describing the modality (e.g. a forum, a group chat, a photo album)
 - **Space key (skey)**: a short string differentiating multiple spaces of the same type
 
@@ -216,7 +216,7 @@ With the flag on, HappyView considers migrating a user's repository when an app'
 
 The migration writes to the PDS with that same session. HappyView's own dashboard sign-in never starts one.
 
-A space's own authority repository doesn't move.
+A space's own authority repository doesn't move. To move a whole space to another PDS, see [Moving a space to another PDS](/docs/guides/spaces/moving-spaces).
 
 ### How a migration runs
 
@@ -304,7 +304,7 @@ HappyView implements [atproto Proposal 0016](https://github.com/bluesky-social/p
 ### Protocol features implemented
 
 - **Namespace split**: `com.atproto.space.*` for protocol routes, `com.atproto.simplespace.*` for management
-- **Space authority**: new spaces use the instance's DID, published with `#atproto_space_host` and `#atproto_space` entries
+- **Space authority**: each new space gets a `did:plc` of its own, whose `#atproto_pds` names the instance and whose `#atproto` key signs its credentials
 - **Read and write policies**: `memberListPolicy`, `publicPolicy`, `managingAppPolicy`
 - **App access**: `open`, `allowList`
 - **Member list**: `putMember` with independent `read` and `write` flags

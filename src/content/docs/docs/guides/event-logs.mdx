@@ -240,6 +240,7 @@ A tombstone is written for every deleted, taken-down or suspended account, but t
 | `verification_method.created`, `verification_method.deleted` | info | Fragment id | `fragment_id` |
 | `setting.updated` | info | Setting key | `value`, or `content_type` and `size_bytes` for the logo |
 | `setting.deleted` | info | Setting key | none |
+| `feature_flag.enabled`, `feature_flag.disabled` | warn | `feature.spaces_enabled` or `feature.spaces_pds_migration` | none |
 | `setup.completed` | info | none | none |
 | `event_logs.purged` | warn | The purge job's id | The purge's filter: `event_type`, `category`, `severity`, `subject`, `after`, `before`, and `protected`, always `exclude` |
 | `event_logs.retention_changed` | warn | `event_log_retention_days` or `space_access_log_retention_days` | `from`, `to` |

@@ -93,7 +93,7 @@ AUTH="Authorization: Bearer $TOKEN"
 | [Service identity](/docs/reference/admin/service-identity) | Get and update service identity configuration |
 | [Service entries](/docs/reference/admin/service-entries) | Manage service entries and their XRPC bindings |
 | [Verification methods](/docs/reference/admin/verification-methods) | Create, list, and delete DID verification methods |
-| [Feature flags](/docs/reference/admin/feature-flags) | List feature flag status |
+| [Feature flags](/docs/reference/admin/feature-flags) | List feature flags and turn them on or off |
 | [Permissions](/docs/reference/admin/permissions) | List available permission definitions |
 | [Identity](/docs/reference/admin/identity) | Resolve a handle or DID |
 | [Platform](/docs/reference/admin/platform) | For a hosting platform: set the operator with superadmin |
@@ -281,6 +281,7 @@ Each admin API endpoint requires a specific permission. See the [Permissions gui
 | `POST /admin/verification-methods`       | `settings:manage`          |
 | `DELETE /admin/verification-methods/{fragment_id}` | `settings:manage` |
 | `GET /admin/feature-flags`               | `settings:manage`          |
+| `PUT /admin/feature-flags/{key}`         | `settings:manage`          |
 | `GET /admin/network-lexicons/resolve/{nsid}` | `lexicons:read`        |
 | `GET /admin/permissions`                 | `users:read`               |
 | `GET /admin/settings/xrpc-proxy`         | `settings:manage`          |

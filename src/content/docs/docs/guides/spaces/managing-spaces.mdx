@@ -11,33 +11,50 @@ This API is experimental and will change. See the [atproto spaces overview](/doc
 
 ## Space authority
 
-Every space has an **authority**: the DID that other services resolve to find the space's host and the key that signs its [credentials](/docs/guides/spaces/credentials). Spaces created through HappyView use HappyView's [service identity](/docs/guides/service-identity) DID, `did:web` or `did:plc`, as both the authority and the DID in the space URI:
+Every space has an **authority**: the DID that other services resolve to find the space's host and the key that signs its [credentials](/docs/guides/spaces/credentials). HappyView gives every space it creates a `did:plc` of its own, which is both the authority and the DID in the space URI:
 
 ```
-at://did:web:happyview.example.com/space/com.example.forum/main
+at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main
 ```
+
+The space's DID document names:
+
+- `#atproto_pds`: the instance, which hosts the space;
+- `#atproto`: the key that signs the space's credentials and any service auth HappyView sends as the space;
+- `#atproto_kem`: the key that MACs the space's own repo, which holds its published policy and member records;
+- `#atproto_space_host` and `#atproto_space`: the instance and the `#atproto` key again, under the names older syncers look up, from the Oct 29 draft of the spaces proposal.
+
+HappyView creates the DID's keys, seals them with `TOKEN_ENCRYPTION_KEY`, and publishes the DID to `PLC_URL` when the space is created. Creating a space fails if either is missing. A DID published to `plc.directory` is permanent, so HappyView refuses to publish one there unless `PUBLIC_URL` is a public `https` address. A development instance should point `PLC_URL` at a local directory.
 
 The account that creates the space is its **creator**. The creator administers the space: only the creator, or an operator with superadmin, can update or delete it, change its member list, and manage its invites.
 
-Because every space on an instance shares HappyView's DID, a space key is unique per space type across the whole instance. A second account creating a space with the same type and `skey` gets `409 Conflict`.
+There is one DID for each creator, type and `skey`. A creator who creates a space with a type and `skey` they already use gets `409 Conflict`, and two creators can use the same type and `skey` without clashing. A space that is deleted and created again gets its old DID back, so its address doesn't change.
 
-If the instance has no published service identity, HappyView anchors new spaces on the creator's DID instead. The creator's DID is then both the authority and the DID in the URI, and only HappyView can verify the space's credentials.
+### Rotation keys
+
+The DID's rotation keys say who can change its DID document. HappyView holds one. A creator can pass their own `did:key` (P-256 or secp256k1) as `rotationKey` when creating the space, and it's listed ahead of HappyView's. A key listed higher can undo an operation signed by a lower one for 72 hours. A creator holding one can therefore move the space to another host without HappyView. HappyView can't recover the key if the creator loses it.
+
+Operators can add rotation keys later, sign other PLC operations for the DID, or move the space to another PDS. See [Moving a space to another PDS](/docs/guides/spaces/moving-spaces).
+
+### Spaces created before space DIDs
+
+Spaces created before v3.0.0-beta.4 keep the authority they were created with. Most use the instance's [service identity](/docs/guides/service-identity) DID. A few, created while the instance published no identity, use their creator's DID, and only HappyView can verify their credentials. HappyView serves both kinds as before.
 
 ### Publishing the space host
 
-When a space is created, HappyView adds two entries to its DID document if they are missing:
+HappyView publishes two entries in its own DID document the first time a space is created, if they're missing:
 
 - `#atproto_space_host`, a service entry of type `AtprotoSpaceHost` pointing at the instance
-- `#atproto_space`, the verification method that signs space credentials
+- `#atproto_space`, the verification method that signs the commits of the repos HappyView holds, and the credentials of spaces on the instance's DID
 
 With a `did:web` identity, HappyView serves both immediately. With a `did:plc` identity, the operator must [sync service entries to the PLC directory](/docs/reference/admin/service-entries#sync-to-plc-directory) before other services can resolve them.
 
 ### OAuth scopes
 
-Apps reach spaces through `space:` OAuth scopes, which name the space's authority. The default, `authority=self`, covers only spaces whose authority is the signed-in account. It does not cover spaces whose authority is HappyView. Apps must request `authority=<HappyView's DID>`, or `authority=*` for any authority:
+Apps reach spaces through `space:` OAuth scopes, which name the space's authority. The default, `authority=self`, covers only spaces whose authority is the signed-in account, so it doesn't cover spaces HappyView creates. An app can name one space's DID, or request `authority=*` for any authority. Creating a space needs `authority=*`, because its DID doesn't exist until HappyView creates it:
 
 ```
-atproto space:com.example.forum?authority=did:web:happyview.example.com
+atproto space:com.example.forum?authority=*
 ```
 
 A session without a covering grant receives `403 Forbidden`. Scopes are fixed when a session is created, so fixing a missing grant requires a new authorization.
@@ -185,7 +202,7 @@ curl -X POST 'https://happyview.example.com/xrpc/com.atproto.simplespace.createS
 
 ```json
 {
-  "uri": "at://did:web:happyview.example.com/space/com.example.forum/main"
+  "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main"
 }
 ```
 
@@ -254,7 +271,7 @@ The following forms are deprecated. They are still served in v3 beta; removal is
 
 ```ts
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -271,7 +288,7 @@ const data = await response.json();
 
 ```js
 const response = await fetch(
-  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   {
     headers: {
       "X-Client-Key": CLIENT_KEY,
@@ -289,7 +306,7 @@ const data = await response.json();
 ```rust
 let response = client
     .get("https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace")
-    .query(&[("space", "at://did:web:happyview.example.com/space/com.example.forum/main")])
+    .query(&[("space", "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main")])
     .header("X-Client-Key", client_key)
     .header("Authorization", format!("DPoP {}", access_token))
     .header("DPoP", &dpop_proof)
@@ -307,7 +324,7 @@ accessToken := "..." // DPoP access token
 dpopProof := "..." // DPoP proof JWT for this request
 
 req, _ := http.NewRequest("GET",
-  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:web:happyview.example.com/space/com.example.forum/main",
+  "https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   nil)
 req.Header.Set("X-Client-Key", clientKey)
 req.Header.Set("Authorization", "DPoP "+accessToken)
@@ -323,7 +340,7 @@ defer resp.Body.Close()
 <TabItem label="cURL">
 
 ```sh
-curl 'https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:web:happyview.example.com/space/com.example.forum/main' \
+curl 'https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main' \
   -H 'X-Client-Key: hvc_...' \
   -H 'Authorization: DPoP <token>' \
   -H 'DPoP: <proof>'
@@ -336,11 +353,11 @@ curl 'https://happyview.example.com/xrpc/com.atproto.simplespace.getSpace?space=
 
 ```json
 {
-  "uri": "at://did:web:happyview.example.com/space/com.example.forum/main",
+  "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   "space": {
     "id": "5d1c8e0a-7b2f-4c39-8e61-3f4a9b2d7e10",
-    "did": "did:web:happyview.example.com",
-    "authority_did": "did:web:happyview.example.com",
+    "did": "did:plc:2xgjmsk3q4rbyvh7tlhxm6ae",
+    "authority_did": "did:plc:2xgjmsk3q4rbyvh7tlhxm6ae",
     "creator_did": "did:plc:creator123",
     "type": "com.example.forum",
     "skey": "main",
@@ -484,7 +501,7 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.listSpaces?spaceType=
 {
   "spaces": [
     {
-      "uri": "at://did:web:happyview.example.com/space/com.example.forum/main",
+      "uri": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
       "isOwner": true
     }
   ],
@@ -511,7 +528,7 @@ const response = await fetch("https://happyview.example.com/xrpc/com.atproto.sim
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    space: "at://did:web:happyview.example.com/space/com.example.forum/main",
+    space: "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
     displayName: "Updated Forum Name",
     readPolicy: { $type: "com.atproto.simplespace.defs#publicPolicy" },
   }),
@@ -531,7 +548,7 @@ const response = await fetch("https://happyview.example.com/xrpc/com.atproto.sim
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    space: "at://did:web:happyview.example.com/space/com.example.forum/main",
+    space: "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
     displayName: "Updated Forum Name",
     readPolicy: { $type: "com.atproto.simplespace.defs#publicPolicy" },
   }),
@@ -548,7 +565,7 @@ let response = client
     .header("Authorization", format!("DPoP {}", access_token))
     .header("DPoP", &dpop_proof)
     .json(&serde_json::json!({
-        "space": "at://did:web:happyview.example.com/space/com.example.forum/main",
+        "space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
         "displayName": "Updated Forum Name",
         "readPolicy": { "$type": "com.atproto.simplespace.defs#publicPolicy" }
     }))
@@ -565,7 +582,7 @@ accessToken := "..." // DPoP access token
 dpopProof := "..." // DPoP proof JWT for this request
 
 body := bytes.NewBufferString(`{
-  "space": "at://did:web:happyview.example.com/space/com.example.forum/main",
+  "space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   "displayName": "Updated Forum Name",
   "readPolicy": {"$type": "com.atproto.simplespace.defs#publicPolicy"}
 }`)
@@ -592,7 +609,7 @@ curl -X POST 'https://happyview.example.com/xrpc/com.atproto.simplespace.updateS
   -H 'DPoP: <proof>' \
   -H 'Content-Type: application/json' \
   -d '{
-    "space": "at://did:web:happyview.example.com/space/com.example.forum/main",
+    "space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
     "displayName": "Updated Forum Name",
     "readPolicy": {"$type": "com.atproto.simplespace.defs#publicPolicy"}
   }'
@@ -622,7 +639,7 @@ const response = await fetch("https://happyview.example.com/xrpc/com.atproto.sim
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    space: "at://did:web:happyview.example.com/space/com.example.forum/main",
+    space: "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   }),
 });
 ```
@@ -640,7 +657,7 @@ const response = await fetch("https://happyview.example.com/xrpc/com.atproto.sim
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    space: "at://did:web:happyview.example.com/space/com.example.forum/main",
+    space: "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main",
   }),
 });
 ```
@@ -655,7 +672,7 @@ let response = client
     .header("Authorization", format!("DPoP {}", access_token))
     .header("DPoP", &dpop_proof)
     .json(&serde_json::json!({
-        "space": "at://did:web:happyview.example.com/space/com.example.forum/main"
+        "space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main"
     }))
     .send()
     .await?;
@@ -669,7 +686,7 @@ clientKey := "hvc_..." // your API client key
 accessToken := "..." // DPoP access token
 dpopProof := "..." // DPoP proof JWT for this request
 
-body := bytes.NewBufferString(`{"space": "at://did:web:happyview.example.com/space/com.example.forum/main"}`)
+body := bytes.NewBufferString(`{"space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main"}`)
 req, _ := http.NewRequest("POST",
   "https://happyview.example.com/xrpc/com.atproto.simplespace.deleteSpace", body)
 req.Header.Set("X-Client-Key", clientKey)
@@ -692,7 +709,7 @@ curl -X POST 'https://happyview.example.com/xrpc/com.atproto.simplespace.deleteS
   -H 'Authorization: DPoP <token>' \
   -H 'DPoP: <proof>' \
   -H 'Content-Type: application/json' \
-  -d '{"space": "at://did:web:happyview.example.com/space/com.example.forum/main"}'
+  -d '{"space": "at://did:plc:2xgjmsk3q4rbyvh7tlhxm6ae/space/com.example.forum/main"}'
 ```
 
 </TabItem>
