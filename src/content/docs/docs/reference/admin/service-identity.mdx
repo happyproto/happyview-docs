@@ -221,6 +221,104 @@ curl -X PUT http://127.0.0.1:3000/admin/service-identity \
 | `rotation_key_enc`     | string | No       | Encrypted rotation key (for `did_plc`)                   |
 | `attached_account_did` | string | No       | Account DID to attach (for `attach_account`)             |
 
-`PUT` replaces the identity, and `setup_complete` is reset to `false`. Keys aren't returned by `GET`, so when `mode` stays the same an omitted `signing_key_enc` or `rotation_key_enc` keeps the stored key. Changing `mode` clears any key the request omits, as it clears every other omitted field. An unknown `mode` is `400 Bad Request`.
+`PUT` replaces the identity. Within the current mode of a finished setup, `setup_complete` stays `true`; otherwise it's reset to `false`. `did_web` follows the same rule as [Change mode](#change-mode). Keys aren't returned by `GET`, so when `mode` stays the same an omitted `signing_key_enc` or `rotation_key_enc` keeps the stored key. Changing `mode` clears any key the request omits, as it clears every other omitted field. An unknown `mode` is `400 Bad Request`.
 
 **Response**: `204 No Content`
+
+## Set up the identity
+
+These routes run the identity setup through the admin API, for a dashboard that reaches HappyView with a [management ticket](/docs/reference/configuration). They all require `settings:manage`.
+
+### Setup status
+
+```
+GET /admin/service-identity/setup
+```
+
+```json
+{
+  "identity_mode": "attach_account",
+  "did": "did:plc:abc123",
+  "identity_configured": true,
+  "plc_verified": false,
+  "setup_complete": false,
+  "allowed_modes": {
+    "not_exposed": { "ok": true },
+    "did_web": { "ok": false, "reason": "did:web is only available on the project's own HappyProto address." },
+    "did_plc": { "ok": true },
+    "attach_account": { "ok": true }
+  },
+  "attach": { "attached_account_did": "did:plc:abc123", "signed_in": true, "code_requested": false }
+}
+```
+
+- `allowed_modes`: the modes this instance can take. A mode that isn't allowed has a `reason`.
+- `attach.signed_in`: a session is stored for the attached account that can sign identity changes (`identity:*`).
+- `attach.code_requested`: a PLC operation code was asked for and not yet used.
+
+### Change mode
+
+```
+PUT /admin/service-identity/mode
+```
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `mode` | string | Yes | One of the [identity modes](#identity-modes) |
+| `attached_account_did` | string | For `attach_account` | The account's DID |
+| `expected_mode` | string | No | The mode you last read. If it has changed since, nothing happens. |
+| `confirm_did` | string | When leaving a DID | The current DID, typed back to confirm it's being given up |
+
+Starts the identity over in `mode`: the DID and keys are cleared, setup is marked unfinished, service entries are kept, and the keys the new mode needs are made.
+- Nothing is written unless every check passes.
+- Asking for the current mode again changes nothing, except `did_plc`, where starting over is the point.
+- `did_web` always names the instance's primary domain. With `DID_WEB_HOST` set, it's allowed only while that host is the primary domain.
+
+| Status | When |
+| --- | --- |
+| `204` | Changed |
+| `400` | The mode isn't allowed here, or the attached account isn't a DID |
+| `409` `{"error": "identity changed", "mode"}` | The identity changed since it was read |
+| `409` `{"error": "confirm", "current_did", "mode", "warning"}` | The change leaves a `did:plc`, or an attached account's DID, behind. Send `confirm_did`. |
+
+### Steps
+
+| Route | Description |
+| --- | --- |
+| `POST /admin/service-identity/setup/plc/register` | Registers a `did:plc`. Answers `{"did", "created"}`, and answers an already-registered DID again with `created: false`. |
+| `GET /admin/service-identity/setup/rotation-key` | The `did:plc` rotation key, as a download, before setup completes |
+| `GET /admin/service-identity/setup/did-document` | The `did:web` document for the primary domain |
+| `POST /admin/service-identity/setup/plc/request` | Asks the attached account's PDS to email a PLC operation code |
+| `POST /admin/service-identity/setup/plc/submit` | `{"token"}`: submits the PLC operation with that code |
+| `POST /admin/service-identity/setup/plc/check` | Finishes the PLC step if the DID document already lists this instance (`409` if not) |
+| `POST /admin/service-identity/setup/complete` | Marks setup complete |
+
+A step for another mode answers `400`, and a step only setup offers answers `403` once setup is complete.
+
+### Sign in as the attached account
+
+```
+POST /admin/service-identity/setup/attach/start
+```
+
+Body: `{"identifier": "<handle or DID>", "return_to": "<URL>"}`.
+
+Answers `{"url", "state"}`: send the browser to `url`.
+- When the sign-in finishes, the browser returns to `return_to` with `attach_state=<state>`, and either `attach=ok` or `attach=error&message=...`.
+- `return_to` must be on one of the instance's domains, or an origin listed in `MANAGEMENT_RETURN_ORIGINS`.
+- The state belongs to the admin who started it, lasts ten minutes and is used once.
+- Starting again after setup completes signs the account in again, for a session that has lapsed.
+
+```
+POST /admin/service-identity/setup/attach/confirm
+```
+
+Body: `{"state"}`. Finishes the sign-in as the admin making the request.
+
+| Status | When |
+| --- | --- |
+| `204` | Done |
+| `400` | The state is unknown, used or expired, or a different account signed in |
+| `403` | Another admin started it |
+| `409` | The sign-in hasn't finished yet |
+
