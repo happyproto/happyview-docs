@@ -445,6 +445,9 @@ interface BackfillJob {
   hooks: ScriptStats | null;
   hook_stats: ScriptStats | null;
   rate_limited: number;
+  // What the *_repos counters count when a record source says; null: accounts.
+  progress_unit: string | null;
+  total_is_estimate: boolean;
 }
 
 interface ScriptStats {
@@ -541,7 +544,9 @@ curl http://127.0.0.1:3000/admin/backfill/status -H "$AUTH"
     "note": null,
     "hooks": null,
     "hook_stats": null,
-    "rate_limited": 0
+    "rate_limited": 0,
+    "progress_unit": null,
+    "total_is_estimate": false
   }
 ]
 ```
@@ -577,7 +582,9 @@ A replay job looks like this:
   "note": null,
   "hooks": null,
   "hook_stats": null,
-  "rate_limited": 0
+  "rate_limited": 0,
+  "progress_unit": null,
+  "total_is_estimate": false
 }
 ```
 
@@ -595,7 +602,7 @@ A job HappyView paused itself, because it ran out of work with accounts it could
 
 `rate_limited` counts the HTTP 429 responses a crawl's record fetches got from PDSes. Each one was waited out and the request sent again, so it is not a failure and doesn't count towards `error_counts`; see [Rate limiting](/docs/guides/backfill#rate-limiting). It is added to about once a minute per PDS while the job runs, and is `0` for a replay.
 
-A record source can backfill some collections itself rather than crawl or replay them. Such a job's `source` is the name the record source gives its backfills, and its counters are what the record source reports. Its `note` may carry a sentence from the record source about what the job did or found. `note` is `null` for every other job.
+A record source can backfill some collections itself rather than crawl or replay them. Such a job's `source` is the name the record source gives its backfills, and its counters are what the record source reports. Its `note` may carry a sentence from the record source about what the job did or found. `note` is `null` for every other job. When the record source counts something other than accounts, `progress_unit` names it (for example `records`), and `processed_repos` and `total_repos` count that instead. `total_is_estimate` is `true` when `total_repos` is the record source's estimate rather than an exact count, so a completed job can end above or below it. Every other job has `progress_unit` `null` and `total_is_estimate` `false`.
 
 ### Script stats
 

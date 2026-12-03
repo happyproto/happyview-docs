@@ -65,6 +65,7 @@ Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: 
 {
   "processed": 4100000,
   "total": 6400000,
+  "total_is_estimate": false,
   "unit": "repos",
   "stage": "scanning_repos",
   "records_seen": 912000,
@@ -77,6 +78,7 @@ Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: 
 | Field | Description |
 | --- | --- |
 | `processed`, `total` | How far the job has got, in `unit`s. `total` is `null` when unknown. |
+| `total_is_estimate` | `true` when `total` is an estimate rather than an exact count, so `processed` can end above or below it. A backfill run by an external record store that counts records against its own estimate sets it. Always present; `false` unless the job says otherwise. |
 | `unit` | `repos`, `records`, `events`, `accounts`, or a script job's own. |
 | `stage` | What the job is doing now. |
 | `records_seen` | Records the job has handled, whether or not they changed anything. |
@@ -84,7 +86,7 @@ Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: 
 | `rate_per_s` | `unit`s per second over about the last 30 seconds. |
 | `eta_s` | Seconds left at that rate, when there's a `total`. |
 
-A script job gets a summary when its progress uses these field names. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status` and `progress_summary`.
+A script job gets a summary when its progress uses these field names, `total_is_estimate` included. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status` and `progress_summary`.
 
 ### Backfills in the list
 
