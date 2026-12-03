@@ -80,7 +80,7 @@ Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: 
 | `unit` | `repos`, `records`, `events`, `accounts`, or a script job's own. |
 | `stage` | What the job is doing now. |
 | `records_seen` | Records the job has handled, whether or not they changed anything. |
-| `records_written` | Records whose write changed what was stored: new, or different. A backfill of a collection you already hold sees many records and writes few. |
+| `records_written` | Records whose write changed what was stored: new, or different. A backfill of a collection you already hold sees many records and writes few. `null` when it can't be told, such as for records an external record store writes itself. |
 | `rate_per_s` | `unit`s per second over about the last 30 seconds. |
 | `eta_s` | Seconds left at that rate, when there's a `total`. |
 
