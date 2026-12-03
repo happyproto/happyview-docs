@@ -308,7 +308,7 @@ curl -X DELETE http://127.0.0.1:3000/admin/domains/550e8400-e29b-41d4-a716-44665
 </TabItem>
 </Tabs>
 
-Returns `400 Bad Request` if the domain is the primary domain (make another domain primary first), or if it's the instance's only domain. Returns `404 Not Found` if the domain doesn't exist.
+Returns `400 Bad Request` if the domain is the primary domain (make another domain primary first), if it's the instance's only domain, or if the service identity's `did:web` names it ([move the identity](/docs/reference/admin/service-identity#choose-the-didweb-domain) first). Returns `404 Not Found` if the domain doesn't exist.
 
 **Response**: `204 No Content`
 
