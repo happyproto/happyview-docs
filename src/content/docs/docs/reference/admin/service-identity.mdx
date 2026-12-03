@@ -295,17 +295,36 @@ Starts the identity over in `mode`: the DID and keys are cleared, setup is marke
 
 A `did:web` names one of the instance's domains when `did_web_host` is sent:
 - The identity's DID is `did:web:<host>`. HappyView signs service auth as that DID, accepts service auth addressed to it, and serves `/.well-known/did.json` on that domain only.
-- The domain must be in `did_web.hosts` and must reach this instance. HappyView checks by fetching a one-time answer from `/.well-known/happyview-probe/<nonce>` through the domain. A domain whose DNS or certificate isn't ready yet fails the check.
+- The domain must be in `did_web.hosts` and must reach this instance. For any domain but the primary, HappyView checks by fetching a one-time answer from `/.well-known/happyview-probe/<nonce>` through the domain. A domain whose DNS or certificate isn't ready yet fails the check.
 - Moving a `did:web` to another domain changes its DID, so it needs `confirm_did`. It keeps the signing key and a finished setup. Sending the domain it already has changes nothing.
 - The domain the `did:web` names can't be [deleted](/docs/reference/admin/domains) until the identity moves to another one.
 
-Without `did_web_host`, a `did:web` names whichever domain a request reaches, as it did before domains could be chosen. Its `did` stays `null`.
+Without `did_web_host`:
+- a `did:web` that already names a domain keeps it;
+- with `DID_WEB_HOST` set, it names that domain;
+- otherwise it names whichever domain a request reaches, as it did before domains could be chosen, and its `did` stays `null`.
 
 ```
 POST /admin/service-identity/setup/did-web/check
 ```
 
-Body: `{"host"}`. Runs the same check without changing anything. Answers `{"ok": true, "host"}` or `{"ok": false, "reason"}`. The check can take up to five seconds.
+Body: `{"host"}`. Runs the same check without changing anything. The check can take up to five seconds.
+
+```json
+{
+  "ok": true,
+  "host": "api.acme.dev",
+  "did": "did:web:api.acme.dev",
+  "checks": [
+    { "key": "reachable", "ok": true, "detail": null },
+    { "key": "id", "ok": true, "detail": "did:web:api.acme.dev" },
+    { "key": "key", "ok": true, "detail": "#atproto is the identity's signing key" },
+    { "key": "service", "ok": false, "detail": "No service entries yet, so PDSes can't proxy to this DID." }
+  ]
+}
+```
+
+`ok` is whether the domain can be chosen; it follows the `reachable` check. When it's `false`, `reason` says why. A failed `service` check doesn't stop the choice. Until there's a [service entry](/docs/reference/admin/service-entries), PDSes can't proxy requests to the DID.
 
 ### Steps
 
@@ -313,7 +332,7 @@ Body: `{"host"}`. Runs the same check without changing anything. Answers `{"ok":
 | --- | --- |
 | `POST /admin/service-identity/setup/plc/register` | Registers a `did:plc`. Answers `{"did", "created"}`, and answers an already-registered DID again with `created: false`. |
 | `GET /admin/service-identity/setup/rotation-key` | The `did:plc` rotation key, as a download, before setup completes |
-| `GET /admin/service-identity/setup/did-document` | The `did:web` document: the chosen domain's, or the primary domain's when none was chosen |
+| `GET /admin/service-identity/setup/did-document` | The `did:web` document: for `?host=` (one of `did_web.hosts`), else the chosen domain's, else the primary domain's |
 | `POST /admin/service-identity/setup/plc/request` | Asks the attached account's PDS to email a PLC operation code |
 | `POST /admin/service-identity/setup/plc/submit` | `{"token"}`: submits the PLC operation with that code |
 | `POST /admin/service-identity/setup/plc/check` | Finishes the PLC step if the DID document already lists this instance (`409` if not) |
