@@ -57,6 +57,7 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | `PLATFORM_API_KEY_HASH` | none | The SHA-256, as 64 hex characters, of the key a hosting platform uses for `/admin/platform`. See [Platform](/docs/reference/admin/platform). |
 | `DEFAULT_RATE_LIMIT_CAPACITY` | `100` | Request budget for a new API client. |
 | `DEFAULT_RATE_LIMIT_REFILL_RATE` | `2.0` | Requests per second a new API client's budget refills by. |
+| `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the space routes' per-address rate limit keys on (since v3.0.0-beta.38). Unset, `X-Forwarded-For` is ignored and the connection's address is used. |
 | `ATTESTATION_PRIVATE_KEY` | stored, else generated | A hex secp256k1 key for [attestation signing](/docs/guides/attestation-signing). |
 | `ATTESTATION_KEY_ID` | `did:web:localhost#attestation` | The key's id in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set; otherwise the stored key's id is used, else `did:web:<PUBLIC_URL host>#attestation`. |
 | `ATTESTATION_SIG_TYPE` | `games.gamesgamesgamesgames.attestation` | The signature's `$type`. Read only when `ATTESTATION_PRIVATE_KEY` is set. |
@@ -70,6 +71,8 @@ Off unless set. Both are for a hosting platform that manages many instances from
 | `MANAGEMENT_TICKET_ISSUER` | none | The issuer whose management tickets this instance accepts on its admin API. Set with the two below, or not at all. |
 | `MANAGEMENT_TICKET_AUDIENCE` | none | The name a ticket must carry as `aud` to be for this instance. |
 | `MANAGEMENT_TICKET_JWKS` | none | The issuer's public keys, a JSON key set (`{"keys": [...]}`) of P-256 keys with a `kid` each. During a key rotation, both keys. A partial or invalid setting is logged and leaves tickets off. |
+| `MANAGEMENT_RETURN_ORIGINS` | none | Comma-separated origins, beside the instance's own domains, that an attached account's sign-in started through the [admin API](/docs/reference/admin/service-identity#sign-in-as-the-attached-account) may return to. |
+| `DID_WEB_HOST` | none | The one host `did:web` may be set up on. Set, `did:web` is allowed only while the instance's primary domain is this host. Unset, `did:web` names the primary domain, whatever it is. |
 | `CALLER_ASSERTION_KEY` | none | A private P-256 JWK with a `kid`. Lets scripts ask for a [caller assertion](/docs/reference/scripts/contract#caller-assertions), signed with this key. Set with the one below, or not at all. |
 | `CALLER_ASSERTION_AUDIENCES` | none | The services, separated by commas, a caller assertion may be addressed to. A partial or invalid setting is logged and leaves caller assertions off. |
 
@@ -145,6 +148,18 @@ The [space inspector](/docs/guides/spaces#moderating-spaces) lets operators with
 | `SPACE_INSPECTOR_MAX_GRANT_MINUTES` | `60` | The longest an access grant can last, in minutes. A value that isn't a whole number means `60`. Below `5` is raised to `5`, and above `525600` (one year) is lowered to it. Instance setting `space_inspector_max_grant_minutes`. |
 
 A grant asks for 60 minutes by default, or the maximum if that's shorter.
+
+## Space hand-off
+
+An admin can move a space whose DID this instance created to another PDS, and act on the space's DID. The space gets an account on that PDS, and the account needs an email address.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SPACE_HANDOFF_ACCOUNT_MAILBOX` | _(none)_ | An email address, such as `spaces@example.com`. Each moved space's account gets this address with the space in a `+` tag, such as `spaces+space-abc123@example.com`. A space can't be moved until it's set. |
+| `SPACE_HANDOFF_ROTATION_KEYS` | `off` | `admin` lets admins with `spaces:manage-identity` add a rotation key to a space's DID. A stored setting wins. |
+| `SPACE_HANDOFF_PLC_OPERATIONS` | `off` | `admin` lets them sign other PLC operations for a space's DID. A stored setting wins. |
+| `SPACE_HANDOFF_KEY_EXPORT` | `off` | `admin` lets operators with superadmin export HappyView's rotation key for a space's DID. A stored setting wins. |
+| `SPACES_MANAGING_APP_FRAGMENT` | `happyview_spaces` | The fragment, with or without `#`, of the name HappyView answers `checkAccess` under for spaces it has moved, as in `<instance DID>#happyview_spaces`. A change applies to moves made after it. |
 
 ## Logging, retention and telemetry
 

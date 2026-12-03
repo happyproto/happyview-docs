@@ -324,7 +324,7 @@ All parameters are optional:
 | `type` | `record`, `query`, `procedure`, `space`, `definitions`, or `unknown` for a lexicon that no longer parses. |
 | `layer` | `project`, `manual` or `network`. |
 | `indexed` | `true` or `false`. |
-| `sort` | `id`, `type`, `layer`, `created_at`, `updated_at` or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the catalog's order, or by id when `dir` is given. |
+| `sort` | `id`, `type`, `layer`, `created_at`, `updated_at` or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the registry's order, or by id when `dir` is given. |
 | `dir` | `asc` (the default) or `desc`. |
 | `counts` | `true` adds `record_count` to each record lexicon. Needs `records:read`, as does `sort=record_count`. |
 | `limit` | Lexicons per page, at most 500. |
