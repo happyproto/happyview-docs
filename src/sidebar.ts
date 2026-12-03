@@ -58,6 +58,7 @@ export const v3Sidebar: Sidebar = [
           d('guides/spaces/managing-spaces'),
           d('guides/spaces/members'),
           d('guides/spaces/invites'),
+          d('guides/spaces/space-identity'),
           d('guides/spaces/records'),
           d('guides/spaces/credentials'),
           d('guides/spaces/notifications'),
