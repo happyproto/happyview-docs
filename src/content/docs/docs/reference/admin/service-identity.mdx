@@ -295,7 +295,7 @@ Starts the identity over in `mode`: the DID and keys are cleared, setup is marke
 
 A `did:web` names one of the instance's domains when `did_web_host` is sent:
 - The identity's DID is `did:web:<host>`. HappyView signs service auth as that DID, accepts service auth addressed to it, and serves `/.well-known/did.json` on that domain only.
-- The domain must be in `did_web.hosts` and must reach this instance. For any domain but the primary, HappyView checks by fetching a one-time answer from `/.well-known/happyview-probe/<nonce>` through the domain. A domain whose DNS or certificate isn't ready yet fails the check.
+- The domain must be in `did_web.hosts` and must reach this instance. For any domain but the one `PUBLIC_URL` names (or `DID_WEB_HOST`, when set), HappyView checks by fetching a one-time answer from `/.well-known/happyview-probe/<nonce>` through the domain. A domain whose DNS or certificate isn't ready yet fails the check.
 - Moving a `did:web` to another domain changes its DID, so it needs `confirm_did`. It keeps the signing key and a finished setup. Sending the domain it already has changes nothing.
 - The domain the `did:web` names can't be [deleted](/docs/reference/admin/domains) until the identity moves to another one.
 
