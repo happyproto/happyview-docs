@@ -54,13 +54,22 @@ AUTH="Authorization: Bearer $TOKEN"
 GET /admin/records
 ```
 
-Paginated list of records in a collection, ordered by `indexed_at` descending.
+Paginated list of records in a collection, newest arrival (`indexed_at`) first.
 
 | Param        | Type   | Required | Description                               |
 | ------------ | ------ | -------- | ----------------------------------------- |
 | `collection` | string | yes      | Collection NSID to list records from      |
-| `limit`      | number | no       | Max results per page (default 20, max 100)|
+| `did`        | string | no       | Only this account's records               |
+| `after`      | string | no       | Indexed at or after this RFC 3339 time    |
+| `before`     | string | no       | Indexed before this RFC 3339 time         |
+| `field`      | string | no       | A field path in the record, such as `title` or `subject.uri`. Needs `value`. |
+| `value`      | string | no       | What `field` must equal. Needs `field`. A number compares as a number, `true` or `false` as a boolean, and anything else as a string. Quote it (`"1000"`) to compare a number as a string. |
+| `sort`       | string | no       | `indexed_at`, the only order available    |
+| `dir`        | string | no       | `desc` (the default) or `asc`             |
+| `limit`      | number | no       | Max results per page (default 20, between 1 and 100) |
 | `cursor`     | string | no       | Pagination cursor from a previous response|
+
+A time that isn't RFC 3339, a `field` without a `value` or the other way round, an invalid field path, or a `cursor` the route didn't issue gets a `400`. There's no text search across records, because it would read every record in the collection. Use `field` and `value` instead.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">

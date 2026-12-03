@@ -18,8 +18,13 @@ Returns a paginated list of jobs, newest first.
 | Parameter | Type   | Description                                                                           |
 | --------- | ------ | ------------------------------------------------------------------------------------- |
 | `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed` or `failed` |
+| `type`    | string | Only jobs of this type, such as `happyview.delete-collection`, or `happyview.backfill` for backfills (with `include=backfills`) |
+| `q`       | string | Only jobs whose id, type or error contains this text, ignoring case |
+| `sort`    | string | `created_at`, the only order available |
+| `dir`     | string | `desc` (newest first, the default) or `asc` |
+| `include` | string | `backfills` lists backfills among the jobs. Needs `backfill:read`. |
 | `limit`   | number | Maximum number of results, 1 to 100 (default: 50)                                     |
-| `cursor`  | string | The `cursor` from a previous response, a `created_at` timestamp                      |
+| `cursor`  | string | The `cursor` from a previous response                                                 |
 
 **Permission:** `jobs:read`
 
@@ -46,11 +51,50 @@ Returns a paginated list of jobs, newest first.
       "created_at": "2026-07-01T12:00:00+00:00"
     }
   ],
-  "cursor": "2026-07-01T12:00:00+00:00"
+  "cursor": "2026-07-01T12:00:00+00:00~550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-`cursor` is the last job's `created_at` when there are more jobs, and `null` otherwise. Passing it back returns the jobs created before that timestamp, newest first. A `status` that names no status returns an empty list.
+`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir`, `include` or `fields` gets a `400`.
+
+### Progress summary
+
+Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: its progress in one shape for every kind of job, or `null` when the job reports nothing it can show. `progress` stays the raw value the job wrote.
+
+```json
+{
+  "processed": 4100000,
+  "total": 6400000,
+  "unit": "repos",
+  "stage": "scanning_repos",
+  "records_seen": 912000,
+  "records_written": 0,
+  "rate_per_s": 850.4,
+  "eta_s": 2704.6
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `processed`, `total` | How far the job has got, in `unit`s. `total` is `null` when unknown. |
+| `unit` | `repos`, `records`, `events`, `accounts`, or a script job's own. |
+| `stage` | What the job is doing now. |
+| `records_seen` | Records the job has handled, whether or not they changed anything. |
+| `records_written` | Records whose write changed what was stored: new, or different. A backfill of a collection you already hold sees many records and writes few. `null` when it can't be told, such as for records an external record store writes itself. |
+| `rate_per_s` | `unit`s per second over about the last 30 seconds. |
+| `eta_s` | Seconds left at that rate, when there's a `total`. |
+
+A script job gets a summary when its progress uses these field names. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status` and `progress_summary`.
+
+### Backfills in the list
+
+With `include=backfills`, backfills are listed among the jobs by `created_at`, and the cursor pages through both together. `status`, `type` and `q` apply to them too. Each backfill comes as a job with `job_type` `happyview.backfill`:
+
+- `input` has `collection`, `did`, `scope` and `source`.
+- `progress` has `processed`, `total`, `unit` (`"repos"`), `stage` and `records`.
+- `backfill` is the backfill's full record, as [`GET /admin/backfill/status`](/docs/reference/admin/backfill) lists it.
+
+Pause, resume and cancel a backfill through its own [backfill routes](/docs/reference/admin/backfill), not `/admin/jobs/{id}`.
 
 ## Get job
 
