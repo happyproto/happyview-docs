@@ -18,7 +18,7 @@ Returns a paginated list of jobs, newest first.
 | Parameter | Type   | Description                                                                           |
 | --------- | ------ | ------------------------------------------------------------------------------------- |
 | `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed` or `failed` |
-| `type`    | string | Only jobs of this type, such as `happyview.delete-collection`, or `happyview.backfill` for backfills |
+| `type`    | string | Only jobs of this type, such as `happyview.delete-collection`, or `happyview.backfill` for backfills (with `include=backfills`) |
 | `q`       | string | Only jobs whose id, type or error contains this text, ignoring case |
 | `sort`    | string | `created_at`, the only order available |
 | `dir`     | string | `desc` (newest first, the default) or `asc` |
