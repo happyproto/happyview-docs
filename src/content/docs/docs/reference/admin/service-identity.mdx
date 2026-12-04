@@ -126,7 +126,7 @@ Returns the current service identity configuration, or `null` if no identity has
 
 | Mode             | Description                                          |
 | ---------------- | ---------------------------------------------------- |
-| `did_web`        | HappyView derives a `did:web` from its public URL    |
+| `did_web`        | A `did:web` on one of the instance's domains         |
 | `did_plc`        | HappyView manages its own `did:plc` identity         |
 | `attach_account` | HappyView uses an existing atproto account's DID |
 | `not_exposed`    | No service identity is exposed on the network        |
@@ -216,7 +216,7 @@ curl -X PUT http://127.0.0.1:3000/admin/service-identity \
 | Field                  | Type   | Required | Description                                              |
 | ---------------------- | ------ | -------- | -------------------------------------------------------- |
 | `mode`                 | string | Yes      | `did_web`, `did_plc`, `attach_account`, or `not_exposed` |
-| `did`                  | string | No       | Service DID (used by `did_plc`; not validated)           |
+| `did`                  | string | No       | Service DID. For `did_plc`, not validated. For `did_web`, it must name a domain that passes the [did:web domain check](#choose-the-didweb-domain). |
 | `signing_key_enc`      | string | No       | Encrypted signing key (used by `did_web` and `did_plc`)  |
 | `rotation_key_enc`     | string | No       | Encrypted rotation key (for `did_plc`)                   |
 | `attached_account_did` | string | No       | Account DID to attach (for `attach_account`)             |
@@ -248,11 +248,20 @@ GET /admin/service-identity/setup
     "did_plc": { "ok": true },
     "attach_account": { "ok": true }
   },
-  "attach": { "attached_account_did": "did:plc:abc123", "signed_in": true, "code_requested": false }
+  "attach": { "attached_account_did": "did:plc:abc123", "signed_in": true, "code_requested": false },
+  "did_web": {
+    "hosts": [
+      { "host": "acme.hpy.at", "primary": true },
+      { "host": "api.acme.dev", "primary": false }
+    ],
+    "chosen": null
+  }
 }
 ```
 
 - `allowed_modes`: the modes this instance can take. A mode that isn't allowed has a `reason`.
+- `did_web.hosts`: the domains a `did:web` can name, with the primary first. A host includes its port when the domain has one. With `DID_WEB_HOST` set, only that domain is listed.
+- `did_web.chosen`: the domain the `did:web` names, or `null` when the identity isn't `did_web` or no domain was chosen.
 - `attach.signed_in`: a session is stored for the attached account that can sign identity changes (`identity:*`).
 - `attach.code_requested`: a PLC operation code was asked for and not yet used.
 
@@ -268,18 +277,54 @@ PUT /admin/service-identity/mode
 | `attached_account_did` | string | For `attach_account` | The account's DID |
 | `expected_mode` | string | No | The mode you last read. If it has changed since, nothing happens. |
 | `confirm_did` | string | When leaving a DID | The current DID, typed back to confirm it's being given up |
+| `did_web_host` | string | No | For `did_web`: one of `did_web.hosts`. See [Choose the did:web domain](#choose-the-didweb-domain). |
 
 Starts the identity over in `mode`: the DID and keys are cleared, setup is marked unfinished, service entries are kept, and the keys the new mode needs are made.
 - Nothing is written unless every check passes.
 - Asking for the current mode again changes nothing, except `did_plc`, where starting over is the point.
-- `did_web` always names the instance's primary domain. With `DID_WEB_HOST` set, it's allowed only while that host is the primary domain.
+- `did_web` is allowed while the instance has a domain it can name. With `DID_WEB_HOST` set, that domain must be one of the instance's domains.
 
 | Status | When |
 | --- | --- |
 | `204` | Changed |
-| `400` | The mode isn't allowed here, or the attached account isn't a DID |
+| `400` | The mode isn't allowed here, the attached account isn't a DID, or `did_web_host` can't be used (the reason says why) |
 | `409` `{"error": "identity changed", "mode"}` | The identity changed since it was read |
-| `409` `{"error": "confirm", "current_did", "mode", "warning"}` | The change leaves a `did:plc`, or an attached account's DID, behind. Send `confirm_did`. |
+| `409` `{"error": "confirm", "current_did", "mode", "warning"}` | The change leaves a DID behind: a `did:plc`, an attached account's DID, or a `did:web` on a chosen domain. Send `confirm_did`. |
+
+### Choose the did:web domain
+
+A `did:web` names one of the instance's domains when `did_web_host` is sent:
+- The identity's DID is `did:web:<host>`. HappyView signs service auth as that DID, accepts service auth addressed to it, and serves `/.well-known/did.json` on that domain only.
+- The domain must be in `did_web.hosts` and must reach this instance. For any domain but the one `PUBLIC_URL` names (or `DID_WEB_HOST`, when set), HappyView checks by fetching a one-time answer from `/.well-known/happyview-probe/<nonce>` through the domain. A domain whose DNS or certificate isn't ready yet fails the check, and so does one behind a proxy such as Cloudflare's: its DNS must point straight at the instance's server.
+- Moving a `did:web` to another domain changes its DID, so it needs `confirm_did`. It keeps the signing key and a finished setup. Sending the domain it already has changes nothing.
+- The domain the `did:web` names can't be [deleted](/docs/reference/admin/domains) until the identity moves to another one.
+
+Without `did_web_host`:
+- a `did:web` that already names a domain keeps it;
+- with `DID_WEB_HOST` set, it names that domain;
+- otherwise it names whichever domain a request reaches, as it did before domains could be chosen, and its `did` stays `null`.
+
+```
+POST /admin/service-identity/setup/did-web/check
+```
+
+Body: `{"host"}`. Runs the same check without changing anything. The check can take up to five seconds.
+
+```json
+{
+  "ok": true,
+  "host": "api.acme.dev",
+  "did": "did:web:api.acme.dev",
+  "checks": [
+    { "key": "reachable", "ok": true, "detail": null },
+    { "key": "id", "ok": true, "detail": "did:web:api.acme.dev" },
+    { "key": "key", "ok": true, "detail": "#atproto is the identity's signing key" },
+    { "key": "service", "ok": false, "detail": "No service entries yet, so PDSes can't proxy to this DID." }
+  ]
+}
+```
+
+`ok` is whether the domain can be chosen; it follows the `reachable` check. When it's `false`, `reason` says why. A failed `service` check doesn't stop the choice. Until there's a [service entry](/docs/reference/admin/service-entries), PDSes can't proxy requests to the DID.
 
 ### Steps
 
@@ -287,7 +332,7 @@ Starts the identity over in `mode`: the DID and keys are cleared, setup is marke
 | --- | --- |
 | `POST /admin/service-identity/setup/plc/register` | Registers a `did:plc`. Answers `{"did", "created"}`, and answers an already-registered DID again with `created: false`. |
 | `GET /admin/service-identity/setup/rotation-key` | The `did:plc` rotation key, as a download, before setup completes |
-| `GET /admin/service-identity/setup/did-document` | The `did:web` document for the primary domain |
+| `GET /admin/service-identity/setup/did-document` | The `did:web` document: for `?host=` (one of `did_web.hosts`), else the chosen domain's, else the primary domain's |
 | `POST /admin/service-identity/setup/plc/request` | Asks the attached account's PDS to email a PLC operation code |
 | `POST /admin/service-identity/setup/plc/submit` | `{"token"}`: submits the PLC operation with that code |
 | `POST /admin/service-identity/setup/plc/check` | Finishes the PLC step if the DID document already lists this instance (`409` if not) |

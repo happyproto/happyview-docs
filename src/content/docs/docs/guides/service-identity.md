@@ -13,7 +13,9 @@ HappyView supports three ways to establish a service identity during setup. The 
 
 Your domain name becomes your identity. HappyView generates a signing keypair and serves a [DID document](https://atproto.com/specs/did#did-web) at `/.well-known/did.json` automatically.
 
-This is the simplest option, because it needs no external registration. The identity is tied to your domain: if you change domains, you'll need to reconfigure.
+This is the simplest option, because it needs no external registration. Pick which of the instance's domains the identity uses. HappyView checks that the domain reaches the instance before using it, and serves the DID document on that domain only.
+
+The identity is tied to that domain. Moving it to another domain changes its DID, and anything that knows the instance by the old DID has to be told the new one. The domain can't be removed while the identity uses it.
 
 ### Network identity (did:plc)
 
