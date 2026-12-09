@@ -573,7 +573,7 @@ A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`,
 
 `host_records_index_put`'s `did` is optional on the wire but required to succeed: the host has no default author for a row and rejects a spec without one.
 
-A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, or a job created with `{ auth = true }`. A query, record script or label script has no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
+A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, a job created with `{ auth = true }`, or a query from a signed-in caller. A query's session is read-only. `host_caller_get_session` and `host_caller_get_email` work from it, and every write (`host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob` and `host_caller_xrpc_procedure`) fails with `NO_SESSION`. So does a job created with `{ auth = true }` or a caller assertion from a query. An anonymous query, a record script and a label script have no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
 
 A record write, put, or delete targets the caller's own repo, or the repo of the account the script is delegated to act for. Any other repo fails with `WRITABLE_REPO`, since a caller-acting write can never succeed against a repo the instance holds no credentials for.
 
@@ -582,7 +582,7 @@ Every import checks the plugin's declared capability first. Every `host_caller_*
 The two `host_records_index_*` imports answer with the record imports' codes (`INVALID_SPEC`, `DB_ERROR`, `BAD_INPUT`, `FORBIDDEN`, `HOST_ERROR`). The `host_caller_*` imports use these:
 
 - `FORBIDDEN`: the capability isn't declared.
-- `NO_SESSION`: the runner holds no session. `host_caller_get_session` and `host_caller_get_email` also return it for a service-auth caller. That call runs on the user's sign-in to this instance, and the session belongs to the user, not to the service that made the call.
+- `NO_SESSION`: the runner holds no session, or a write was made with a query's read-only session. `host_caller_get_session` and `host_caller_get_email` also return it for a service-auth caller. That call runs on the user's sign-in to this instance, and the session belongs to the user, not to the service that made the call.
 - `WRITABLE_REPO`: a write names a repo other than the caller's or the delegate's.
 - `BAD_INPUT`: the spec doesn't decode, or is invalid.
 - `AUTH_REQUIRED`: the session died.

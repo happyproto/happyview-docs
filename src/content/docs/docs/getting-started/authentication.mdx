@@ -94,7 +94,7 @@ Nice. Now let's use the caller in a script. A script sees the caller in `ctx`:
 - `ctx.caller_did` is the signed-in user's DID. It is absent when the request is anonymous.
 - `ctx.has_pds_auth` is `true` when HappyView holds a session it can use to write to that user's PDS.
 
-Queries may be anonymous. Procedures may not: a procedure called with no credentials gets `401` before the script runs. In a query, `ctx.has_pds_auth` is always `false`, so write to the PDS from a procedure.
+Queries may be anonymous. Procedures may not: a procedure called with no credentials gets `401` before the script runs. In a query, `ctx.has_pds_auth` is always `false`, so write to the PDS from a procedure. A query from a signed-in caller still lets libraries read as that caller, such as listing their spaces on their own PDS.
 
 This query answers differently for signed-in and anonymous callers:
 
