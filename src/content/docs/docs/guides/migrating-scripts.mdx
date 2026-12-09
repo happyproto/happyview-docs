@@ -116,6 +116,12 @@ Where a rename alone would change behavior, the codemod inlines a polyfill at th
 
 Replace them with direct library calls when you can.
 
+### A local named like a library
+
+A v2 script can hold a local whose name v3 needs, such as `local sql = "SELECT ..."` in a script whose `db.raw` calls become `sql.raw`. The codemod renames that local, and every read of it, to a name the file doesn't use: `sql` becomes `sql_text`, and any other name gains `_value`, as in `record_value`. Function parameters and loop variables are renamed the same way. `handle`'s own `input` and `ctx` are never renamed.
+
+A global the script assigns, such as `sql = "SELECT ..."` with no `local`, isn't renamed, because code elsewhere may read it. Each use the rewrite needed is marked instead: `-- codemod: 'sql' is bound by this script, so this use cannot be rewritten -- rename the binding, then rewrite this use by hand`.
+
 ### The collection a query or procedure names
 
 v3 gives a query or procedure no collection: `target_collection` is gone from lexicons, and `ctx.collection` is set only for record events. A v2 query or procedure that read its `collection` global, or `ctx.collection`, gets the NSID written in as a literal, so `db.records(collection)` becomes `db.records("xyz.statusphere.status")`.
