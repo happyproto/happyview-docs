@@ -343,7 +343,7 @@ Authorization: HV-Ticket <ticket>
 HV-Ticket-Proof: <proof>
 ```
 
-- **The ticket** is an ES256 JWS (`typ: hv-ticket+jwt`, with `kid`) from the configured issuer. Its claims are `iss`, `sub` (the user's DID), `aud` (this instance's `MANAGEMENT_TICKET_AUDIENCE`), `cnf.jkt` (the thumbprint of the key the user holds), `iat`, `exp`, `jti` and `v: 1`. It lives at most 60 seconds.
+- **The ticket** is an ES256 JWS (`typ: hv-ticket+jwt`, with `kid`) from the configured issuer. Its claims are `iss`, `sub` (the caller's DID), `aud` (this instance's `MANAGEMENT_TICKET_AUDIENCE`), `cnf.jkt` (the thumbprint of the key the caller holds), `iat`, `exp`, `jti` and `v`: `1` or `2`. A `v: 2` ticket also carries `role` (see [Ticket versions](#ticket-versions)). It lives at most 60 seconds.
 - **The proof** is a JWS (`typ: hv-ticket-proof+jwt`) signed by the key `cnf.jkt` names, with its public JWK in the header. One is needed per request, and each is used once. Its claims bind it to that request:
 
   | Claim | What it binds |
@@ -358,8 +358,22 @@ HV-Ticket-Proof: <proof>
   | `jti` | A random id |
 
 - Send ticket requests **without credentials**. A request that carries a ticket alongside any other credential header (a cookie, another `Authorization`, `DPoP`, `X-Client-Key` or `X-Client-Secret`) or a connection upgrade is refused.
-- The ticket's user acts with their own permissions here, and must already be an operator: a ticket never creates a user, and the first-user rule below doesn't apply. It can't reach stored OAuth sessions, so it can't write to a PDS.
-- An expired ticket gets `401` with `"error": "ticket_expired"`; fetch a new one and retry. Admin actions made with a ticket are recorded in the event log with `detail.auth: "ticket"` and `detail.ticket` (`jti`, `iss`, `jkt`). A refused ticket that the issuer did sign is recorded once per ticket and step as `ticket.refused`.
+- A ticket never creates a user, and the first-user rule below doesn't apply. It can't reach stored OAuth sessions, so it can't write to a PDS.
+- An expired ticket gets `401` with `"error": "ticket_expired"`; fetch a new one and retry. Admin actions made with a ticket are recorded in the event log with `detail.auth: "ticket"` and `detail.ticket` (`jti`, `iss`, `jkt`, and `role` for a `v: 2` ticket). A refused ticket that the issuer did sign is recorded once per ticket and step as `ticket.refused`.
+
+#### Ticket versions
+
+A **`v: 1` ticket** names a user. Its `sub` must already be an operator here, and the caller gets that operator's own permissions. A ticket for anyone else gets `403`.
+
+A **`v: 2` ticket** carries the caller's role in the group that owns the instance, as `role`: `admin`, `deployer` or `member`. Its `sub` needn't be an operator. The request gets the role's fixed permissions, and nothing is stored. The role decides even when `sub` is also an operator here. A `v: 2` ticket with no `role`, or with any other value, gets `401`.
+
+| Role | Permissions |
+| --- | --- |
+| `member` | Every `:read` permission, and `api-clients:view` |
+| `deployer` | Everything `member` has, and every `lexicons:`, `scripts:`, `script-variables:`, `backfill:`, `labelers:` and `plugins:` permission, and `settings:manage` |
+| `admin` | Every permission |
+
+A role ticket is never the super user, so it can't transfer super user status, or change or delete the super user. No role gets `api-keys:create` or `spaces:inspect`: an API key needs an operator to own it, and an inspector grant is made by one operator. The issuer checks the role when it signs, so a role it stops vouching for stops working when the caller's ticket expires.
 
 ### Admin access and the first user
 
