@@ -373,7 +373,7 @@ A **`v: 2` ticket** carries the caller's role in the group that owns the instanc
 | `deployer` | Everything `member` has, and every `lexicons:`, `scripts:`, `script-variables:`, `backfill:`, `labelers:` and `plugins:` permission, and `settings:manage` |
 | `admin` | Every permission |
 
-A role ticket is never the super user, so it can't transfer super user status, or change or delete the super user. No role gets `api-keys:create` or `spaces:inspect`: an API key needs an operator to own it, and an inspector grant is made by one operator. The issuer checks the role when it signs, so a role it stops vouching for stops working when the caller's ticket expires.
+A role ticket never holds the superadmin privilege, so it can't hand that privilege on, or change or delete the operator who holds it. No role gets `api-keys:create` or `spaces:inspect`: an API key needs an operator to own it, and an inspector grant is made by one operator. The issuer checks the role when it signs, so a role it stops vouching for stops working when the caller's ticket expires.
 
 ### Admin access and the first user
 
