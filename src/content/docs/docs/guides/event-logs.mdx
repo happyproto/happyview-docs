@@ -227,6 +227,7 @@ A tombstone is written for every deleted, taken-down or suspended account, but t
 | `plugin.added`, `plugin.reloaded` | info | Plugin id | `url`, or `registry` (`did`, `name`, `channel`, `version`); `capabilities` when the operator consented to them |
 | `plugin.secrets_updated` | info | Plugin id | none |
 | `plugin.allowed_hosts_updated` | info | Plugin id | `allowed_hosts` |
+| `plugin.settings_updated` | info | Plugin id | `keys`, the settings the operator set |
 | `plugin.removed` | info | Plugin id | none; one event per plugin a cascading removal takes |
 | `plugin.log` | as logged | Plugin id | `level`, `message` |
 | `labeler.added`, `labeler.deleted` | info | Labeler DID | none |

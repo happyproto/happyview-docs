@@ -997,3 +997,115 @@ Returns `400 Bad Request` for an invalid host entry, or if the plugin does not d
   "hosts": ["search.example.com"]
 }
 ```
+
+## Get plugin settings
+
+```
+GET /admin/plugins/{id}/settings
+```
+
+Requires `plugins:read`. Returns the [settings](/docs/guides/developing-plugins#settings) a plugin's manifest declares and their values on this instance. `values` is what the plugin reads: the operator's value, or the default, or `null`. `stored` holds only what the operator set. Returns `404 Not Found` for an unknown plugin.
+
+**Response**: `200 OK`
+
+```json
+{
+  "definitions": [
+    { "key": "hosts", "name": "Group hosts", "type": "list", "default": [] },
+    { "key": "mode", "name": "Mode", "type": "enum", "options": ["allow", "block"], "default": "allow" }
+  ],
+  "values": { "hosts": ["groups.example.com"], "mode": "allow" },
+  "stored": { "hosts": ["groups.example.com"] }
+}
+```
+
+## Update plugin settings
+
+```
+PUT /admin/plugins/{id}/settings
+```
+
+Requires `plugins:create`. Replaces the operator's settings for a plugin. A setting the body leaves out, or sets to `null`, reads its default again.
+
+<Tabs syncKey="lang">
+<TabItem label="TypeScript">
+
+```ts
+const response = await fetch("http://127.0.0.1:3000/admin/plugins/example-search/settings", {
+  method: "PUT",
+  headers: {
+    ...headers,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    values: { hosts: ["groups.example.com"], mode: "block" },
+  }),
+});
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+const response = await fetch("http://127.0.0.1:3000/admin/plugins/example-search/settings", {
+  method: "PUT",
+  headers: {
+    ...headers,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    values: { hosts: ["groups.example.com"], mode: "block" },
+  }),
+});
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+let client = reqwest::Client::new();
+let response = client
+    .put("http://127.0.0.1:3000/admin/plugins/example-search/settings")
+    .bearer_auth(token)
+    .json(&serde_json::json!({
+        "values": { "hosts": ["groups.example.com"], "mode": "block" }
+    }))
+    .send()
+    .await?;
+```
+
+</TabItem>
+<TabItem label="Go">
+
+```go
+body := bytes.NewBufferString(`{
+  "values": { "hosts": ["groups.example.com"], "mode": "block" }
+}`)
+req, _ := http.NewRequest("PUT", "http://127.0.0.1:3000/admin/plugins/example-search/settings", body)
+req.Header.Set("Authorization", "Bearer "+token)
+req.Header.Set("Content-Type", "application/json")
+resp, err := http.DefaultClient.Do(req)
+if err != nil {
+  log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+
+</TabItem>
+<TabItem label="cURL">
+
+```sh
+curl -X PUT http://127.0.0.1:3000/admin/plugins/example-search/settings \
+  -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "values": { "hosts": ["groups.example.com"], "mode": "block" }
+  }'
+```
+
+</TabItem>
+</Tabs>
+
+Returns `400 Bad Request` naming the first key the manifest doesn't declare, or the first value its setting doesn't allow. Returns `404 Not Found` for an unknown plugin.
+
+**Response**: `200 OK`, in the same shape as [Get plugin settings](#get-plugin-settings).
