@@ -674,6 +674,22 @@ The three imports that take access take it either as the `read`/`write` pair or 
 
 Errors reaching the guest: `SPACES_DISABLED` (the `spaces_enabled` feature flag is off), `NOT_FOUND`, `NOT_AUTHORIZED`, `CONFLICT`, `PDS_ERROR`, `BAD_INPUT`, `HOST_ERROR`, and `FORBIDDEN`.
 
+#### Spaces on other hosts
+
+The imports above reach spaces this instance hosts. Three more `spaces:read` imports read spaces that live anywhere else, such as a group's spaces on its group host. They act as the script's caller and need the caller's session, so they fail with `NO_SESSION` from a script that has none. A signed-in caller's query has one.
+
+| Import | Capability | Spec → result |
+| --- | --- | --- |
+| `host_caller_spaces_list` | `spaces:read` | `{space_type?, space_did?, limit?, cursor?}` → the `com.atproto.space.listSpaces` answer from the caller's own PDS: the spaces they belong to |
+| `host_caller_space_get_record` | `spaces:read` | `{space, repo, collection, rkey}` → the `com.atproto.space.getRecord` answer, or null when there is no such record |
+| `host_caller_space_list_records` | `spaces:read` | `{space, repo, collection, limit?, cursor?}` → the `com.atproto.space.listRecords` answer |
+
+`space` is the space's URI, in either form. `repo` is the DID of the member whose copy of the space holds the records, read from that member's PDS. Answers are passed on as the PDS or host sent them.
+
+To read a space, HappyView asks the caller's PDS for a delegation token. It trades that token at the space's host for a space credential, attesting as this instance's OAuth client, and signs each read with the key the credential is bound to. That only works when the app's sign-in grants a space scope covering the space, such as `space:org.atgrp.members?authority=*`. Without one, the caller's PDS refuses and the import fails with `NOT_AUTHORIZED`. A credential is kept for at most five minutes, and only for the caller and space it was issued for. Records aren't cached, so a member who loses access loses it on the next read.
+
+These imports aren't gated by the `spaces_enabled` feature flag, since they don't use this instance's own spaces. Errors reaching the guest: `NO_SESSION`, `NOT_AUTHORIZED` (not a member, or the sign-in doesn't grant the space), `NOT_FOUND` (no such space, or a DID that doesn't resolve), `BAD_INPUT` (a URI that doesn't name a space by DID), `PDS_ERROR` (any other refusal from the PDS or host), `HOST_ERROR`, and `FORBIDDEN`.
+
 ### Using a library from a script
 
 In Lua, `require(namespace)` loads an installed library. Each `function` export becomes a Lua function that blocks until the library answers, and each `constructor` export becomes a function returning a chainable object:
