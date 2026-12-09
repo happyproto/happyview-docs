@@ -370,10 +370,10 @@ A **`v: 2` ticket** carries the caller's role in the group that owns the instanc
 | Role | Permissions |
 | --- | --- |
 | `member` | Every `:read` permission, and `api-clients:view` |
-| `deployer` | Everything `member` has, and every `lexicons:`, `scripts:`, `script-variables:`, `backfill:`, `labelers:` and `plugins:` permission, and `settings:manage` |
+| `deployer` | Everything `member` has, and every `lexicons:`, `scripts:`, `script-variables:`, `backfill:`, `labelers:` and `plugins:` permission |
 | `admin` | Every permission except those below |
 
-A role ticket never holds the superadmin privilege, so it can't hand that privilege on, or change or delete the operator who holds it. Role tickets don't manage operators: membership is managed in the group, so access from a role ends with the role. No role gets `users:create`, `users:update` or `users:delete`. No role gets `api-keys:create` or `spaces:inspect` either: an API key needs an operator to own it, and an inspector grant is made by one operator. The issuer checks the role when it signs, so a role it stops vouching for stops working when the caller's ticket expires.
+A role ticket never holds the superadmin privilege, so it can't hand that privilege on, or change or delete the operator who holds it. Role tickets don't manage operators or create lasting credentials: membership is managed in the group, so access from a role ends with the role. No role gets `users:create`, `users:update`, `users:delete`, `api-keys:create`, `api-clients:create`, `api-clients:edit` or `spaces:inspect`. So a role ticket can't add an API client, or add, revoke or rotate a client's secrets and keys, and it can't make an inspector grant, which is made by one operator. Scripts, plugins and lexicons added with a role ticket stay after the role ends: they're part of the project. The issuer checks the role when it signs, so a role it stops vouching for stops working when the caller's ticket expires.
 
 ### Admin access and the first user
 
