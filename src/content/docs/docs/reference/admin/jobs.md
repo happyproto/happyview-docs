@@ -1,6 +1,6 @@
 ---
 title: "Jobs"
-description: "Admin API endpoints for listing, cancelling, pausing and resuming background jobs, and reading their logs."
+description: "Admin API endpoints for listing, cancelling, pausing and resuming background jobs, reading their logs, and scheduling recurring jobs."
 ---
 
 Admin API endpoints for managing background jobs. For a conceptual overview, see [Background jobs](/docs/getting-started/background-jobs).
@@ -46,6 +46,10 @@ Returns a paginated list of jobs, newest first.
       "api_client_id": null,
       "dpop_key_id": null,
       "attempt": 1,
+      "retries": 0,
+      "max_retries": 0,
+      "not_before": null,
+      "schedule_id": null,
       "started_at": "2026-07-01T12:00:05+00:00",
       "completed_at": "2026-07-01T12:02:30+00:00",
       "created_at": "2026-07-01T12:00:00+00:00"
@@ -240,9 +244,108 @@ Returns the lines a job's script logged with `internal.logging`, oldest first. L
 | `api_client_id` | string\|null | The API client whose session the job inherited, when it did                    |
 | `dpop_key_id`  | string\|null | The DPoP key of the session the job inherited, when it did                     |
 | `attempt`      | number       | How many runs of the job have started, including one that lost its worker        |
+| `retries`      | number       | How many times a failed run has been retried under the job's retry policy       |
+| `max_retries`  | number       | How many retries its policy allows; `0` when it has none                        |
+| `not_before`   | number\|null | Epoch milliseconds before which no worker picks the job up: a retry waiting out its backoff |
+| `schedule_id`  | string\|null | The [schedule](#job-schedules) that queued the job, if one did                  |
 | `started_at`   | string\|null | ISO 8601 timestamp when the worker started executing                            |
 | `completed_at` | string\|null | ISO 8601 timestamp when the job finished                                        |
 | `created_at`   | string       | ISO 8601 timestamp when the job was enqueued                                    |
+
+## Job schedules
+
+A schedule queues a job of its type each time it comes due. See [Run a job on a schedule](/docs/getting-started/background-jobs#run-a-job-on-a-schedule).
+
+### List schedules
+
+```http
+GET /admin/job-schedules
+```
+
+**Permission:** `jobs:read`
+
+**Response:** `{ "schedules": [ … ] }`, each a [schedule object](#schedule-object), ordered by job type.
+
+### Get a schedule
+
+```http
+GET /admin/job-schedules/{id}
+```
+
+**Permission:** `jobs:read`
+
+**Errors:** `404` when there's no schedule with that id.
+
+### Save a schedule
+
+```http
+PUT /admin/job-schedules/{id}
+```
+
+Creates the schedule, or replaces it. `id` is a name you choose, with the same rules as a job type: 1 to 128 of `a-z`, `0-9`, `.`, `_` and `-`, starting with a letter or digit. Its next run is worked out from now, so a change takes effect at once.
+
+**Permission:** `jobs:create` and `jobs:manage`
+
+**Body:**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `job_type` | string | The type to queue, which a `job.run:<type>` script handles. Not a `happyview.` type. Required |
+| `cron` | string | A five-field cron expression (minute, hour, day of month, month, day of week), read in UTC |
+| `interval_secs` | number | Seconds between runs, at least 60, counted from when the schedule is saved |
+| `input` | object | The input every run gets. Default `{}` |
+| `enabled` | boolean | Default `true`. A disabled schedule queues nothing |
+| `missed` | string | `run_once` (default) queues one run for everything missed while no instance was running; `skip` queues none |
+| `max_retries` | number | Retries for a failed run, 0 to 25. Default `0` |
+| `backoff_ms` | number | The first retry's delay, 1000 to 21600000. Default `30000`; each later retry waits twice as long, up to 6 hours |
+
+Give exactly one of `cron` and `interval_secs`.
+
+**Response:** the saved [schedule object](#schedule-object).
+
+**Errors:** `400` for an invalid id, job type, cadence, input or retry policy.
+
+### Delete a schedule
+
+```http
+DELETE /admin/job-schedules/{id}
+```
+
+Jobs the schedule already queued are left alone.
+
+**Permission:** `jobs:manage`
+
+**Response:** `204 No Content`. `404` when there's no schedule with that id.
+
+### Schedule object
+
+```json
+{
+  "id": "export.nightly",
+  "job_type": "export",
+  "cron": "0 3 * * *",
+  "interval_secs": null,
+  "input": { "collection": "xyz.statusphere.status" },
+  "enabled": true,
+  "missed": "run_once",
+  "max_retries": 3,
+  "backoff_ms": 60000,
+  "next_run_at": 1765335600000,
+  "last_job_id": "550e8400-e29b-41d4-a716-446655440000",
+  "last_run_at": 1765249200412,
+  "created_by": "did:plc:abc123",
+  "created_at": "2026-12-09T06:00:00+00:00",
+  "updated_at": "2026-12-09T06:00:00+00:00"
+}
+```
+
+`next_run_at` and `last_run_at` are epoch milliseconds. `last_job_id` is the last job it queued.
+
+### How schedules run
+
+Each instance looks for due schedules every 15 seconds. An instance that finds one due moves `next_run_at` on, and only the instance whose update lands queues the run, so instances sharing a database queue each run once.
+
+A run is queued with the schedule's id as its dedupe key. If the schedule's last job is still `pending`, `running`, `pausing`, `paused` or `cancelling` when the next run comes due, no second job is queued; the schedule moves on to its next time.
 
 ## Leases and recovery
 
