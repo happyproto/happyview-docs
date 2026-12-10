@@ -303,7 +303,7 @@ Give exactly one of `cron` and `interval_secs`.
 
 **Response:** the saved [schedule object](#schedule-object).
 
-**Errors:** `400` for an invalid id, job type, cadence, input or retry policy.
+**Errors:** `400` for an invalid id, job type, cadence, input or retry policy. `409` when `happyview.toml` declares the schedule; change it there instead.
 
 ### Delete a schedule
 
@@ -315,7 +315,31 @@ Jobs the schedule already queued are left alone.
 
 **Permission:** `jobs:manage`
 
-**Response:** `204 No Content`. `404` when there's no schedule with that id.
+**Response:** `204 No Content`. `404` when there's no schedule with that id. `409` when `happyview.toml` declares the schedule; remove it from the file instead.
+
+### Pause a schedule
+
+```http
+POST /admin/job-schedules/{id}/pause
+```
+
+Stops the schedule queuing runs. Works on any schedule, including one `happyview.toml` declares. Pausing a paused schedule changes nothing.
+
+**Permission:** `jobs:manage`
+
+**Response:** the [schedule object](#schedule-object), with `enabled: false`. `404` when there's no schedule with that id.
+
+### Resume a schedule
+
+```http
+POST /admin/job-schedules/{id}/resume
+```
+
+Starts the schedule queuing runs again. Its next run is worked out from now, so runs missed while it was paused aren't queued.
+
+**Permission:** `jobs:manage`
+
+**Response:** the [schedule object](#schedule-object), with `enabled: true`. `404` when there's no schedule with that id.
 
 ### Schedule object
 
@@ -335,11 +359,12 @@ Jobs the schedule already queued are left alone.
   "last_run_at": 1765249200412,
   "created_by": "did:plc:abc123",
   "created_at": "2026-12-09T06:00:00+00:00",
-  "updated_at": "2026-12-09T06:00:00+00:00"
+  "updated_at": "2026-12-09T06:00:00+00:00",
+  "source": "admin"
 }
 ```
 
-`next_run_at` and `last_run_at` are epoch milliseconds. `last_job_id` is the last job it queued.
+`next_run_at` and `last_run_at` are epoch milliseconds. `last_job_id` is the last job it queued. `source` is `admin` for a schedule saved through this API and `project` for one `happyview.toml` declares; a project schedule's `created_by` is `happyview.toml`.
 
 ### How schedules run
 

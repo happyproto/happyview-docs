@@ -242,6 +242,23 @@ Instances that share a database queue each run once between them.
 
 Saving a schedule needs `jobs:create` and `jobs:manage`. See [Job schedules](/docs/reference/admin/jobs#job-schedules) for every field.
 
+### Declare it in happyview.toml
+
+A project can declare the same schedule in its `happyview.toml` instead, so it ships with the code:
+
+```toml
+[jobs."export.nightly"]
+job_type = "export"
+cron = "0 3 * * *"
+input = { collection = "xyz.statusphere.status" }
+```
+
+The table's name is the schedule's id, and `job_type` defaults to it, so `[jobs.export]` alone schedules the `export` job. The other fields are the ones the admin API takes. `hpy happyview check` and a deploy refuse an entry the API would refuse, and one whose job type no `job.run:` script in the project handles.
+
+Each boot and deploy makes the project's schedules match the file. It creates new entries, updates changed ones and deletes the ones you removed. A changed entry keeps its next run unless its `cron` or `interval_secs` changed. Schedules saved through the admin API are left alone. If one of them already has an id the file declares, the file's entry is skipped and the instance logs an error.
+
+The file owns its schedules, so the admin API won't replace or delete them. You can still pause and resume one, from the API or the dashboard's Jobs page. A pause lasts until you resume the schedule or a deploy changes its entry.
+
 ## Retry a failing job
 
 A schedule can give its runs a retry policy. `max_retries` (up to 25) is how many more times a failed run is tried, and `backoff_ms` (default 30 seconds) is how long the first retry waits. Each retry after that waits twice as long as the one before, up to 6 hours.
