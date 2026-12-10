@@ -43,6 +43,7 @@ export const v3Sidebar: Sidebar = [
         items: [
           d('guides/backfill'),
           d('guides/labelers'),
+          d('guides/caching-queries'),
           d('guides/publishing-lexicons'),
           d('guides/linked-repos'),
           d('guides/attestation-signing'),
