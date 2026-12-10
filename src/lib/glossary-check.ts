@@ -21,12 +21,14 @@ export const AVOIDED: { pattern: RegExp; use: string }[] = [
 
 // Product text quoted as it stands, and other meanings of an avoided word:
 // a permission's description from HappyView's own table, the JS SDK's
-// `sessionHooks` API, and GitHub Marketplace.
+// `sessionHooks` API, GitHub Marketplace, and a plugin hook (a point a
+// plugin declares for the operator's script, GLOSSARY.md).
 export const ALLOWED_PHRASES = [
   /View failed hook executions/g,
   /session event hooks/gi,
   /event hooks for session lifecycle events/gi,
   /GitHub Marketplace/g,
+  /plugin hooks?/gi,
 ];
 
 // Prose only: drop fenced code, inline code, bold UI labels, link targets,

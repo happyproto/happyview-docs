@@ -378,6 +378,94 @@ curl http://127.0.0.1:3000/admin/scripts/modules -H "$AUTH"
 ]
 ```
 
+## List scripts on derelict plugin hooks
+
+```
+GET /admin/scripts/derelict-hooks
+```
+
+Requires `scripts:read`.
+
+Scripts on a [plugin hook](/docs/reference/scripts/types-and-triggers#plugin-hook-triggers) that never run, sorted by trigger id. A script's plugin hook is derelict when its plugin isn't installed (`plugin_not_installed`), or when the plugin no longer declares it (`hook_not_declared`), for example after an update renamed it. `path` is the project file, for a script that has one.
+
+<Tabs syncKey="lang">
+<TabItem label="TypeScript">
+
+```ts
+interface DerelictHook {
+  trigger_id: string;
+  plugin_id: string;
+  hook: string;
+  reason: "plugin_not_installed" | "hook_not_declared";
+  path?: string;
+}
+
+const response = await fetch("http://127.0.0.1:3000/admin/scripts/derelict-hooks", {
+  headers,
+});
+const derelict: DerelictHook[] = await response.json();
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+const response = await fetch("http://127.0.0.1:3000/admin/scripts/derelict-hooks", {
+  headers,
+});
+const derelict = await response.json();
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+let client = reqwest::Client::new();
+let response = client
+    .get("http://127.0.0.1:3000/admin/scripts/derelict-hooks")
+    .bearer_auth(token)
+    .send()
+    .await?;
+let derelict: serde_json::Value = response.json().await?;
+```
+
+</TabItem>
+<TabItem label="Go">
+
+```go
+req, _ := http.NewRequest("GET", "http://127.0.0.1:3000/admin/scripts/derelict-hooks", nil)
+req.Header.Set("Authorization", "Bearer "+token)
+resp, err := http.DefaultClient.Do(req)
+if err != nil {
+  log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+
+</TabItem>
+<TabItem label="cURL">
+
+```sh
+curl http://127.0.0.1:3000/admin/scripts/derelict-hooks -H "$AUTH"
+```
+
+</TabItem>
+</Tabs>
+
+**Response**: `200 OK`
+
+```json
+[
+  {
+    "trigger_id": "hook:example-groups/renamed_filter",
+    "plugin_id": "example-groups",
+    "hook": "renamed_filter",
+    "reason": "hook_not_declared",
+    "path": "src/hooks/example-groups/renamed_filter.lua"
+  }
+]
+```
+
 ## Get a script
 
 ```

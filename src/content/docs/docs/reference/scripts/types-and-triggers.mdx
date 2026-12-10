@@ -19,8 +19,9 @@ A script is identified by its **trigger string**. The trigger is the script's `i
 | `identity:update` | An indexed account's handle or DID document changes | The literal `update` |
 | `account:<event>` | An indexed account's status changes; see [Account scripts](#account-scripts) | `update`, `activate`, `deactivate`, `suspend` or `delete` |
 | `repo:sync` | An indexed account's repo is resynced | The literal `sync` |
+| `hook:<plugin>/<name>` | The plugin `<plugin>` calls its plugin hook `<name>`; see [Plugin hook triggers](#plugin-hook-triggers) | A plugin id and a plugin hook name |
 
-Any other prefix is refused. The suffix can't be empty. A job type, `_actor` and the `identity`, `account` and `repo` events have their own forms; every other suffix must be a valid NSID. A job type is 1 to 128 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit. The `happyview.` prefix is reserved for built-in jobs. A job type may not end in `.test`, because in a project `src/jobs/<type>.test.<ext>` is a test file.
+Any other prefix is refused. The suffix can't be empty. A job type, `_actor` and the `identity`, `account` and `repo` events have their own forms; every other suffix must be a valid NSID. A job type is 1 to 128 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit. The `happyview.` prefix is reserved for built-in jobs. A job type may not end in `.test`, because in a project `src/jobs/<type>.test.<ext>` is a test file. In a plugin hook trigger, the plugin id is letters, digits, `.`, `_` and `-`, and the plugin hook name is lowercase letters, digits and `_`, starting with a letter.
 
 ## Name a script file
 
@@ -38,6 +39,7 @@ In a project, you don't write the trigger. A script's path under `src/` decides 
 | `src/identity/update.<ext>` | `identity:update` |
 | `src/account/<event>.<ext>` | `account:<event>`, for each event the trigger takes |
 | `src/repo/sync.<ext>` | `repo:sync` |
+| `src/hooks/<plugin>/<name>.<ext>` | `hook:<plugin>/<name>` |
 
 For example, `src/lexicons/xyz/statusphere/status.create.lua` next to `status.json` is the script for `record.create:xyz.statusphere.status`.
 
@@ -50,6 +52,8 @@ A file that names a trigger it can't have fails the build, with a message saying
 - A script in an extension no installed interpreter claims is an error that lists the extensions that are claimed.
 
 In `src/identity/`, `src/account/` and `src/repo/`, only a file named after one of the directory's events is a script. Any other file there is a module, as it was before these directories named scripts. A project with a module at one of those names, such as `src/account/update.lua`, should rename it: it is now the `account:update` script, and the build refuses it if it defines no `handle`. When the instance starts, the build lists such files in one warning, and a deploy that turns a module into a script warns about that file.
+
+In `src/hooks/`, only a file at `src/hooks/<plugin>/<name>.<ext>` whose path makes a valid plugin hook trigger is a script. Any other file there is a module.
 
 `*.test.<ext>` is a test file wherever it sits. Any other file with a claimed extension is a module that scripts can import. A `.md`, `.markdown` or `.txt` file where a script would go is ignored, and so is a `.json` file in `src/jobs/` or `src/labels/`, so a README can sit next to the code it describes.
 
@@ -98,6 +102,18 @@ A label script runs when a label arrives from a subscribed labeler, before the l
 A job script runs when the background worker picks up a job of its type. A script with a caller can create a job with `create(job_type, input[, opts])` from the `happyview.jobs` library; a label script or an anonymous query has none, so it can't. Passing `{ auth: true }` (`{ auth = true }` in Lua) carries the caller's PDS session into the job.
 
 The return value becomes the job's result. A job is not held to the instruction limit or the wall clock; it should check `ctx.job.should_stop()` and return when asked. See [Limits](/docs/reference/scripts/limits).
+
+## Plugin hook triggers
+
+A plugin can declare plugin hooks: triggers at points where it asks the operator's code what to do, for a decision a setting can't express. A script whose trigger is a plugin hook runs when the plugin reaches that point, with whatever input the plugin passes, and what `handle` returns goes back to the plugin as it stands. With no script on the plugin hook, the plugin falls back to its own behaviour.
+
+The plugin's documentation says what each plugin hook receives and should return. The **Plugin hook** source in the dashboard's script form lists every plugin hook the installed plugins declare.
+
+- `ctx.caller_did` is the plugin's caller, when it has one. The script has no session: it can't write to a PDS as the caller or create a job with their auth.
+- A script on a plugin hook is held to the same instruction limit and wall clock as an XRPC script.
+- Runs through plugin hooks nest at most four deep: a script on a plugin hook can call a library whose code reaches another plugin hook.
+- A script on a plugin hook whose plugin isn't installed, or whose plugin no longer declares the plugin hook, never runs. The **Scripts** page lists such scripts, and so does `GET /admin/scripts/derelict-hooks`.
+- An interpreter built before plugin hook triggers existed refuses to run such a script. Update the interpreter plugin.
 
 ## Account scripts
 

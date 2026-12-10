@@ -52,6 +52,7 @@ Each export takes its input as a pointer and length the host wrote with the plug
 | `allowed_hosts` | list of hostnames | all | The hosts `network:request` may reach. A bare hostname or `*.`-prefixed. |
 | `required_secrets` | `[{ key, name, description? }]` | all | Each `key` must start with `PLUGIN_<ID>_`, the id upper-cased with other characters as `_`. |
 | `settings` | `[{ key, name, description?, type, default?, ... }]` | all | Typed settings the operator sets. `type` is `string`, `bool`, `number` (with optional `min` and `max`), `list` or `enum` (with `options`). See [Settings](/docs/guides/developing-plugins#settings). |
+| `hooks` | `[{ name, description? }]` | all | Plugin hooks: triggers, `hook:<plugin>/<name>`, that the operator's scripts can bind to. See [Plugin hooks](/docs/guides/developing-plugins#plugin-hooks). |
 | `namespace` | string | library | What scripts `require`, such as `happyview.db`. Default: the `id`. `internal.` is reserved, and two libraries can't share one. |
 | `dependencies` | `[{ id, version }]` | library | Other libraries this one calls, with a semver range (default `*`). Auth and interpreter plugins can't declare any. |
 | `language_id` | string | interpreter | Required. Lowercase letters, digits, `-` and `_`, starting with a letter. Unique among installed interpreters. |
@@ -103,17 +104,17 @@ At install, HappyView reads the module's imports and refuses it unless `capabili
 
 Rules that go with them:
 
-- `host_log`, `host_lexicon_get`, `host_allowed_hosts`, `host_settings_get` and `host_script_panic` need no capability.
+- `host_log`, `host_lexicon_get`, `host_allowed_hosts`, `host_settings_get`, `host_hook_call` and `host_script_panic` need no capability.
 - `network:request`, `network:request:defined` and `network:request:unrestricted` can't be combined. `network:request` needs `allowed_hosts`; the other two need it empty. With `network:request:defined`, the operator sets the hosts under the plugin's settings (`GET`/`PUT /admin/plugins/{id}/allowed-hosts`).
 - Only the WASI imports above are allowed, plus the ones a WASI build links without using them (`proc_exit`, `sched_yield`, `fd_fdstat_get`, `fd_prestat_get`, `fd_prestat_dir_name`, `args_*`, `environ_*`). Any other WASI import, such as a file or socket, is refused at install whatever the manifest says. Standard output reaches the plugin log at `info`, standard error at `warn`.
 
 ## Host function wrappers
 
-The SDK's `host` module has a typed wrapper for each host function, grouped here by the capability it needs. Each returns a `Result` whose error carries the host's code and message: a `PluginError` for most, and a `HostError` (its `Plugin` variant) for `get_secret`, `http_request`, `allowed_hosts`, `settings`, `kv_get`, `kv_set`, `kv_delete` and `lookup_record`. The logging wrappers and `script_panic` return nothing.
+The SDK's `host` module has a typed wrapper for each host function, grouped here by the capability it needs. Each returns a `Result` whose error carries the host's code and message: a `PluginError` for most, and a `HostError` (its `Plugin` variant) for `get_secret`, `http_request`, `allowed_hosts`, `settings`, `hook_call`, `kv_get`, `kv_set`, `kv_delete` and `lookup_record`. The logging wrappers and `script_panic` return nothing.
 
 | Capability | Wrappers |
 | --- | --- |
-| none | `log`, `debug`, `info`, `warn`, `error`, `allowed_hosts`, `settings`, `lexicon_get`, `script_panic` |
+| none | `log`, `debug`, `info`, `warn`, `error`, `allowed_hosts`, `settings`, `hook_call`, `lexicon_get`, `script_panic` |
 | `secrets:read` | `get_secret` |
 | `kv:read`, `kv:write` | `kv_get`, `kv_set(key, value, ttl_secs)`, `kv_delete` |
 | `network:*` | `http_request` |
