@@ -1,6 +1,6 @@
 ---
 title: Built-in modules
-description: "The internal.* modules every interpreter provides without a plugin: logging, time, TIDs, JSON and, in Lua, async."
+description: "The internal.* modules every interpreter provides without a plugin: logging, time, TIDs, JSON, query caches and, in Lua, async."
 ---
 
 `require` loads installed libraries and built-in modules, and `import` loads the same two in JavaScript and TypeScript. [Libraries](/docs/reference/scripts/libraries) are plugins. Built-in modules come with every interpreter under the `internal.` prefix and need nothing installed. A plugin cannot claim a namespace starting with `internal.`.
@@ -13,6 +13,7 @@ The examples are in Lua. JavaScript and TypeScript use the same names through `i
 | `internal.time` | `now()`, `to_iso8601(ms)`, `from_iso8601(text)` |
 | `internal.tids` | `create()`, `to_tid(ms)`, `from_tid(tid)` |
 | `internal.json` | `encode(value)`, `decode(text)`, and in Lua only `to_array(table)` |
+| `internal.cache` | `refresh(nsid[, params])`, `invalidate(nsid[, params])` |
 | `internal.async` | Lua only: `all(f1, f2, ...)` |
 
 ## `internal.logging`
@@ -61,6 +62,24 @@ json.to_array(table)     -- a copy marked as a JSON array, so an empty one encod
 ```
 
 Encoding rules and examples: [JSON](/docs/reference/scripts/json). `to_array` exists only in Lua, because a Lua table can't say on its own whether it's an empty array or an empty object.
+
+## `internal.cache`
+
+:::note[Pending]
+`internal.cache` is in [gamesgamesgamesgamesgames/happyview#639](https://github.com/gamesgamesgamesgamesgames/happyview/pull/639) and needs an interpreter release that serves it.
+:::
+
+```lua
+local cache = require("internal.cache")
+cache.refresh(nsid[, params])      -- { job_id = "..." }
+cache.invalidate(nsid[, params])   -- { removed = 2 }
+```
+
+`nsid` names a [cached query](/docs/guides/caching-queries). `params` picks one of its answers, checked against the query's lexicon as a request's parameters are; without it, the call covers every answer the query holds.
+
+`refresh` queues a job that runs the query again, and returns its id without waiting. While a refresh of the same answers is queued or running, no second one is queued; one that is running runs again when it finishes. `invalidate` drops the answers, so the next request runs the query, and returns how many it dropped.
+
+Both raise `NOT_FOUND`, with ``cache '<nsid>' is not configured``, for a query that isn't cached, and `BAD_INPUT` for parameters its lexicon refuses.
 
 ## `internal.async`
 
