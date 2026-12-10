@@ -223,13 +223,56 @@ A job still has the 64 MiB memory limit that every script has. See [Limits](/doc
 
 The worker checks for pending jobs every 5 seconds and takes the oldest first. By default one job runs at a time. Set `JOB_WORKER_CONCURRENCY` to run more at once, up to 32.
 
+## Run a job on a schedule
+
+A schedule queues a job of its type each time it comes due, with the same input every time. Let's run our export every night at 03:00 UTC:
+
+```sh
+curl -X PUT "http://127.0.0.1:3000/admin/job-schedules/export.nightly" \
+  -H "Authorization: Bearer hv_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "job_type": "export", "cron": "0 3 * * *", "input": { "collection": "xyz.statusphere.status" } }'
+```
+
+`cron` is a five-field cron expression, read in UTC. For a fixed gap instead, give `interval_secs` (at least 60). A run starts up to about 15 seconds after it comes due, plus the time a worker takes to pick it up.
+
+A scheduled run isn't joined by a second copy: if the last run is still going when the next comes due, that next run is dropped and the schedule moves on. A run missed while no instance was running is queued once when one starts. Set `"missed": "skip"` to drop missed runs instead.
+
+Instances that share a database queue each run once between them.
+
+Saving a schedule needs `jobs:create` and `jobs:manage`. See [Job schedules](/docs/reference/admin/jobs#job-schedules) for every field.
+
+### Declare it in happyview.toml
+
+A project can declare the same schedule in its `happyview.toml` instead, so it ships with the code:
+
+```toml
+[jobs."export.nightly"]
+job_type = "export"
+cron = "0 3 * * *"
+input = { collection = "xyz.statusphere.status" }
+```
+
+The table's name is the schedule's id, and `job_type` defaults to it, so `[jobs.export]` alone schedules the `export` job. The other fields are the ones the admin API takes. `hpy happyview check` and a deploy refuse an entry the API would refuse, and one whose job type no `job.run:` script in the project handles.
+
+Each boot and deploy makes the project's schedules match the file. It creates new entries, updates changed ones and deletes the ones you removed. A changed entry keeps its next run unless its `cron` or `interval_secs` changed. Schedules saved through the admin API are left alone. If one of them already has an id the file declares, the file's entry is skipped and the instance logs an error.
+
+The file owns its schedules, so the admin API won't replace or delete them. You can still pause and resume one, from the API or the dashboard's Jobs page. A pause lasts until you resume the schedule or a deploy changes its entry.
+
+## Retry a failing job
+
+A schedule can give its runs a retry policy. `max_retries` (up to 25) is how many more times a failed run is tried, and `backoff_ms` (default 30 seconds) is how long the first retry waits. Each retry after that waits twice as long as the one before, up to 6 hours.
+
+While it waits, the job is back in `pending`, and its `error` holds the last failure. `retries` counts the retries so far. When none are left, the next failure leaves it `failed`.
+
+A run that was cancelling or pausing when it failed isn't retried. A retried run starts over from the beginning, like a resumed one, so make each step safe to repeat.
+
 ## Not supported
 
 These are not available in this version of HappyView:
 
-- **Delayed or scheduled runs.** A job is picked up as soon as a worker is free. Inside a job, `ctx.job.wait` can pause for up to an hour.
-- **Automatic retries.** A job that fails stays `failed`. To retry, queue a new job.
-- **Recurring schedules.** There is no cron-style schedule. A job can queue a follow-up job before it returns.
+- **Delays and retries from a script.** `happyview.jobs` can't yet queue a job for later or give it a retry policy. Inside a job, `ctx.job.wait` can pause for up to an hour.
+- **Schedules in `happyview.toml`.** Schedules are saved through the admin API.
 
 ## Next steps
 

@@ -258,6 +258,7 @@ The keys a project's `happyview.toml` can set. Every table is optional, and an u
 | `[lexicons."<NSID>"] rate_limited` | boolean | `true` | `false` turns rate limiting off for this query or procedure: a call spends no tokens. |
 | `[scripts."<trigger>"] description` | string | none | Shown with the script in the dashboard. |
 | `[scripts."<trigger>"] outbound_xrpcs` | list of strings | the methods found in the script's source | The XRPC methods the script calls, recorded with it and listed by the admin API. A service auth call to a procedure script is refused when the list names any method other than the one called. |
+| `[jobs."<id>"]` | table | none | A recurring job schedule with id `<id>`. It takes the [admin API's schedule fields](/docs/reference/admin/jobs#save-a-schedule); `job_type` defaults to `<id>`. Boot and deploy sync these schedules; see [Declare it in happyview.toml](/docs/getting-started/background-jobs#declare-it-in-happyviewtoml). |
 
 A deploy ignores `[happyview]`, `[instance]`, `[interpreters]`, `[libraries]`, `[dev]` and `[jetstream]`; see [Deploying](/docs/getting-started/deploying).
 
