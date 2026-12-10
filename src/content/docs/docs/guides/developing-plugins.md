@@ -49,10 +49,41 @@ Each plugin has a `manifest.json` that describes its metadata:
 | `capabilities`     | Every capability the module's imports need; see [Capabilities](#capabilities) |
 | `allowed_hosts`    | The hosts `network:request` may reach                 |
 | `required_secrets` | Array of secrets the plugin needs                     |
+| `settings`         | Typed settings the operator sets; see [Settings](#settings) |
 | `dependencies`     | Other libraries this library calls; see [Dependencies](#dependencies) |
 | `auth_type`        | An auth plugin's authentication type: `oauth2` (the default), `openid`, or `api_key` |
 
 Each `required_secrets` key is a full environment variable name: `PLUGIN_`, then the plugin's `id` upper-cased with every non-alphanumeric character replaced by `_`, then the secret's own name. A plugin with the id `example-search` asks for `PLUGIN_EXAMPLE_SEARCH_API_KEY`. The plugin itself reads the part after that prefix: `host_get_secret("API_KEY")`.
+
+### Settings
+
+A plugin that needs configuration beyond secrets declares `settings`. Each one has a `key`, a `name` the dashboard shows, an optional `description`, a `type` and an optional `default`:
+
+```json
+"settings": [
+  { "key": "hosts", "name": "Group hosts", "type": "list", "default": [] },
+  { "key": "public_only", "name": "Public groups only", "type": "bool", "default": true },
+  { "key": "cache_seconds", "name": "Cache lifetime", "type": "number", "min": 0, "max": 300, "default": 30 },
+  { "key": "mode", "name": "Mode", "type": "enum", "options": ["allow", "block"], "default": "allow" },
+  { "key": "label", "name": "Label", "type": "string" }
+]
+```
+
+| `type`   | Value                         | Extra fields                 |
+| -------- | ----------------------------- | ---------------------------- |
+| `string` | A string, up to 4096 bytes    |                              |
+| `bool`   | `true` or `false`             |                              |
+| `number` | A number                      | `min`, `max`, both optional  |
+| `list`   | A list of strings, up to 1000 |                              |
+| `enum`   | One of `options`              | `options`, required          |
+
+A key is lowercase letters, digits and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 64 settings. The loader refuses a manifest with a repeated key, an `enum` without options, a `min` above its `max`, or a default its own type doesn't allow.
+
+The operator sets values on the plugin's page in the dashboard, or with [`PUT /admin/plugins/{id}/settings`](/docs/reference/admin/plugins#update-plugin-settings). The plugin reads them with `host::settings()` (the `host_settings_get` import), which needs no capability. It answers one entry for every declared setting: the operator's value, or the default, or `null` for a setting with neither. It reads on every call, so a change reaches a running plugin the next time it asks.
+
+An update that drops a setting or changes its type keeps the operator's stored value, but the plugin no longer sees it: a dropped setting isn't in the answer, and a value of the old type reads as the default.
+
+Settings aren't secret. They're stored as plain JSON and shown to anyone with `plugins:read`. Put credentials in `required_secrets`.
 
 [Plugin types](#plugin-types) below covers what each type requires, including an interpreter's `language_id` and `extensions`. [Plugin SDK](/docs/reference/plugin-sdk#the-manifest) lists every field, `publisher` included.
 
@@ -538,7 +569,7 @@ Two things to know about these rules:
 
 ### Capabilities
 
-Every host function except `host_log`, `host_lexicon_get`, `host_allowed_hosts` and `host_script_panic` is gated by a capability. The loader reads the compiled module's import section and refuses to install a plugin whose imports are not all covered by declared capabilities, whatever its `plugin_type`. [Plugin SDK](/docs/reference/plugin-sdk#capabilities) lists every capability, its risk, what the operator is told and the host functions it unlocks.
+Every host function except `host_log`, `host_lexicon_get`, `host_allowed_hosts`, `host_settings_get` and `host_script_panic` is gated by a capability. The loader reads the compiled module's import section and refuses to install a plugin whose imports are not all covered by declared capabilities, whatever its `plugin_type`. [Plugin SDK](/docs/reference/plugin-sdk#capabilities) lists every capability, its risk, what the operator is told and the host functions it unlocks.
 
 `network:request`, `network:request:defined`, and `network:request:unrestricted` are mutually exclusive, so declare exactly one. `network:request` requires a non-empty `allowed_hosts`; `network:request:unrestricted` requires `allowed_hosts` to be empty; `network:request:defined` also requires `allowed_hosts` to be empty, because its hosts come from the operator's plugin settings instead of the manifest. `allowed_hosts` entries, wherever they come from, are bare hostnames, optionally prefixed `*.` to allow subdomains, with no scheme, path, port or whitespace:
 
@@ -741,11 +772,11 @@ In Lua, an empty table argument (`{}`) is encoded as a JSON object, the same con
 The `happyview-plugin-sdk` crate (`crates/happyview-plugin-sdk` in the HappyView repo) provides the allocator, the packed-`i64` calling convention, the JSON envelope and the `env` host imports, so a plugin doesn't implement them behind `extern "C"`. It is the plugin crate's only dependency.
 
 - `library_plugin! { info: ..., surface: ..., call: ... }` generates the five ABI exports (`alloc`, `dealloc`, `plugin_info`, `get_api_surface`, `call`) from a `PluginInfo`, an `ApiSurface`-returning function, and a dispatch function. The `export_abi!` macro it builds on is also available directly for lower-level cases. [Plugin SDK](/docs/reference/plugin-sdk#macros) lists the macros for the other plugin types.
-- `host::*` gives typed, `Result`-returning wrappers over every host import, such as `host::http_request`, `host::allowed_hosts`, `host::kv_get`/`kv_set`/`kv_delete`, `host::get_secret`, `host::call_library`, `host::call_library_start`/`call_library_wait_any`, `host::library_surface`, `host::db_query`/`db_execute`, `host::lookup_record`, and `host::log`/`debug`/`info`/`warn`/`error`. A native (non-wasm32) build compiles the whole SDK, so a plugin's own logic is testable with `cargo test`; the host wrappers report `host::HostError::NotWasm` there instead of calling anything.
+- `host::*` gives typed, `Result`-returning wrappers over every host import, such as `host::http_request`, `host::allowed_hosts`, `host::settings`, `host::kv_get`/`kv_set`/`kv_delete`, `host::get_secret`, `host::call_library`, `host::call_library_start`/`call_library_wait_any`, `host::library_surface`, `host::db_query`/`db_execute`, `host::lookup_record`, and `host::log`/`debug`/`info`/`warn`/`error`. A native (non-wasm32) build compiles the whole SDK, so a plugin's own logic is testable with `cargo test`; the host wrappers report `host::HostError::NotWasm` there instead of calling anything.
 - Only the imports a plugin actually calls end up in its compiled module; an unused `host::*` wrapper is dropped at link time, so the loader's import check sees exactly what the plugin uses.
 - `happyview_plugin_sdk::wire` holds every type that crosses the WASM boundary (`PluginInfo`, `ApiSurface`, `CallInput`, `HttpRequest`/`HttpResponse`, `TokenSet` and the rest). The host re-exports these rather than redefining them, so the two sides cannot drift. Plugins import them from `happyview_plugin_sdk::{PluginInfo, ...}` or `host::HttpRequest`.
 
-The `happyview-http` plugin (outbound `get`/`post`/`put`/`patch`/`delete`/`head` through `host::http_request`) is the worked example. HappyView's test fixture at `tests/fixtures/sdk_http` is a close copy of it under its own id and namespace, with an extra `allowed_hosts` export for the SDK's own tests.
+The `happyview-http` plugin (outbound `get`/`post`/`put`/`patch`/`delete`/`head` through `host::http_request`) is the worked example. HappyView's test fixture at `tests/fixtures/sdk_http` is a close copy of it under its own id and namespace, with extra `allowed_hosts` and `settings` exports for the SDK's own tests.
 
 All plugins, including the standard libraries, live in the [plugins repository](https://github.com/happyproto/plugins) and consume `happyview-plugin-sdk` as an ordinary dependency. HappyView itself ships no plugins, only the SDK crate and, for its own tests, some small fixtures.
 
