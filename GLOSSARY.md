@@ -112,8 +112,8 @@ A script named by what triggers it: an XRPC query, an XRPC procedure, a record c
 _Avoid_: record hook, event handler, create hook
 
 **Plugin hook**:
-A point a plugin declares in its manifest where it asks the operator's own code what to do. The operator implements one with a script bound to `hook:<plugin>/<name>`. Always written in full: a bare "hook" still means the older name for a record script.
-_Avoid_: hook (alone), callback, extension point
+A trigger a plugin declares in its manifest, at a point where it asks the operator's own code what to do: `hook:<plugin>/<name>`. What runs is an ordinary script whose trigger is the plugin hook. The term names the trigger, never the script. Always written in full: a bare "hook" still means the older name for a record script.
+_Avoid_: hook (alone), hook script, plugin hook script, callback
 
 **Script variable**:
 A named value a script reads from `ctx.env`, managed on the dashboard's **ENV Variables** page. It isn't an environment variable, which configures the instance.

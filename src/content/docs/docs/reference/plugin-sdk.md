@@ -52,7 +52,7 @@ Each export takes its input as a pointer and length the host wrote with the plug
 | `allowed_hosts` | list of hostnames | all | The hosts `network:request` may reach. A bare hostname or `*.`-prefixed. |
 | `required_secrets` | `[{ key, name, description? }]` | all | Each `key` must start with `PLUGIN_<ID>_`, the id upper-cased with other characters as `_`. |
 | `settings` | `[{ key, name, description?, type, default?, ... }]` | all | Typed settings the operator sets. `type` is `string`, `bool`, `number` (with optional `min` and `max`), `list` or `enum` (with `options`). See [Settings](/docs/guides/developing-plugins#settings). |
-| `hooks` | `[{ name, description? }]` | all | Plugin hooks the operator may implement as `hook:<plugin>/<name>` scripts. See [Plugin hooks](/docs/guides/developing-plugins#plugin-hooks). |
+| `hooks` | `[{ name, description? }]` | all | Plugin hooks: triggers, `hook:<plugin>/<name>`, that the operator's scripts can bind to. See [Plugin hooks](/docs/guides/developing-plugins#plugin-hooks). |
 | `namespace` | string | library | What scripts `require`, such as `happyview.db`. Default: the `id`. `internal.` is reserved, and two libraries can't share one. |
 | `dependencies` | `[{ id, version }]` | library | Other libraries this one calls, with a semver range (default `*`). Auth and interpreter plugins can't declare any. |
 | `language_id` | string | interpreter | Required. Lowercase letters, digits, `-` and `_`, starting with a letter. Unique among installed interpreters. |

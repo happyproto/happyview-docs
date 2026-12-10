@@ -50,7 +50,7 @@ Each plugin has a `manifest.json` that describes its metadata:
 | `allowed_hosts`    | The hosts `network:request` may reach                 |
 | `required_secrets` | Array of secrets the plugin needs                     |
 | `settings`         | Typed settings the operator sets; see [Settings](#settings) |
-| `hooks`            | Plugin hooks the operator may implement as scripts; see [Plugin hooks](#plugin-hooks) |
+| `hooks`            | Plugin hooks: triggers the operator's scripts can bind to; see [Plugin hooks](#plugin-hooks) |
 | `dependencies`     | Other libraries this library calls; see [Dependencies](#dependencies) |
 | `auth_type`        | An auth plugin's authentication type: `oauth2` (the default), `openid`, or `api_key` |
 
@@ -88,7 +88,7 @@ Settings aren't secret. They're stored as plain JSON and shown to anyone with `p
 
 ### Plugin hooks
 
-When a setting isn't flexible enough, a plugin can declare a plugin hook: a point where it asks the operator's own code what to do. Each plugin hook has a `name` and an optional `description`:
+When a setting isn't flexible enough, a plugin can declare a plugin hook: a trigger at a point where it asks the operator's own code what to do. Each plugin hook has a `name` and an optional `description`:
 
 ```json
 "hooks": [
@@ -98,11 +98,11 @@ When a setting isn't flexible enough, a plugin can declare a plugin hook: a poin
 
 A name is lowercase letters, digits and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 32 plugin hooks, none twice.
 
-The operator implements a plugin hook with a script bound to `hook:<plugin id>/<name>`, which in a project is the file `src/hooks/<plugin id>/<name>.<ext>`. The plugin calls it with `host::hook_call(name, input)` (the `host_hook_call` import), which needs no capability. It answers `Ok(Some(value))` with what the script's `handle` returned, or `Ok(None)` when the operator has no script for the plugin hook, so the plugin should fall back to sensible behaviour. A plugin can call only the plugin hooks its own manifest declares.
+The operator writes an ordinary script whose trigger is `hook:<plugin id>/<name>`, which in a project is the file `src/hooks/<plugin id>/<name>.<ext>`. The plugin runs it with `host::hook_call(name, input)` (the `host_hook_call` import), which needs no capability. It answers `Ok(Some(value))` with what the script's `handle` returned, or `Ok(None)` when no script has that trigger, so the plugin should fall back to sensible behaviour. A plugin can call only the plugin hooks its own manifest declares.
 
-The script runs with the plugin's caller DID and no session, under the same instruction limit and wall clock as an XRPC script. A script failure comes back as `SCRIPT_ERROR`. Plugin hook runs nest at most four deep; past that the call answers `HOOK_DEPTH`. Document each plugin hook's input and the return value you expect, since the operator writes against that.
+The script runs with the plugin's caller DID and no session, under the same instruction limit and wall clock as an XRPC script. A script failure comes back as `SCRIPT_ERROR`. Runs through plugin hooks nest at most four deep; past that the call answers `HOOK_DEPTH`. Document each plugin hook's input and the return value you expect, since the operator writes against that.
 
-Renaming or removing a plugin hook leaves the operator's scripts for it behind. The dashboard lists them, so tell operators in your release notes.
+Renaming or removing a plugin hook leaves the operator's scripts on it behind. The dashboard lists them, so tell operators in your release notes.
 
 [Plugin types](#plugin-types) below covers what each type requires, including an interpreter's `language_id` and `extensions`. [Plugin SDK](/docs/reference/plugin-sdk#the-manifest) lists every field, `publisher` included.
 

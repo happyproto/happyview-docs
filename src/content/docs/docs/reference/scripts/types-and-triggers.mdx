@@ -19,7 +19,7 @@ A script is identified by its **trigger string**. The trigger is the script's `i
 | `identity:update` | An indexed account's handle or DID document changes | The literal `update` |
 | `account:<event>` | An indexed account's status changes; see [Account scripts](#account-scripts) | `update`, `activate`, `deactivate`, `suspend` or `delete` |
 | `repo:sync` | An indexed account's repo is resynced | The literal `sync` |
-| `hook:<plugin>/<name>` | The plugin `<plugin>` calls its plugin hook `<name>`; see [Plugin hook scripts](#plugin-hook-scripts) | A plugin id and a plugin hook name |
+| `hook:<plugin>/<name>` | The plugin `<plugin>` calls its plugin hook `<name>`; see [Plugin hook triggers](#plugin-hook-triggers) | A plugin id and a plugin hook name |
 
 Any other prefix is refused. The suffix can't be empty. A job type, `_actor` and the `identity`, `account` and `repo` events have their own forms; every other suffix must be a valid NSID. A job type is 1 to 128 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit. The `happyview.` prefix is reserved for built-in jobs. A job type may not end in `.test`, because in a project `src/jobs/<type>.test.<ext>` is a test file. In a plugin hook trigger, the plugin id is letters, digits, `.`, `_` and `-`, and the plugin hook name is lowercase letters, digits and `_`, starting with a letter.
 
@@ -103,17 +103,17 @@ A job script runs when the background worker picks up a job of its type. A scrip
 
 The return value becomes the job's result. A job is not held to the instruction limit or the wall clock; it should check `ctx.job.should_stop()` and return when asked. See [Limits](/docs/reference/scripts/limits).
 
-## Plugin hook scripts
+## Plugin hook triggers
 
-A plugin can declare plugin hooks: points where it asks the operator's code what to do, for a decision a setting can't express. A plugin hook script implements one. It runs when the plugin calls the plugin hook, with whatever input the plugin passes, and what `handle` returns goes back to the plugin as it stands. With no script for a plugin hook, the plugin falls back to its own behaviour.
+A plugin can declare plugin hooks: triggers at points where it asks the operator's code what to do, for a decision a setting can't express. A script whose trigger is a plugin hook runs when the plugin reaches that point, with whatever input the plugin passes, and what `handle` returns goes back to the plugin as it stands. With no script on the plugin hook, the plugin falls back to its own behaviour.
 
 The plugin's documentation says what each plugin hook receives and should return. The **Plugin hook** source in the dashboard's script form lists every plugin hook the installed plugins declare.
 
 - `ctx.caller_did` is the plugin's caller, when it has one. The script has no session: it can't write to a PDS as the caller or create a job with their auth.
-- A plugin hook script is held to the same instruction limit and wall clock as an XRPC script.
-- Plugin hook runs can nest, at most four deep: a plugin hook script can call a library whose code calls another plugin hook.
-- A plugin hook script whose plugin isn't installed, or whose plugin no longer declares the plugin hook, never runs. The **Scripts** page lists such scripts, and so does `GET /admin/scripts/derelict-hooks`.
-- An interpreter built before plugin hook scripts existed refuses to run one. Update the interpreter plugin.
+- A script on a plugin hook is held to the same instruction limit and wall clock as an XRPC script.
+- Runs through plugin hooks nest at most four deep: a script on a plugin hook can call a library whose code reaches another plugin hook.
+- A script on a plugin hook whose plugin isn't installed, or whose plugin no longer declares the plugin hook, never runs. The **Scripts** page lists such scripts, and so does `GET /admin/scripts/derelict-hooks`.
+- An interpreter built before plugin hook triggers existed refuses to run such a script. Update the interpreter plugin.
 
 ## Account scripts
 
