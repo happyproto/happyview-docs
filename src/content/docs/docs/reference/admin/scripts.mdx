@@ -378,7 +378,7 @@ curl http://127.0.0.1:3000/admin/scripts/modules -H "$AUTH"
 ]
 ```
 
-## List derelict hook scripts
+## List derelict plugin hook scripts
 
 ```
 GET /admin/scripts/derelict-hooks
@@ -386,7 +386,7 @@ GET /admin/scripts/derelict-hooks
 
 Requires `scripts:read`.
 
-[Hook scripts](/docs/reference/scripts/types-and-triggers#hook-scripts) that never run, sorted by trigger id. A hook script is derelict when its plugin isn't installed (`plugin_not_installed`), or when the plugin no longer declares the hook (`hook_not_declared`), for example after an update renamed it. `path` is the project file, for a script that has one.
+[Plugin hook scripts](/docs/reference/scripts/types-and-triggers#plugin-hook-scripts) that never run, sorted by trigger id. A plugin hook script is derelict when its plugin isn't installed (`plugin_not_installed`), or when the plugin no longer declares the plugin hook (`hook_not_declared`), for example after an update renamed it. `path` is the project file, for a script that has one.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
