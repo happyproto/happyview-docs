@@ -31,6 +31,8 @@ A run that hits the wall clock fails with `timeout`. Library calls still in flig
 
 The request time bounds a query or procedure's script run in all, waiting on HappyView included. A script that makes many slow HTTP requests or database reads can stay under its wall clock and still hold its request open; the request time stops it. A run that hits it fails with `timeout`.
 
+A `timeout` doesn't mean nothing was written. A record write the script had already sent to the PDS finishes, and is indexed, after the run stops. A client that retries a procedure after a `408` should check for what the first attempt wrote, or the procedure should write with a record key it chooses, so a retry replaces rather than duplicates.
+
 ## Memory
 
 Each run may allocate up to 64 MiB. Running out is a normal script error with `errorType` `memory`. The host also holds the interpreter to twice that amount.

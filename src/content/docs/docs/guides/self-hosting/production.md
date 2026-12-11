@@ -109,7 +109,9 @@ Per-client overrides are set at client creation or via `PUT /admin/api-clients/{
 
 The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget.
 
-Every other XRPC route is limited per caller the same way: a call with no proved API client spends the signed-in user's budget, else its address's. Set `XRPC_CALLER_BUDGETS=shared` to put those calls back on one shared `anonymous` budget, which is unlimited unless an API client with that key sets a limit. Behind a reverse proxy, set `TRUSTED_PROXIES`, or every caller shares the proxy's address and its budget.
+Every other XRPC route is limited per caller the same way once HappyView knows its proxies: with `TRUSTED_PROXIES` set, a call with no proved API client spends the signed-in user's budget, else its address's, and a call with service auth spends its service's. Without `TRUSTED_PROXIES`, calls with no proved API client share one `anonymous` budget, which is unlimited unless an API client with that key sets a limit, and HappyView logs that at startup. If HappyView takes connections directly, with no proxy in front, set `XRPC_CALLER_BUDGETS=per_caller` instead. `XRPC_CALLER_BUDGETS=shared` keeps the shared budget even with `TRUSTED_PROXIES` set.
+
+A server-side app that reads without a signed-in user, such as a feed generator or a site rendering pages, should call through an [API client](/docs/guides/api-clients) with its `X-Client-Secret`. It then spends its client's budget, which you can size for it, rather than its address's.
 
 From v3.0.0-beta.39, each space call refused for its budget logs one warning naming the route and the kind of budget, never the caller's address or DID:
 
