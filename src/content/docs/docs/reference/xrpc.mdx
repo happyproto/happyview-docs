@@ -629,11 +629,36 @@ Error responses return JSON with an `error` field, and many also carry a `messag
 | `403 Forbidden` | Refused | The proxy policy doesn't allow the NSID |
 | `404 Not Found` | Method or record not found | The requested record doesn't exist, or the feature is turned off |
 | `408 Request Timeout` | A script ran out of time | See [Script errors](#script-errors) |
-| `429 Too Many Requests` | Rate limited | The bucket the request is charged to is empty: its API client's, once proven, otherwise the shared anonymous one |
+| `429 Too Many Requests` | Rate limited | The budget the request is charged to is empty; see [Rate limited](#rate-limited) |
 | `500 Internal Server Error` | Server-side failure | Script error, database error, or upstream PDS failure |
 | `502 Bad Gateway` | Upstream failure | The [XRPC proxy](#xrpc-proxy) couldn't resolve or reach the method's authority |
 | `501 Not Implemented` | Method has no script | A query or procedure lexicon with no script attached; see [Method has no script](#method-has-no-script) |
 | `503 Service Unavailable` | Storage unavailable | The storage that holds the collection is down |
+
+### Rate limited
+
+A `429` names the kind of budget that ran out, never whose it is:
+
+```json
+{
+  "error": "RateLimited",
+  "message": "Requests from your network address have used their budget on this server. Try again in 7 seconds. Signing in gives you a budget of your own, and an app can register an API client with this server and send its key for one.",
+  "budget": "address",
+  "retryAfter": 7
+}
+```
+
+`retryAfter` and the `Retry-After` header are the seconds to wait. `budget` is one of:
+
+| `budget` | Charged to |
+|----------|------------|
+| `client` | The request's API client |
+| `user` | The signed-in user, when [per-caller budgets](/docs/reference/admin/settings#caller-budgets) are on |
+| `address` | The address the request came from, when per-caller budgets are on |
+| `service` | The calling service, for a request with a service token |
+| `shared` | The one budget every request without an API client shares |
+
+A request with no API client gets a budget of its own by [registering an API client](/docs/guides/api-clients) and sending its key.
 
 ### Script errors
 
