@@ -57,7 +57,7 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | `PLATFORM_API_KEY_HASH` | none | The SHA-256, as 64 hex characters, of the key a hosting platform uses for `/admin/platform`. See [Platform](/docs/reference/admin/platform). |
 | `DEFAULT_RATE_LIMIT_CAPACITY` | `100` | Request budget for a new API client. |
 | `DEFAULT_RATE_LIMIT_REFILL_RATE` | `2.0` | Requests per second a new API client's budget refills by. |
-| `XRPC_CALLER_BUDGETS` | `per_caller` when `TRUSTED_PROXIES` is set, else `shared` | What an XRPC call spends when it has no proved API client and no service auth. `per_caller`: a budget of the defaults above for each caller, a signed-in user's own, else one per address. `shared`: one `anonymous` budget for all of them, unlimited unless an API client with that key sets a limit. Set `per_caller` yourself when HappyView takes connections directly, with no reverse proxy. Any other value is logged as an error and `shared` is used. A call with service auth spends a budget of the defaults per calling service either way; under `per_caller`, a service that hasn't called lately also spends its address's. |
+| `XRPC_CALLER_BUDGETS` | `shared` | What an XRPC call spends when it has no proved API client and no service auth. `shared`: one `anonymous` budget for all of them, unlimited unless an API client with that key sets a limit. `per_caller`: a budget of the defaults above for each caller, a signed-in user's own, else one per address; it needs `TRUSTED_PROXIES` set, and without it calls stay shared and HappyView logs why. Any other value is logged as an error and `shared` is used. Instance setting `xrpc_caller_budgets`, also in the dashboard under System > General. A call with service auth spends a budget of the defaults per calling service either way; under `per_caller`, a service that hasn't called lately also spends its address's. |
 | `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the per-address rate limits key on. Unset, `X-Forwarded-For` is ignored and the connection's address is used. |
 | `ATTESTATION_PRIVATE_KEY` | stored, else generated | A hex secp256k1 key for [attestation signing](/docs/guides/attestation-signing). |
 | `ATTESTATION_KEY_ID` | `did:web:localhost#attestation` | The key's id in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set; otherwise the stored key's id is used, else `did:web:<PUBLIC_URL host>#attestation`. |
@@ -216,6 +216,7 @@ These keys can be saved as instance settings, and then win over the environment.
 | `feature.space_inspector_enabled`, `space_inspector_max_grant_minutes` | `SPACE_INSPECTOR_ENABLED`, `SPACE_INSPECTOR_MAX_GRANT_MINUTES` |
 | `script_instruction_limit`, `script_wall_clock_seconds`, `script_request_seconds` | `SCRIPT_INSTRUCTION_LIMIT`, `SCRIPT_WALL_CLOCK_SECONDS`, `SCRIPT_REQUEST_SECONDS` |
 | `script_metrics_enabled` | `SCRIPT_METRICS_ENABLED` |
+| `xrpc_caller_budgets` | `XRPC_CALLER_BUDGETS` |
 | `verbose_event_logging` | `VERBOSE_EVENT_LOGGING` |
 | `feature.spaces_enabled` | `FEATURE_SPACES_ENABLED` |
 

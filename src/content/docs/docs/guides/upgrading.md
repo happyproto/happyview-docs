@@ -123,16 +123,14 @@ docker compose logs --since 10m happyview
 
 ## Changes that need a look
 
-### Per-caller XRPC rate budgets and the script request time
+### The script request time and service rate budgets
 
-The release that adds `XRPC_CALLER_BUDGETS` and `SCRIPT_REQUEST_SECONDS` changes two defaults.
+The release that adds `SCRIPT_REQUEST_SECONDS` changes two defaults.
 
-- **Rate budgets.** With `TRUSTED_PROXIES` set, XRPC calls with no proved API client are limited per caller: each signed-in user, and otherwise each address, gets a budget of `DEFAULT_RATE_LIMIT_CAPACITY` and `DEFAULT_RATE_LIMIT_REFILL_RATE` (100, refilling 2 a second, unless you set them). Before, those calls weren't limited. Calls with service auth get a budget per service. Without `TRUSTED_PROXIES` nothing changes for calls without an API client, and the startup log says so. See [Rate limits](/docs/guides/self-hosting/production#rate-limits).
-  - Behind a reverse proxy, set `TRUSTED_PROXIES` to it, or leave it unset to keep the old behaviour.
-  - With no proxy, set `XRPC_CALLER_BUDGETS=per_caller` to turn per-caller budgets on.
-  - To keep the old behaviour with `TRUSTED_PROXIES` set, set `XRPC_CALLER_BUDGETS=shared`.
-  - A server-side app that reads without a signed-in user should call through an [API client](/docs/guides/api-clients) with its `X-Client-Secret`, which has a budget of its own.
 - **Script request time.** A query or procedure's script run now stops after 30 seconds in all, waiting on HappyView included, and the request fails with `408`. Raise it with `script_request_seconds` (System > General) or `SCRIPT_REQUEST_SECONDS`. A `408` doesn't mean nothing was written; see [Request time](/docs/reference/scripts/limits#request-time).
+- **Service budgets.** An XRPC call with service auth spends a budget per calling service, sized by `DEFAULT_RATE_LIMIT_CAPACITY` and `DEFAULT_RATE_LIMIT_REFILL_RATE`. Before, those calls weren't limited.
+
+The same release adds per-caller budgets for calls without an API client. They're off until you turn them on; see [Rate limits](/docs/guides/self-hosting/production#rate-limits).
 
 ## Roll back
 
