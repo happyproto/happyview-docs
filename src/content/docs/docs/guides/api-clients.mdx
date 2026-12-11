@@ -757,6 +757,8 @@ Rate limit state is returned in response headers:
 | `RateLimit-Reset`     | Unix timestamp when the bucket will be full |
 | `Retry-After`         | Seconds to wait (only on `429` responses)   |
 
+A `429`'s body also says which kind of budget ran out and when to try again; see [Rate limited](/docs/reference/xrpc#rate-limited).
+
 Adjust per-client rate limits via the dashboard or the [API reference](/docs/reference/admin/api-clients#update-an-api-client).
 
 ## Security notes

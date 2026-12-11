@@ -121,6 +121,17 @@ The dashboard's notice is gone once the next check runs, and the About page show
 docker compose logs --since 10m happyview
 ```
 
+## Changes that need a look
+
+### The script request time and service rate budgets
+
+The release that adds `SCRIPT_REQUEST_SECONDS` changes two defaults.
+
+- **Script request time.** A query or procedure's script run now stops after 30 seconds in all, waiting on HappyView included, and the request fails with `408`. Raise it with `script_request_seconds` (System > General) or `SCRIPT_REQUEST_SECONDS`. A `408` doesn't mean nothing was written; see [Request time](/docs/reference/scripts/limits#request-time).
+- **Service budgets.** An XRPC call with service auth spends a budget per calling service, sized by `DEFAULT_RATE_LIMIT_CAPACITY` and `DEFAULT_RATE_LIMIT_REFILL_RATE`. Before, those calls weren't limited.
+
+The same release adds per-caller budgets for calls without an API client. They're off until you turn them on; see [Rate limits](/docs/guides/self-hosting/production#rate-limits).
+
 ## Roll back
 
 Going back means the previous image or binary *and* the backup from step 2: a migration that ran on the new version may have changed tables the old one can't read.

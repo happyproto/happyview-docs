@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The instruction, wall-clock, memory and stack budgets a script runs under, and how to change the ones you can.
+description: The instruction, wall-clock, request-time, memory and stack budgets a script runs under, and how to change the ones you can.
 ---
 
 Every script run has a budget. A script that spends its instructions or its wall clock is stopped, and the run fails with `timeout`.
@@ -9,6 +9,7 @@ Every script run has a budget. A script that spends its instructions or its wall
 | --- | --- | --- | --- |
 | Instructions | 1,000,000 per run | Queries, procedures, record and label scripts | Yes, 1,000 to 1,000,000,000 |
 | Wall clock | 10 seconds per run | Queries, procedures, record and label scripts | Yes, 1 to 300 seconds |
+| Request time | 30 seconds per run | Queries and procedures | Yes, 1 to 300 seconds |
 | Memory | 64 MiB per run | Every script type, jobs included | No |
 | Stack (JavaScript and TypeScript) | 384 KiB | Every script type | No |
 
@@ -26,6 +27,12 @@ The wall clock counts only the time the script's own code runs. Time the run spe
 
 A run that hits the wall clock fails with `timeout`. Library calls still in flight when the run is cut short are dropped with it.
 
+## Request time
+
+The request time bounds a query or procedure's script run in all, waiting on HappyView included. A script that makes many slow HTTP requests or database reads can stay under its wall clock and still hold its request open; the request time stops it. A run that hits it fails with `timeout`.
+
+A `timeout` doesn't mean nothing was written. A record write the script had already sent to the PDS finishes, and is indexed, after the run stops. A client that retries a procedure after a `408` should check for what the first attempt wrote, or the procedure should write with a record key it chooses, so a retry replaces rather than duplicates.
+
 ## Memory
 
 Each run may allocate up to 64 MiB. Running out is a normal script error with `errorType` `memory`. The host also holds the interpreter to twice that amount.
@@ -40,18 +47,19 @@ For a query or procedure:
 
 | Cause | `errorType` | Status |
 | --- | --- | --- |
-| Instruction limit or wall clock | `timeout` | 408 |
+| Instruction limit, wall clock or request time | `timeout` | 408 |
 | Memory | `memory` | 500 |
 
 For a record or label script, the failure is retried and then dead-lettered. For a job, the job fails. See [failures and retries](/docs/reference/scripts/types-and-triggers#failures-and-retries).
 
 ## Change the limits
 
-Set the instruction limit and wall clock in the dashboard under **System > General**, in the **Instruction limit** and **Script wall clock (seconds)** fields. You can also set them with environment variables:
+Set the instruction limit, wall clock and request time in the dashboard under **System > General**, in the **Instruction limit**, **Script wall clock (seconds)** and **Request time (seconds)** fields. You can also set them with environment variables:
 
 ```sh
 SCRIPT_INSTRUCTION_LIMIT=5000000
 SCRIPT_WALL_CLOCK_SECONDS=30
+SCRIPT_REQUEST_SECONDS=60
 ```
 
 Each value is read from the dashboard setting first, then the environment variable, then the default. A value outside the allowed range is refused when you save it in the dashboard. An environment value outside the range is logged as a warning and the default is used. A change reaches other instances that share the database within 10 seconds.
