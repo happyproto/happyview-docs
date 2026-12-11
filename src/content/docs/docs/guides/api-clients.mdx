@@ -744,6 +744,8 @@ Each API client has its own token bucket for rate limiting:
 
 If not set on the client, the instance defaults apply (`DEFAULT_RATE_LIMIT_CAPACITY` and `DEFAULT_RATE_LIMIT_REFILL_RATE`).
 
+By default, every call through a client spends from the client's one bucket, shared by all of its users. Set the client's `rate_limit_scope` to `"user"` to give each signed-in user a bucket of the client's size instead. Calls with no user, such as a server's calls with only its client secret, still share the client's bucket. There is no client-wide ceiling under `"user"`: the client's total is its signed-in users times the capacity.
+
 Each call to a query or procedure spends that lexicon's `token_cost`, or the instance default for its type. A lexicon with `rate_limited` set to `false` spends nothing, whatever its cost; set it with the [admin API](/docs/reference/admin/lexicons) or in [`happyview.toml`](/docs/reference/configuration#happyviewtoml).
 
 Rate limit state is returned in response headers:

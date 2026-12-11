@@ -95,6 +95,7 @@ interface ApiClient {
   allowed_origins: string[] | null;
   rate_limit_capacity: number | null;
   rate_limit_refill_rate: number | null;
+  rate_limit_scope: "client" | "user";
   is_active: boolean;
   created_by: string;
   created_at: string;
@@ -327,6 +328,7 @@ curl -X POST http://127.0.0.1:3000/admin/api-clients \
 | `allowed_origins`        | string[] | no       | Browser origins allowed for this client                                                |
 | `rate_limit_capacity`    | integer  | no       | Per-client token bucket capacity. Falls back to `DEFAULT_RATE_LIMIT_CAPACITY` if unset. Applies only when both rate-limit fields are given |
 | `rate_limit_refill_rate` | number   | no       | Tokens added per second. Falls back to `DEFAULT_RATE_LIMIT_REFILL_RATE` if unset. Applies only when both rate-limit fields are given |
+| `rate_limit_scope`       | string   | no       | `"client"` (default): one bucket for every call through the client. `"user"`: a bucket of that size for each signed-in user, with no client-wide ceiling. Any other value is `422`. See [Rate limiting](/docs/guides/api-clients#rate-limiting) |
 | `require_space_consent`  | boolean  | no       | `false` (default): your own app. `true`: its users must grant the polyfill permission set before it reaches the spaces HappyView holds for them. See [Spaces for users whose PDS doesn't support them](/docs/guides/spaces/polyfill-consent) |
 
 Returns `400 Bad Request` for an unknown `client_type`, and `409 Conflict` if `client_id_url` is a registered domain's OAuth client.
@@ -455,6 +457,7 @@ curl -X PUT http://127.0.0.1:3000/admin/api-clients/7c9e6679-7425-40de-944b-e07f
 | `allowed_origins`        | string[] \| null | Replace the allowed browser origins, or clear them with `null` |
 | `rate_limit_capacity`    | integer \| null | New bucket capacity, or clear it with `null` |
 | `rate_limit_refill_rate` | number \| null | New refill rate, or clear it with `null` |
+| `rate_limit_scope`       | string   | `"client"` or `"user"`; any other value is `422`. Changing it to `"client"` drops the users' buckets |
 | `is_active`              | boolean  | Disable (`false`) or re-enable (`true`) the client without deleting it. Disabling a client also disables its child clients |
 | `require_space_consent`  | boolean  | Require (`true`) or stop requiring (`false`) its users' consent for the spaces HappyView holds for them. Omitted, it's left as it is. Turning it on stops existing sessions from reaching those spaces until their users sign in again with the polyfill permission set; they get `403 SpaceConsentRequired` until then |
 
