@@ -161,7 +161,7 @@ Every entry in `dids` must resolve, or the request fails with `400` listing each
 }
 ```
 
-A job left with no collection to backfill completes at once, with `error` set to `no backfill-eligible collections`. A job left with nothing because every collection it covers belongs to a record source's own backfill completes with no `error` and a `note` instead. A job for a collection that has no indexed record lexicon fails with `error` set to `no indexed record lexicon for collection '<nsid>'`.
+A job left with no collection to backfill completes at once, with `error` set to `no backfill-eligible collections`. A job left with nothing because every collection it covers belongs to a record source's own backfill completes with no `error` and a `note` instead. A request with `did` or `dids` whose collections all belong to a record source's own backfill, such as the network store's on HappyProto, fails with `400` and creates no job: those collections are backfilled as a whole, not per account. A job for a collection that has no indexed record lexicon fails with `error` set to `no indexed record lexicon for collection '<nsid>'`.
 
 ## Cancel a backfill job
 
