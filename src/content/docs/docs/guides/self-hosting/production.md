@@ -109,6 +109,8 @@ Per-client overrides are set at client creation or via `PUT /admin/api-clients/{
 
 The space routes are limited per caller: an API client spends its client's budget, a signed-in user or a calling service a budget of its own, and anyone else a budget per address (per /64 for IPv6), each sized by the defaults. A service DID that hasn't called lately also spends its address's budget.
 
+Every other XRPC route is limited per caller the same way: a call with no proved API client spends the signed-in user's budget, else its address's. Set `XRPC_CALLER_BUDGETS=shared` to put those calls back on one shared `anonymous` budget, which is unlimited unless an API client with that key sets a limit. Behind a reverse proxy, set `TRUSTED_PROXIES`, or every caller shares the proxy's address and its budget.
+
 From v3.0.0-beta.39, each space call refused for its budget logs one warning naming the route and the kind of budget, never the caller's address or DID:
 
 ```

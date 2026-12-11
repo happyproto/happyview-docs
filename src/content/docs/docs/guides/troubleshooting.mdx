@@ -100,7 +100,9 @@ same failure as its error.
 work into a job. If the work is legitimate, raise the instruction or wall-clock
 limit with the `script_instruction_limit` / `script_wall_clock_seconds`
 settings (System > General), or the `SCRIPT_INSTRUCTION_LIMIT` /
-`SCRIPT_WALL_CLOCK_SECONDS` environment variables. The settings win over the
+`SCRIPT_WALL_CLOCK_SECONDS` environment variables. A query or procedure that
+waits on many slow requests can also hit its request time,
+`script_request_seconds` / `SCRIPT_REQUEST_SECONDS`. The settings win over the
 environment.
 
 ### A project script never runs

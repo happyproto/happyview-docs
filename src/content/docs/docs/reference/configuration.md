@@ -57,7 +57,8 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | `PLATFORM_API_KEY_HASH` | none | The SHA-256, as 64 hex characters, of the key a hosting platform uses for `/admin/platform`. See [Platform](/docs/reference/admin/platform). |
 | `DEFAULT_RATE_LIMIT_CAPACITY` | `100` | Request budget for a new API client. |
 | `DEFAULT_RATE_LIMIT_REFILL_RATE` | `2.0` | Requests per second a new API client's budget refills by. |
-| `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the space routes' per-address rate limit keys on (since v3.0.0-beta.38). Unset, `X-Forwarded-For` is ignored and the connection's address is used. |
+| `XRPC_CALLER_BUDGETS` | `per_caller` | What an XRPC call spends when it has no proved API client and no service auth. `per_caller`: a budget of the defaults above for each caller, a signed-in user's own, else one per address. `shared`: one `anonymous` budget for all of them, unlimited unless an API client with that key sets a limit. Any other value is logged and the default is used. |
+| `TRUSTED_PROXIES` | none | Comma-separated IPs or CIDR ranges of the reverse proxies in front of HappyView. When a request comes from one, the nearest `X-Forwarded-For` address that isn't one is the caller's address, which the per-address rate limits key on. Unset, `X-Forwarded-For` is ignored and the connection's address is used. |
 | `ATTESTATION_PRIVATE_KEY` | stored, else generated | A hex secp256k1 key for [attestation signing](/docs/guides/attestation-signing). |
 | `ATTESTATION_KEY_ID` | `did:web:localhost#attestation` | The key's id in signatures. Read only when `ATTESTATION_PRIVATE_KEY` is set; otherwise the stored key's id is used, else `did:web:<PUBLIC_URL host>#attestation`. |
 | `ATTESTATION_SIG_TYPE` | `games.gamesgamesgamesgames.attestation` | The signature's `$type`. Read only when `ATTESTATION_PRIVATE_KEY` is set. |
@@ -128,6 +129,7 @@ The three concurrency settings take effect on the next backfill. The backfill co
 | --- | --- | --- |
 | `SCRIPT_INSTRUCTION_LIMIT` | `1000000` | Instructions a query, procedure, record or label script may run, from `1000` to `1000000000`. Instance setting `script_instruction_limit`. |
 | `SCRIPT_WALL_CLOCK_SECONDS` | `10` | Seconds a query, procedure, record or label script may run, from `1` to `300`. Instance setting `script_wall_clock_seconds`. |
+| `SCRIPT_REQUEST_SECONDS` | `30` | Seconds a query or procedure's script run may take in all, waiting on HappyView included, from `1` to `300`. Instance setting `script_request_seconds`. |
 | `HAPPYVIEW_SCRIPT_ENV_FILE` | none | A `.env`-style file whose values are added to scripts' `ctx.env`, re-read on every run. `dev` sets it to `<project>/.env`, `test` to `<project>/.env.test`. |
 | `JOB_WORKER_CONCURRENCY` | `1` | Background jobs run at once, up to `32`. |
 | `HOSTNAME` | `happyview` | Names this instance's job worker in each job's `claimed_by`. |
@@ -212,7 +214,7 @@ These keys can be saved as instance settings, and then win over the environment.
 | `event_log_retention_days` | `EVENT_LOG_RETENTION_DAYS` |
 | `space_access_log_retention_days` | `SPACE_ACCESS_LOG_RETENTION_DAYS` |
 | `feature.space_inspector_enabled`, `space_inspector_max_grant_minutes` | `SPACE_INSPECTOR_ENABLED`, `SPACE_INSPECTOR_MAX_GRANT_MINUTES` |
-| `script_instruction_limit`, `script_wall_clock_seconds` | `SCRIPT_INSTRUCTION_LIMIT`, `SCRIPT_WALL_CLOCK_SECONDS` |
+| `script_instruction_limit`, `script_wall_clock_seconds`, `script_request_seconds` | `SCRIPT_INSTRUCTION_LIMIT`, `SCRIPT_WALL_CLOCK_SECONDS`, `SCRIPT_REQUEST_SECONDS` |
 | `script_metrics_enabled` | `SCRIPT_METRICS_ENABLED` |
 | `verbose_event_logging` | `VERBOSE_EVENT_LOGGING` |
 | `feature.spaces_enabled` | `FEATURE_SPACES_ENABLED` |
