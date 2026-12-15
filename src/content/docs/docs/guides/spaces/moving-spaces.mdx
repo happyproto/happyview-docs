@@ -1,6 +1,6 @@
 ---
 title: Moving a space to another PDS
-description: "Move a space HappyView created to another PDS while keeping its DID and addresses, and manage its DID's rotation keys and PLC operations."
+description: "Move a space HappyView created to another PDS while keeping its DID and addresses, manage its DID's rotation keys and PLC operations, and let a creator move a space on their own DID to their PDS."
 ---
 
 :::danger[Experimental]
@@ -11,7 +11,7 @@ A space HappyView creates has a [`did:plc` of its own](/docs/guides/spaces/manag
 
 Operators can also add rotation keys to the space's DID, sign other PLC operations for it, or export HappyView's rotation key.
 
-Spaces created before v3.0.0-beta.4, on the instance's DID or on the creator's DID, can't be moved.
+A space on its creator's own DID, from before v3.0.0-beta.4, can instead be [moved by its creator to their own PDS](#moving-a-space-to-its-creators-pds). A space on the instance's DID can't be moved.
 
 Each action on this page is off by default and has its own setting, which an operator with superadmin turns on. See [Turning it on](#turning-it-on).
 
@@ -19,7 +19,7 @@ In short, to move a space: set `space_handoff.migrate` to `admin` and set `SPACE
 
 ## Where a space is hosted
 
-A space is in one of three states:
+Each space has its own hosting state, so moving one of a creator's spaces leaves their other spaces where they are. A space is in one of three states:
 
 | State | What it means |
 | --- | --- |
@@ -56,6 +56,7 @@ Each tool has its own setting. All of them are off by default.
 | `space_handoff.key_export` | `off`, `admin` | `SPACE_HANDOFF_KEY_EXPORT` | Exporting HappyView's rotation key for a space's DID |
 | `space_handoff.migrate` | `off`, `admin` | _(none)_ | Moving a space to another PDS, and bringing it back |
 | `space_handoff.owner_rotation_keys` | `off`, `on` | _(none)_ | Letting a space's creator add a rotation key of their own, from a page HappyView serves |
+| `space_handoff.legacy_migrate` | `off`, `on` | _(none)_ | Letting a space's creator [move a space on their own DID to their PDS](#moving-a-space-to-its-creators-pds) |
 
 These settings change only through their own route. The general settings routes refuse them:
 
@@ -68,11 +69,11 @@ The caller must be an operator with superadmin, signed in to the dashboard, with
 
 ### Who can act
 
-Every action on this page needs all of these:
+Every admin action on this page needs all of these:
 
 - the dashboard session. Requests made with an API key, a DPoP token or any other `Authorization` header are refused, and so are requests from the hosting platform.
 - the `spaces:manage-identity` permission. The viewer, maintainer and manager role templates don't include it, so it has to be granted on its own.
-- the action's setting, set to `admin`.
+- the action's setting, set to `admin`. Cancelling a move, and settling a [held move](#a-held-move), don't need a setting, so a move under way can still be settled after its setting is turned off.
 - a re-authentication token for that action.
 - the space's DID, typed in as `confirmDid`.
 
@@ -97,6 +98,10 @@ HappyView asks the admin's PDS for a fresh login. When the sign-in completes, it
 | Move a space | `handoff:<space id>` |
 | Cancel a move | `handoff-cancel:<move id>` |
 | Bring a space back | `undelegate:<space id>` |
+| Cancel a creator's move | `move-cancel:<space id>` |
+| Finish a held move | `move-finish:<space id>` |
+| Abandon a creator's move | `move-abandon:<space id>` |
+| Release a held move | `move-release:<space id>` |
 
 A re-authentication stores no session, so the admin's existing session and its grants stay as they were. HappyView can't check that the PDS really asked for a fresh login, so a re-authentication is only as strong as that PDS makes it.
 
@@ -190,7 +195,7 @@ POST /admin/spaces/{id}/handoff/{move id}/cancel
 { "confirmDid": "did:plc:…" }
 ```
 
-A cancel looks at where the DID points now, not at the job's last step. If the DID already points at the other PDS, the cancel brings it back. Otherwise the space is hosted here again and nothing is signed. The generic job routes can't cancel or pause a move, so use this route.
+A cancel looks at where the DID points now, not at the job's last step. If the DID already points at the other PDS, the cancel brings it back. Otherwise the space is hosted here again and nothing is signed. The generic job routes can't cancel or pause a move, so use this route. A creator's move to their own PDS has [its own cancel](#cancelling-it).
 
 ### Bringing a space back
 
@@ -212,6 +217,100 @@ Once a minute, HappyView:
 It also watches the space's DID: every five minutes for 72 hours after the switch, then daily. An operation HappyView didn't sign, or one that points the DID somewhere else, raises an alert in the [event log](/docs/guides/event-logs). HappyView never takes a space back on its own: only an admin can bring it back.
 
 Every start, step, cancel, undelegate and completion is a protected audit event.
+
+## Moving a space to its creator's PDS
+
+A space whose authority is its creator's own DID, from before v3.0.0-beta.4, can move onto that creator's own PDS. Only this instance hosts these spaces. The creator's DID already names their PDS, so the move needs no new account and no PLC operation. Once the space is imported there, that PDS hosts it, and HappyView stays on as its managing app and keeps indexing it.
+
+The creator starts the move from an app, not from the dashboard. An operator allows it by setting `space_handoff.legacy_migrate` to `on`.
+
+### Starting the move
+
+The creator's app calls:
+
+```
+POST /xrpc/dev.happyview.space.moveToMyPds
+{ "space": "at:space/did:plc:…/com.example.forum/general" }
+```
+
+The call needs the creator's app session, through DPoP, with a grant that holds:
+
+- `rpc:dev.happyview.space.moveToMyPds?aud=<managing app>`, naming the method. A blanket grant such as `transition:generic` doesn't count;
+- the space's scopes for an import: manage create and update, read, and create, update, and delete on every collection.
+
+The answer is the move's `id`. HappyView refuses the move unless:
+
+- the caller created the space, and the space is on their own DID;
+- the space is hosted here, and no other move of it is under way;
+- the instance has a service identity, which the space names as its managing app;
+- the PDS the creator's DID names is the one the session is with, and it can import a space;
+- no space is already at the same address on that PDS;
+- every member repo in the space is on its member's own PDS.
+
+The call shares the space routes' rate limit.
+
+### How it moves
+
+A job runs the move under the space's lock:
+
+1. **Freeze.** HappyView withdraws what the space publishes and marks it `handing_off`. Every write to the space waits, including a creator's write that would otherwise go to their PDS.
+2. **Import the space.** HappyView imports the space on the creator's PDS with `importSpaceMeta`, with a `com.atproto.managedspace.policy` naming HappyView as its [managing app](#happyview-as-the-managing-app). From here the move only goes forward.
+3. **Import the creator's repo** in the space, but only when they have no repo there yet, because an import replaces whatever is there. HappyView checks the import by its data, since the PDS gives the repo a revision of its own.
+4. **Switch.** The space is `delegated`, and HappyView reads the creator's repo from their PDS from then on. It then syncs the space as an app.
+
+After the move, HappyView reads the creator's DID on every pass, so if they later move to another PDS, the space goes with them. A space moved this way no longer gets credentials signed with its old per-space key.
+
+### Cancelling it
+
+Before its import is sent, a move can be cancelled. The creator's app calls `POST /xrpc/dev.happyview.space.cancelMoveToMyPds` with the same `space`, with a grant naming that method. An admin calls:
+
+```
+POST /admin/spaces/{id}/move/cancel
+{ "confirmDid": "did:plc:…" }
+```
+
+The space is hosted here again, and nothing was sent to the PDS.
+
+### When a move stops
+
+If a move fails after its import, or stays frozen for more than an hour, HappyView deletes the copy it made on the creator's PDS and hosts the space here again. It deletes a copy only once that copy is shown to be its own: the move sent the import, and the space there names HappyView as its managing app, with the writers the import named. Anything written to the space on the PDS after the import is deleted with it. An alert in the [event log](/docs/guides/event-logs) says the move was undone.
+
+### A held move
+
+A move waits for an admin, with the space still frozen, when:
+
+- the creator already has a repo in the space on their PDS that HappyView didn't send;
+- the creator's repo doesn't check out after its import;
+- the copy on the PDS can't be shown to be HappyView's own, or can't be deleted.
+
+A protected alert names the space. An admin settles a held move with one of these routes. Each needs the `spaces:manage-identity` permission, the dashboard session, the space's DID as `confirmDid`, and a [re-authentication](#re-authentication):
+
+- `POST /admin/spaces/{id}/move/finish` takes the creator's repo on the PDS as it is. Their records here are kept as stranded records, for recovery, and HappyView rebuilds its index of the creator's repo from the PDS. It works only once the import has landed and the space there is shown to be the move's own copy.
+- `POST /admin/spaces/{id}/move/abandon` deletes the copy the move made on the PDS and hosts the space here again. It works for any move that hasn't switched, held or not.
+- `POST /admin/spaces/{id}/move/release` is for a copy HappyView can't delete. It hosts the space here again only once the creator's PDS answers that no space is at the move's address.
+
+For a release, HappyView asks the creator's PDS as the creator while their app session still works. Without it, an anonymous answer counts only when `confirmCopyRemoved` names what the admin checked:
+
+```
+POST /admin/spaces/{id}/move/release
+{ "confirmDid": "did:plc:…", "confirmCopyRemoved": "Deleted on the PDS by the creator, checked with getSpace" }
+```
+
+A release also waits 10 minutes after an import that was sent and never answered. Until the space is gone, a release changes nothing and answers `409 CopyRemains`, with what is there and what to remove:
+
+```json
+{
+  "error": "CopyRemains",
+  "pds": "https://pds.example.com",
+  "space": "at:space/…",
+  "found": { … },
+  "remove": "Delete this space on the creator's PDS (com.atproto.space.deleteSpace, as the creator), then release the move again."
+}
+```
+
+A refused release leaves the re-authentication token for another try. The audit event records how the copy was found gone.
+
+Every request, cancel, hold, finish, abandon, and release is a protected audit event.
 
 ## HappyView as the managing app
 
