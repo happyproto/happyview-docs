@@ -42,6 +42,8 @@ const client = new HappyViewBrowserClient({
 
 The DPoP key is imported with `extractable: false` and kept in IndexedDB, so the page can sign with it but can't read it back, during sign-in and after. Storage holds only the public key. A session stored by an older version, with its JWK, moves its key into IndexedDB the next time it's restored. When the client starts, it removes what sign-ins abandoned more than an hour ago left behind, in IndexedDB and in storage; `sweepPendingSignIns()` does the same on demand.
 
+Moving a key into IndexedDB is one-way: 1.4.x and earlier can't restore a session once its key has moved, and their `restore()` throws on it. See [Upgrading to 1.5](/docs/reference/sdk#upgrading-to-15). With `keyStore: null`, keys stay in storage as JWKs and nothing moves.
+
 The instance sends the key to the page once, when it's provisioned; from then on the client keeps it non-extractable.
 
 ### Storage
@@ -209,7 +211,7 @@ Pass a relative path (prepends the HappyView instance URL) or a full URL (used a
 | `did`    | `string` | The authenticated user's DID             |
 | `sub`    | `string` | Alias for `did` (matches upstream naming) |
 
-After a sign-in with `ticketKeyProof`, `session.ticketPin` is `pinned`, or `refused` when the instance registered the session without the pin.
+After a sign-in with `ticketKeyProof`, `session.ticketPin` is `pinned`, or `refused` when the instance registered the session without the pin. It's absent on a restored session, and when the instance doesn't support ticket pins: HappyView 2.x ignores the proof and registers the session as usual.
 
 `session.dpopKeyThumbprint()` resolves to the RFC 7638 thumbprint of the session's DPoP key: what a key proof's `dpop_jkt` names.
 

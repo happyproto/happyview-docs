@@ -68,6 +68,17 @@ const game = await lex.xrpc(myLexicons.com.example.getGame, {
 });
 ```
 
+## Upgrading to 1.5
+
+Upgrade every `@happyview/*` package at once. The browser and Node clients need `@happyview/oauth-client` 1.5.0, and an app whose lockfile keeps oauth-client 1.4.x fails when it loads them.
+
+`@happyview/oauth-client` and `@happyview/oauth-client-browser` 1.5.0 work with HappyView 2.x and 3.x instances. Two changes can affect an existing app:
+
+- **The browser client moves session keys into IndexedDB, and an older version can't read them.** The first time 1.5 restores a session stored by 1.4 or earlier, it moves the session's DPoP key into IndexedDB, non-extractable, and keeps only the public key in storage. If the app then goes back to 1.4.x, its `restore()` and `init()` throw on that session instead of returning nothing. To roll back, clear the app's HappyView storage or call `forgetSession(did)` first, and users sign in again. An app that needs to stay able to roll back can pass `keyStore: null`, which keeps keys in storage as before. See [Key storage](/docs/reference/sdk/oauth-client-browser#key-storage).
+- **`fetchHandler` sends requests only to the session's instance.** A URL on any other origin, or outside the instance's base path, now throws before a request is made, so the access token, DPoP proof and client key can't reach another server. Make requests to other servers with your own `fetch`. See [Making authenticated requests](/docs/reference/sdk/oauth-client#making-authenticated-requests).
+
+The packages are developed in [happyproto/happyview-js](https://github.com/happyproto/happyview-js). Each package's changelog lists every release.
+
 ## Next steps
 
 - [Lex agent](/docs/reference/sdk/lex-agent): type-safe XRPC with `@atproto/lex`

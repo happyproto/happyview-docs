@@ -34,7 +34,6 @@ You need:
 
 - [rustup](https://rustup.rs). `rust-toolchain.toml` pins Rust 1.97.1 with `clippy` and `rustfmt`, and rustup uses that version inside the checkout; see rustup's [toolchain file](https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file) documentation.
 - Node.js 24 and npm, for the dashboard in `web/`.
-- [Bun](https://bun.sh), for the JavaScript SDK packages in `packages/`.
 - Docker with Compose, for the development stack and the test databases.
 
 1. Fork the repository on GitHub and clone your fork. Then add the main repository as `upstream`:
