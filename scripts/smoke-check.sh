@@ -13,8 +13,11 @@ base="${base%/}"
 attempts="${2:-8}"
 
 # Each check is "path|expected". An expected value of "301 <url>" means the
-# path must answer that redirect itself. Anything else is text that the page
-# must contain after following redirects, which must end in a 200.
+# path must answer that redirect itself, after following any 307 or 308 that
+# keeps the same path on another host: wisp.place now sends its path-style
+# sites.wisp.place URLs to a per-site subdomain that way. Anything else is
+# text that the page must contain after following redirects, which must end
+# in a 200.
 checks=(
   "/|Write the lexicon. HappyView serves the API."
   "/docs|<title>Introduction | HappyView"
@@ -32,7 +35,14 @@ run_checks() {
     path="${entry%%|*}"
     expected="${entry#*|}"
     if [[ "$expected" == "301 "* ]]; then
-      result=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "$base$path" 2>&1 || true)
+      url="$base$path"
+      for _ in 1 2 3; do
+        result=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "$url" 2>&1 || true)
+        case "$result" in
+          "307 "*"$path" | "308 "*"$path") url="${result#* }" ;;
+          *) break ;;
+        esac
+      done
       if [ "$result" = "$expected" ]; then
         echo "  ok   $path -> $result"
       else
