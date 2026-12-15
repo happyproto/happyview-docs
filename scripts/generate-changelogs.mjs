@@ -1,36 +1,42 @@
 #!/usr/bin/env node
 
-const REPO = "gamesgamesgamesgamesgames/happyview";
+const SERVER_REPO = "gamesgamesgamesgamesgames/happyview";
+const SDK_REPO = "happyproto/happyview-js";
 const API_BASE = "https://api.github.com";
 
 const CHANGELOGS = [
   {
     name: "HappyView",
     title: "Changelog",
+    repo: SERVER_REPO,
     output: "src/content/docs/docs/changelog.md",
     match: (tag) => /^v\d/.test(tag),
     formatVersion: (tag) => tag,
   },
   {
     name: "@happyview/oauth-client",
+    repo: SDK_REPO,
     output: "src/content/docs/docs/reference/sdk/oauth-client/changelog.md",
     match: (tag) => tag.startsWith("@happyview/oauth-client-v"),
     formatVersion: (tag) => tag.replace("@happyview/oauth-client-", ""),
   },
   {
     name: "@happyview/oauth-client-browser",
+    repo: SDK_REPO,
     output: "src/content/docs/docs/reference/sdk/oauth-client-browser/changelog.md",
     match: (tag) => tag.startsWith("@happyview/oauth-client-browser-v"),
     formatVersion: (tag) => tag.replace("@happyview/oauth-client-browser-", ""),
   },
   {
     name: "@happyview/oauth-client-node",
+    repo: SDK_REPO,
     output: "src/content/docs/docs/reference/sdk/oauth-client-node/changelog.md",
     match: (tag) => tag.startsWith("@happyview/oauth-client-node-v"),
     formatVersion: (tag) => tag.replace("@happyview/oauth-client-node-", ""),
   },
   {
     name: "@happyview/lex-agent",
+    repo: SDK_REPO,
     output: "src/content/docs/docs/reference/sdk/lex-agent/changelog.md",
     match: (tag) => tag.startsWith("@happyview/lex-agent-v"),
     formatVersion: (tag) => tag.replace("@happyview/lex-agent-", ""),
@@ -39,12 +45,12 @@ const CHANGELOGS = [
 
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
 
-async function fetchAllReleases() {
+async function fetchAllReleases(repo) {
   const releases = [];
   let page = 1;
 
   while (true) {
-    const url = `${API_BASE}/repos/${REPO}/releases?per_page=100&page=${page}`;
+    const url = `${API_BASE}/repos/${repo}/releases?per_page=100&page=${page}`;
     const headers = { Accept: "application/vnd.github+json" };
     if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -73,14 +79,23 @@ function cleanReleaseBody(body) {
   if (!body) return "";
   let cleaned = body.trim();
   cleaned = cleaned.replace(/^#{1,3}\s+.*?\d+\.\d+\.\d+.*\n*/m, "");
+  cleaned = cleaned.replace(/\n*---\n+First published \S+ from .*$/s, "");
   cleaned = cleaned.trim();
   return cleaned;
+}
+
+// The SDK releases made before the packages moved to their own repo were
+// copied there, so their published_at is the copy's. semantic-release's
+// heading still carries the real date.
+function releaseDate(release) {
+  const heading = release.body?.match(/^#{1,3}\s+.*\((\d{4}-\d{2}-\d{2})\)\s*$/m);
+  return heading ? heading[1] : release.published_at.slice(0, 10);
 }
 
 function buildMarkdown(changelog, releases) {
   const matching = releases
     .filter((r) => !r.draft && changelog.match(r.tag_name))
-    .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+    .sort((a, b) => releaseDate(b).localeCompare(releaseDate(a)) || new Date(b.published_at) - new Date(a.published_at));
 
   if (matching.length === 0) return null;
 
@@ -98,7 +113,7 @@ function buildMarkdown(changelog, releases) {
 
   for (const release of matching) {
     const version = changelog.formatVersion(release.tag_name);
-    const date = release.published_at.slice(0, 10);
+    const date = releaseDate(release);
     const title = release.name && release.name !== release.tag_name
       ? `${version} — ${release.name}`
       : version;
@@ -154,21 +169,23 @@ function placeholder(changelog, text) {
 }
 
 async function main() {
-  console.log("Fetching releases from GitHub...");
-  const releases = await fetchAllReleases();
-
-  if (releases === null) {
-    console.warn("Skipping changelog generation (no API access). Using existing files.");
-    writePlaceholders();
-    return;
+  const byRepo = new Map();
+  for (const repo of new Set(CHANGELOGS.map((c) => c.repo))) {
+    console.log(`Fetching releases from ${repo}...`);
+    const releases = await fetchAllReleases(repo);
+    if (releases === null) {
+      console.warn("Skipping changelog generation (no API access). Using existing files.");
+      writePlaceholders();
+      return;
+    }
+    console.log(`  found ${releases.length} releases.`);
+    byRepo.set(repo, releases);
   }
-
-  console.log(`Found ${releases.length} total releases.`);
 
   const generated = [];
 
   for (const changelog of CHANGELOGS) {
-    let md = buildMarkdown(changelog, releases);
+    let md = buildMarkdown(changelog, byRepo.get(changelog.repo));
     if (!md) {
       md = placeholder(changelog, "No releases yet.");
       console.log(`  ${changelog.name}: no releases found, wrote placeholder.`);
