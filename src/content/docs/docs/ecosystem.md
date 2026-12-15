@@ -40,7 +40,7 @@ Atproto spaces are off by default; [Spaces](/docs/guides/spaces) covers turning 
 
 ## JavaScript packages
 
-These packages are in the `packages/` directory of the [HappyView repository](https://github.com/gamesgamesgamesgamesgames/happyview). [SDK overview](/docs/reference/sdk) explains which one to use.
+These packages are in the [happyview-js repository](https://github.com/happyproto/happyview-js). [SDK overview](/docs/reference/sdk) explains which one to use.
 
 | Package | What it is | Docs |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ These packages are in the `packages/` directory of the [HappyView repository](ht
 | `@happyview/oauth-client` | The platform-agnostic OAuth client that the browser and Node.js clients build on. | [OAuth client](/docs/reference/sdk/oauth-client) |
 | `@happyview/oauth-client-browser` | OAuth client for browser apps. | [Browser client](/docs/reference/sdk/oauth-client-browser) |
 | `@happyview/oauth-client-node` | OAuth client for server-side Node.js apps. | [Node client](/docs/reference/sdk/oauth-client-node) |
-| `@happyview/nsid` | Validates AT Protocol NSIDs. | [Repository](https://github.com/gamesgamesgamesgamesgames/happyview) |
+| `@happyview/nsid` | Validates AT Protocol NSIDs. | [README](https://github.com/happyproto/happyview-js/tree/beta/packages/nsid) |
 
 ## Rust crates
 

@@ -1,6 +1,6 @@
 ---
 title: "Release"
-description: "How HappyView releases are cut, nightly or by hand: the CI gate, version numbers, binaries, container images and the SDK packages."
+description: "How HappyView releases are cut, nightly or by hand: the CI gate, version numbers, binaries and container images."
 ---
 
 HappyView releases are cut by CI. On `beta`, a push no longer releases anything: a release run does, every night or when started by hand, and only for a commit that already passed CI (see [The release gate](#the-release-gate)). `release/v2` still releases on every push that passes its checks. A release gets a version computed from its commit messages, native binaries, container images and a GitHub release, all from the same run, and the GitHub release stays a draft until the binaries and images exist. The release notes are on the [changelog](/docs/changelog), which is generated from the GitHub releases.
@@ -24,12 +24,12 @@ Every build is also tagged with its commit's short SHA. A prerelease never moves
 
 A release run is a run of `.github/workflows/ci.yml` dispatched with `release` set. It runs none of the checks. It:
 
-1. checks the [release gate](#the-release-gate) for the branch head and for each part it could release: the server and each SDK package;
+1. checks the [release gate](#the-release-gate) for the branch head and for the server;
 2. works out what changed since the branch's last `v*` tag;
 3. runs semantic-release for each part that changed and passed the gate;
 4. if a server version was cut, builds and publishes everything for it in the same run (see [What a release publishes](#what-a-release-publishes)).
 
-A release run ignores the other inputs (`server` and the package boxes), so starting one never forces a version of something that didn't change.
+A release run ignores the `server` input, so starting one never forces a version of something that didn't change.
 
 ### Every night
 
@@ -75,7 +75,7 @@ gh workflow run ci.yml --ref beta -f release=true -f skip_ci_gate=true
 A release run releases a branch head only if CI already passed it. The `ci-gate` job, which runs `scripts/release/ci-gate.sh`, checks the push runs of `ci.yml` on that branch, in two steps.
 
 1. **The head's own push run succeeded.** Only the run's overall conclusion counts, so a job its path filter skipped passes only because the run as a whole did.
-2. **Each part's code at the head was tested.** The parts are the server and each SDK package, with the paths of its filter in that `ci.yml` and its own release tags. A newer push cancels the older push's run, and the newer run tests only what the newer push changed, so a change can reach a head whose own run skipped that part's tests. Among the push runs for commits since the part's last release tag, the newest one in which all of the part's test jobs ran is the one that counts: those jobs must have passed, and none of the part's paths may have changed between its commit and the head. Only the part's own jobs count, so a `coverage` failure doesn't hold back the server, and a run cancelled partway through counts neither way.
+2. **Each part's code at the head was tested.** The only part is the server, with the paths of its filter in that `ci.yml` and its own release tags. A newer push cancels the older push's run, and the newer run tests only what the newer push changed, so a change can reach a head whose own run skipped that part's tests. Among the push runs for commits since the part's last release tag, the newest one in which all of the part's test jobs ran is the one that counts: those jobs must have passed, and none of the part's paths may have changed between its commit and the head. Only the part's own jobs count, so a `coverage` failure doesn't hold back the server, and a run cancelled partway through counts neither way.
 
 | Gate result | Release run | Nightly run |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ A release run releases a branch head only if CI already passed it. The `ci-gate`
 | the head's push run is running, cancelled or missing | releases nothing | lists the branch as waiting |
 | a part changed after its last complete test | releases the other parts | lists the branch as waiting |
 
-The server's test jobs are `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint` and `portability`. Each SDK package's is its `test-<package>` job. An npm version can't be taken back, so a package releases only after its own tests ran green since its last tag.
+The server's test jobs are `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint` and `portability`.
 
 Once started, a release job is never cancelled.
 
@@ -151,11 +151,7 @@ It builds v3 and later only. To rebuild a 2.x release, re-run its CI run on `rel
 
 ## The SDK packages
 
-The five JavaScript SDK packages release from `beta`, with versions of their own, and none of them releases from `release/v2`: `@happyview/oauth-client`, `@happyview/oauth-client-browser`, `@happyview/oauth-client-node`, `@happyview/lex-agent` and `@happyview/nsid`.
-
-A package releases in a release run when its files changed since the branch's last `v*` tag and the [release gate](#the-release-gate) passed. A package release needs no server version: it runs whether or not the server releases. `@happyview/oauth-client-browser`, `@happyview/oauth-client-node` and `@happyview/lex-agent` also release on changes to `packages/oauth-client/`, and `@happyview/nsid` on changes to the `happyview-nsid` crate. Each package runs semantic-release from its own directory and publishes to npm under the dist-tag `beta` from `beta`, or `latest` from `main`.
-
-The three packages that depend on `@happyview/oauth-client` wait for its release when it changed. Before they publish, `scripts/resolve-workspace-deps.sh` replaces their `workspace:` ranges with the newest version of each dependency published under the branch's dist-tag. When that dist-tag has no version, it tries each earlier branch's dist-tag in turn: from `beta`, that is `latest`.
+The JavaScript SDK packages moved to [happyproto/happyview-js](https://github.com/happyproto/happyview-js) in December 2026, and release from there on their own schedule. Its [CONTRIBUTING.md](https://github.com/happyproto/happyview-js/blob/beta/CONTRIBUTING.md) covers how.
 
 ## Pull request builds
 
@@ -172,7 +168,6 @@ Pull request builds aren't releases, and they publish nothing on a release line.
 - Its GitHub releases are published at once, not kept as drafts.
 - The Dockerfile writes the version into `Cargo.toml` itself; there is no `scripts/stamp-version.sh`.
 - The `build` job attaches two native binaries to the GitHub release, `happyview-linux-amd64` and `happyview-linux-arm64`. There is no `Release` workflow and no cargo-dist build.
-- No SDK package releases from it.
 - CI runs in full on draft pull requests, and `pr-build` builds their images too.
 
 `main` carries the v2 workflow from before `release/v2` existed. It has cut nothing since v2.17.0, and no change merges into it until v3 ships stable.

@@ -19,7 +19,6 @@ The checks below are the ones CI runs on `beta`, and the **Required to merge** c
 | `frontend` | Yes | [Dashboard](#dashboard) |
 | `playwright` | No | [Browser tests](#browser-tests) |
 | `portability` | No | [Portability](#portability) |
-| `test-<package>` | Yes, except `test-nsid` | [SDK packages](#sdk-packages) |
 | `audit` | No | `cargo audit`, after `cargo install cargo-audit` |
 | `Spaces interop` workflow | No | [Interop tests](#interop-tests) |
 | `DCO` | Yes | [Sign off every commit](/docs/contributing/develop#sign-off-every-commit) |
@@ -27,9 +26,9 @@ The checks below are the ones CI runs on `beta`, and the **Required to merge** c
 
 Some checks that aren't required to merge still gate a release: on `beta`, a release needs the whole push run to have passed. [The release gate](/docs/contributing/release#the-release-gate) has the rules.
 
-CI runs a job only when the files it covers change. The path filters are in the `changes` job of `.github/workflows/ci.yml`, which lists the server's files and, for each `test-<package>` check, the files that trigger it.
+CI runs a job only when the files it covers change. The path filters are in the `changes` job of `.github/workflows/ci.yml`, which lists the server's files.
 
-On `beta`, a draft pull request skips every job except `audit` and the SDK package tests, and `e2e-tests` fails until the pull request is marked ready. See [Open a pull request](/docs/contributing/develop#open-a-pull-request).
+On `beta`, a draft pull request skips every job except `audit`, and `e2e-tests` fails until the pull request is marked ready. See [Open a pull request](/docs/contributing/develop#open-a-pull-request).
 
 ## Missing prerequisites fail
 
@@ -242,16 +241,3 @@ sudo apt-get install -y musl-tools
 rustup target add x86_64-unknown-linux-musl
 cargo build --locked --bin happyview --target x86_64-unknown-linux-musl
 ```
-
-## SDK packages
-
-Each of the five SDK packages has its own check: `test-oauth-client`, `test-oauth-client-browser`, `test-oauth-client-node`, `test-lex-agent` and `test-nsid`. Run one from the repository root, with the package's name in place of `@happyview/oauth-client`:
-
-```sh
-bun install
-bun run --filter '@happyview/oauth-client' build
-bun run --filter '@happyview/oauth-client' typecheck
-bun run --filter '@happyview/oauth-client' test
-```
-
-`@happyview/oauth-client-browser`, `@happyview/oauth-client-node` and `@happyview/lex-agent` depend on `@happyview/oauth-client`, so build it first.
