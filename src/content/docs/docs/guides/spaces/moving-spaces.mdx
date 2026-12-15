@@ -41,9 +41,11 @@ Once a space is `delegated`, HappyView serves its own index of the space and its
 ```json
 {
   "hosting": "delegated",
-  "handoff": { "id": "…", "state": "completed", "step": "done", "targetPds": "https://pds.example.com" }
+  "handoff": { "id": "…", "kind": "space_did", "state": "completed", "step": "done", "targetPds": "https://pds.example.com", "move": null }
 }
 ```
+
+`kind` is `space_did` for a move an admin started, or `user_authority` for [a creator's move to their own PDS](#moving-a-space-to-its-creators-pds). For a creator's move, `move` gives `importStartedAt`, `importedAt` and `heldAt`, each a timestamp or `null`. `heldAt` is set while the move is [held](#a-held-move). For any other move, `move` is `null`.
 
 ## Turning it on
 
