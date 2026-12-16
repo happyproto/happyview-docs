@@ -205,13 +205,27 @@ curl http://127.0.0.1:3000/admin/stats/counts -H "$AUTH"
 }
 ```
 
+## Ingest
+
+```
+GET /admin/ingest
+```
+
+Whether ingest is paused by [`INGEST_PAUSED`](/docs/reference/configuration#network). Requires `stats:read`; the platform key may call it too.
+
+**Response**: `200 OK`
+
+```json
+{ "paused": false }
+```
+
 ## Jetstream status
 
 ```
 GET /admin/jetstream/status
 ```
 
-The live Jetstream consumer's state since the process started. Requires `stats:read`; the platform key may call it too. This route exists only when the instance's records come from Jetstream, which is the default.
+The live Jetstream consumer's state since the process started. Requires `stats:read`; the platform key may call it too. This route exists only when the instance's records come from Jetstream, which is the default, and not while ingest is paused.
 
 **Response**: `200 OK`
 

@@ -81,6 +81,7 @@ Off unless set. Both are for a hosting platform that manages many instances from
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `INGEST_PAUSED` | `false` | `true` pauses ingest: no Jetstream, backfill, or other record source runs, and every cursor stays where it was. Everything else is served as usual. Unset it and restart to catch up from the saved cursors, as far back as the Jetstream keeps events. Any value other than `true` or `false` is logged as an error and pauses ingest. Read at boot. [`GET /admin/ingest`](/docs/reference/admin/stats#ingest) reports it. |
 | `JETSTREAM_URL` | `wss://jetstream1.us-east.bsky.network` | The Jetstream to follow. |
 | `JETSTREAM_PROTOCOL` | `auto` | `auto`, `v2` or `v1`. `happyview.toml`: `[jetstream] protocol`. |
 | `JETSTREAM_COMPRESSION` | `true` | `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`). `happyview.toml`: `[jetstream] compression`. |
