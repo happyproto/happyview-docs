@@ -216,8 +216,10 @@ Whether ingest is paused by [`INGEST_PAUSED`](/docs/reference/configuration#netw
 **Response**: `200 OK`
 
 ```json
-{ "paused": false }
+{ "paused": true, "reason": "configured" }
 ```
+
+`reason` is `configured` when `INGEST_PAUSED` is `true`, `invalid_value` when it holds something else, and `null` while ingest runs. While ingest is paused, the backfill and Jetstream status routes still answer reads, and refuse anything else with `409 Conflict`.
 
 ## Jetstream status
 
@@ -225,7 +227,7 @@ Whether ingest is paused by [`INGEST_PAUSED`](/docs/reference/configuration#netw
 GET /admin/jetstream/status
 ```
 
-The live Jetstream consumer's state since the process started. Requires `stats:read`; the platform key may call it too. This route exists only when the instance's records come from Jetstream, which is the default, and not while ingest is paused.
+The live Jetstream consumer's state since the process started. Requires `stats:read`; the platform key may call it too. This route exists only when the instance's records come from Jetstream, which is the default. While ingest is paused it reads `connected: false`.
 
 **Response**: `200 OK`
 
