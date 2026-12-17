@@ -122,6 +122,7 @@ Each admin API endpoint requires a specific permission. See the [Permissions gui
 | `POST /admin/lexicon-publishing/unpublish` | `lexicons:publish`       |
 | `GET /admin/stats`                       | `stats:read`, or the platform key |
 | `GET /admin/stats/counts`                | `stats:read`, or the platform key |
+| `GET /admin/ingest`                      | `stats:read`, or the platform key |
 | `GET /admin/jetstream/status`            | `stats:read`, or the platform key |
 | `POST /admin/backfill`                   | `backfill:create`          |
 | `GET /admin/backfill/status`             | `backfill:read`            |
