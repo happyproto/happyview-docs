@@ -346,7 +346,8 @@ interface Lexicon {
   indexed: boolean;
   source: string;
   // "project" when a file in the instance's project defines this lexicon,
-  // otherwise "manual" or "network". `source` carries the same value.
+  // "plugin" when an installed plugin ships and owns it, otherwise "manual"
+  // or "network". `source` carries the same value.
   layer: "project" | "manual" | "network" | "plugin";
   // Project-relative path of the file, for a project lexicon only.
   path: string | null;

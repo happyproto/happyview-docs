@@ -73,6 +73,17 @@ interface CapabilityEntry {
   collections?: string[]; // record_scripts:shipped and :named only
 }
 
+interface ShippedLexicon {
+  id: string;
+  lexicon_type: string | null; // the main definition's type, e.g. "record"
+  // "adds": installing adds it, owned by the plugin. "owned": the plugin
+  // already owns it. "held_elsewhere": another source here keeps it, and the
+  // plugin's document is ignored.
+  status: "adds" | "owned" | "held_elsewhere";
+  indexes: boolean; // a record lexicon the install adds, which is indexed
+  backfills: boolean; // one the install also backfills
+}
+
 interface CapabilityReport {
   declared: CapabilityEntry[];
   required_by_imports: CapabilityEntry[];
@@ -110,6 +121,10 @@ interface PluginSummary {
   dependencies: PluginDependency[];
   allowed_hosts: string[];
   capabilities: CapabilityReport;
+  lexicons: string[]; // the lexicons it owns
+  dropped_lexicons: string[]; // ones it owns and no longer ships
+  shipped_lexicons: ShippedLexicon[]; // every lexicon its version ships
+  record_scripts: string[];
 }
 
 interface ReleaseEntry {
@@ -232,6 +247,7 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
       "dependencies": [],
       "lexicons": [],
       "dropped_lexicons": [],
+      "shipped_lexicons": [],
       "record_scripts": [],
       "allowed_hosts": [],
       "capabilities": {
@@ -292,6 +308,7 @@ interface PluginPreview {
   dependencies: PluginDependency[];
   allowed_hosts: string[];
   capabilities: CapabilityReport;
+  lexicons: ShippedLexicon[]; // what installing each shipped lexicon does here
   sha256: string; // sha256 of the downloaded WASM binary
   // Present only for a registry preview.
   registry?: {
@@ -409,11 +426,14 @@ curl -X POST http://127.0.0.1:3000/admin/plugins/preview \
     ],
     "undeclared": []
   },
+  "lexicons": [],
   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }
 ```
 
 A plugin is granted exactly what it declares. `required_by_imports` is computed from the module's imports alone, so it can be narrower than `declared`: the `http` plugin declares `network:request:unrestricted`, while its imports only require `network:request`. `undeclared` lists imports the manifest does not cover. This endpoint runs the same validation as installation, so `undeclared` is always empty in a `200`; an undeclared import is refused with the `400` below.
+
+`lexicons` lists each lexicon the plugin ships. `backfills` is `true` only when the record lexicon is added and the caller has `backfill:create`. A record script on a shipped lexicon this instance already has from another source is a named entry, so `record_scripts:named` lists it in `collections`, and a plugin declaring only `record_scripts:shipped` is refused.
 
 Returns `400 Bad Request` if the manifest can't be fetched or parsed, or if the WASM can't be downloaded or fails its import analysis. It also does when `api_version` is missing or below `"2"`, or when the manifest doesn't declare a capability its imports require.
 
@@ -439,6 +459,8 @@ const response = await fetch("http://127.0.0.1:3000/admin/plugins", {
     url: "https://example.com/plugins/example-search/manifest.json",
     sha256: "abc123...",
     accepted_capabilities: ["secrets:read", "network:request"],
+    accepted_collections: {},
+    accepted_lexicons: [],
   }),
 });
 const data: PluginSummary = await response.json();
@@ -519,6 +541,8 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 | `registry`               | object     | one of   | `{ did, name, channel? , version?, expected_version? }`: a registry project and the channel to follow (`latest` by default) or the version to pin. `expected_version` is the version a preview showed: when the project now resolves to another, the install is refused with `409 Conflict`. The install records the project, the channel, the version and the CIDs its files were checked against, and the project's DID as its publisher |
 | `sha256`                 | string     | no       | Optional sha256 of the WASM binary, with `url` only. If provided, install fails when the downloaded hash mismatches |
 | `accepted_capabilities`  | string[]   | if the plugin declares capabilities | The capabilities the operator agrees to grant, such as those a consent dialog shows from the `capabilities` report of `POST /admin/plugins/preview`. The install fails unless this list includes each capability the plugin would receive. An absent field grants nothing, so you can omit it only for a plugin with no declared capabilities |
+| `accepted_collections`   | object     | if the plugin has record scripts | For each record-script capability, the collections the operator agrees it covers: the `collections` of its `capabilities` entry, such as `{ "record_scripts:named": ["com.example.thing"] }` |
+| `accepted_lexicons`      | string[]   | if the plugin ships lexicons | The ids of the lexicons it ships that the operator agrees to: the `id` of each entry in the preview's `lexicons` |
 
 **Response**: `200 OK` returning the same `PluginSummary` shape as the list endpoint. `secrets_configured` is `false` if the plugin requires any secrets; call `PUT /admin/plugins/{id}/secrets` to configure them before the plugin can run.
 
@@ -533,7 +557,8 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 - Another installed plugin already provides the library's `namespace`, serves the interpreter's `language_id`, or runs files with one of its extensions.
 - A library's API surface doesn't parse.
 - `registry` was given while the registry is turned off with `PLUGIN_REGISTRY_URL=off`.
-- `accepted_capabilities` doesn't cover every capability the plugin would be granted. Without the field, none are covered. The error lists the missing capability names.
+- The request doesn't accept everything the plugin would get: each capability, each collection a record-script capability covers, and each lexicon it ships. Fields left out accept nothing. The error starts `capability consent missing` and lists what's missing, such as `record_scripts:named (com.example.thing)` or `lexicon com.example.thing`.
+- A record script covers a lexicon this instance already has from another source, and the plugin doesn't declare `record_scripts:named`.
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
 
@@ -714,11 +739,13 @@ curl -X DELETE "http://127.0.0.1:3000/admin/plugins/shared-utils?force=true" -H 
 { "removed": ["search", "feeds", "shared-utils"] }
 ```
 
-When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on), the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is loaded, and `400 Bad Request` for any other dependency graph problem.
+When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on), the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is installed, and `400 Bad Request` for any other dependency graph problem.
+
+A plugin that's installed but failed to load can still be removed, along with its lexicons.
 
 ### Lexicons a plugin installed
 
-A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Removing any needs `lexicons:delete`, `records:delete-collection` and `records:delete` as well.
+A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Keeping any needs `lexicons:create` as well, and removing any needs `lexicons:delete`, `records:delete-collection` and `records:delete`.
 
 ```sh
 curl -X DELETE "http://127.0.0.1:3000/admin/plugins/example-things?keep_lexicons=com.example.listThings&remove_lexicons=com.example.thing" -H "$AUTH"
@@ -748,7 +775,7 @@ With one for each, the response is `200 OK`:
 
 A collection served from a shared record store keeps its records, and `warnings` says so. An id in both lists returns `400 Bad Request`.
 
-A lexicon the plugin's current version no longer ships is listed under `dropped_lexicons` instead, and stays in use until you decide. Removing the plugin asks about it too. To decide without removing the plugin, pass the same lists here. It needs `plugins:create`, plus the three permissions above to remove any:
+A lexicon the plugin's current version no longer ships is listed under `dropped_lexicons` instead, and stays in use until you decide. Removing the plugin asks about it too. To decide without removing the plugin, pass the same lists here, also for a plugin that failed to load. It needs `plugins:create`, plus the permissions above for what you keep or remove:
 
 ```
 POST /admin/plugins/{id}/dropped-lexicons
@@ -797,12 +824,16 @@ When a new URL is provided, the stored `sha256` is cleared (the new version has 
 
 A plugin that recorded a publisher stays with it, and no URL can be checked against a publisher. A reload of such a plugin to a new URL is therefore refused with `409 Conflict`, and the installed version keeps running. Update it from the registry, or remove it and add it again from the URL. A plugin installed from a URL records no publisher and may be pointed at a new one.
 
-A new version of a plugin may import host functions that the original consent didn't cover, so a reload checks `accepted_capabilities` exactly as an [install](#install-a-plugin) does. If the list misses any capability the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Sending no field, or no body at all, grants nothing. HappyView runs this check before it removes the installed version, which keeps running after a refusal.
+A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
+
+A reload whose manifest now names another plugin id is refused with `400 Bad Request`. Add that plugin as a new one instead.
 
 ```json
 {
   "url": "https://example.com/plugins/example-search/manifest.json",
-  "accepted_capabilities": ["secrets:read", "network:request"]
+  "accepted_capabilities": ["secrets:read", "network:request"],
+  "accepted_collections": {},
+  "accepted_lexicons": []
 }
 ```
 
