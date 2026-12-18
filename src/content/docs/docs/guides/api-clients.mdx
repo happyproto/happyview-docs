@@ -46,7 +46,7 @@ Go to **Access > API Clients**, click **Create API Client** and fill in:
 - **Name:** a human-readable label (e.g. "My atproto Client")
 - **Client ID URL:** URL to your published [OAuth client metadata](https://drafts.aaronpk.com/draft-parecki-oauth-client-id-metadata-document/draft-parecki-oauth-client-id-metadata-document.html) document
 - **Client URI:** your app's root domain (e.g. https://example.com)
-- **Redirect URIs:** where the PDS should redirect after authorization
+- **Redirect URIs:** where the PDS should redirect after authorization. Leave it empty for a server app that only calls HappyView with its client key. That client can't sign users in: `/auth/login` with its `client_id` answers `400`.
 - **Allowed Origins:** (public clients only) which `Origin` headers to accept
 - **Scopes:** `atproto` is always included; add custom scopes if your instance uses them
 
