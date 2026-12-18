@@ -224,11 +224,13 @@ A tombstone is written for every deleted, taken-down or suspended account, but t
 | `domain.created`, `domain.deleted`, `domain.primary_changed` | info | Domain URL | `id` |
 | `external_auth.refreshed` | info | Plugin id | `expires_at` |
 | `external_auth.refresh_failed` | warn | Plugin id | `reason` |
-| `plugin.added`, `plugin.reloaded` | info | Plugin id | `url`, or `registry` (`did`, `name`, `channel`, `version`); `capabilities` when the operator consented to them |
+| `plugin.added`, `plugin.reloaded` | info | Plugin id | `url`, or `registry` (`did`, `name`, `channel`, `version`); `capabilities` when the operator consented to them; `lexicons` (`added`, `updated`, `held_elsewhere`, `released`) when the plugin's lexicons changed or an id it ships is the operator's |
 | `plugin.secrets_updated` | info | Plugin id | none |
 | `plugin.allowed_hosts_updated` | info | Plugin id | `allowed_hosts` |
 | `plugin.settings_updated` | info | Plugin id | `keys`, the settings the operator set |
 | `plugin.removed` | info | Plugin id | none; one event per plugin a cascading removal takes |
+| `plugin.lexicons_released` | info | Plugin id | `kept` and `removed` lexicon ids, and `delete_records_jobs` |
+| `plugin.record_script_failed` | warn | Record URI | `plugin`, `collection`, `action` and `error` |
 | `plugin.log` | as logged | Plugin id | `level`, `message` |
 | `labeler.added`, `labeler.deleted` | info | Labeler DID | none |
 | `labeler.updated` | info | Labeler DID | `status` |

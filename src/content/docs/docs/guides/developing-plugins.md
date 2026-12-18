@@ -52,6 +52,8 @@ Each plugin has a `manifest.json` that describes its metadata:
 | `settings`         | Typed settings the operator sets; see [Settings](#settings) |
 | `hooks`            | Plugin hooks: triggers the operator's scripts can bind to; see [Plugin hooks](#plugin-hooks) |
 | `dependencies`     | Other libraries this library calls; see [Dependencies](#dependencies) |
+| `lexicons`         | Lexicon documents the plugin installs; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
+| `record_scripts`   | Collections a library handles before the operator's record script; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
 | `auth_type`        | An auth plugin's authentication type: `oauth2` (the default), `openid`, or `api_key` |
 
 Each `required_secrets` key is a full environment variable name: `PLUGIN_`, then the plugin's `id` upper-cased with every non-alphanumeric character replaced by `_`, then the secret's own name. A plugin with the id `example-search` asks for `PLUGIN_EXAMPLE_SEARCH_API_KEY`. The plugin itself reads the part after that prefix: `host_get_secret("API_KEY")`.
@@ -103,6 +105,25 @@ The operator writes an ordinary script whose trigger is `hook:<plugin id>/<name>
 The script runs with the plugin's caller DID and no session, under the same instruction limit and wall clock as an XRPC script. A script failure comes back as `SCRIPT_ERROR`. Runs through plugin hooks nest at most four deep; past that the call answers `HOOK_DEPTH`. Document each plugin hook's input and the return value you expect, since the operator writes against that.
 
 Renaming or removing a plugin hook leaves the operator's scripts on it behind. The dashboard lists them, so tell operators in your release notes.
+
+### Lexicons and record scripts
+
+A plugin can ship the lexicons it works with. List each document under `lexicons`, and HappyView stores it when the plugin is installed, updated or reloaded, and again at boot. A record lexicon is indexed, and when the installer may start a backfill, its backfill starts too. A plugin ships at most 64 lexicons, each with an `id` and none twice.
+
+```json
+"lexicons": [
+  {
+    "lexicon": 1,
+    "id": "com.example.thing",
+    "defs": { "main": { "type": "record", "key": "tid", "record": { "type": "object", "properties": {} } } }
+  }
+],
+"record_scripts": ["com.example.thing"]
+```
+
+The plugin owns those lexicons while it's installed. The operator can change their settings, such as `indexed`, but not their documents, and can't delete them. An id the operator already has stays the operator's, and the plugin's copy is ignored. A lexicon a new version stops shipping passes to the operator. When the plugin is removed, the operator says whether to keep each one or remove it with its records.
+
+`record_scripts` lists record lexicons from the plugin's own `lexicons` that a library handles, through its `handle_record` export (see [Exports](#exports)). On each create, update and delete in one of those collections, HappyView runs the plugin's script before the operator's `record.*` script. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}` or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order. A script that fails is logged as `plugin.record_script_failed` and the event goes on as if it had answered proceed.
 
 [Plugin types](#plugin-types) below covers what each type requires, including an interpreter's `language_id` and `extensions`. [Plugin SDK](/docs/reference/plugin-sdk#the-manifest) lists every field, `publisher` included.
 
@@ -340,6 +361,9 @@ A `library` plugin exports a callable API surface. Other plugins reach it throug
 | `plugin_info`       | `() -> i64`                   | Plugin metadata (the `PluginInfo` envelope)                           |
 | `get_api_surface`   | `() -> i64`                   | Returns the JSON-encoded [API surface](#api-surface-format) describing this library's callable functions |
 | `call`              | `(ptr: u32, len: u32) -> i64` | Dispatches one function call                                             |
+| `handle_record`     | `(ptr: u32, len: u32) -> i64` | Required when `record_scripts` isn't empty. Answers one record event; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
+
+`handle_record`'s input is the event: `action` (`create`, `update` or `delete`), `uri`, `did`, `collection`, `rkey`, and `record`, which a delete leaves out. It runs with no caller.
 
 `call`'s input is a JSON envelope:
 

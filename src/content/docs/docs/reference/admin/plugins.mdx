@@ -229,6 +229,8 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
       "plugin_type": "library",
       "namespace": "example.search",
       "dependencies": [],
+      "lexicons": [],
+      "record_scripts": [],
       "allowed_hosts": [],
       "capabilities": {
         "declared": [
@@ -711,6 +713,38 @@ curl -X DELETE "http://127.0.0.1:3000/admin/plugins/shared-utils?force=true" -H 
 ```
 
 When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on), the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is loaded, and `400 Bad Request` for any other dependency graph problem.
+
+### Lexicons a plugin installed
+
+A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Removing any needs `lexicons:delete`, `records:delete-collection` and `records:delete` as well.
+
+```sh
+curl -X DELETE "http://127.0.0.1:3000/admin/plugins/example-things?keep_lexicons=com.example.listThings&remove_lexicons=com.example.thing" -H "$AUTH"
+```
+
+Without a decision for each, nothing is removed:
+
+**Response**: `409 Conflict`
+
+```json
+{
+  "error": "say whether to keep or remove each lexicon the plugin installed: com.example.listThings, com.example.thing",
+  "lexicons": ["com.example.listThings", "com.example.thing"]
+}
+```
+
+With one for each, the response is `200 OK`:
+
+```json
+{
+  "removed": ["example-things"],
+  "lexicons": { "kept": ["com.example.listThings"], "removed": ["com.example.thing"] },
+  "delete_records_jobs": [{ "collection": "com.example.thing", "job_id": "…" }],
+  "warnings": []
+}
+```
+
+A collection served from a shared record store keeps its records, and `warnings` says so. An id in both lists returns `400 Bad Request`.
 
 ## Reload a plugin
 

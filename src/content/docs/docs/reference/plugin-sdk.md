@@ -28,6 +28,7 @@ On rustc 1.96 and later, an `extern` block of host imports you write yourself ne
 | `export_abi!()` | any | `alloc` and `dealloc`, using the SDK's allocator (dlmalloc), plus a panic handler on targets without WASI. |
 | `export_abi!(alloc = system)` | any | `alloc` and `dealloc` using the crate's own global allocator, for plugins that link `std`, plus the same panic handler on targets without WASI. |
 | `library_plugin! { info, surface, call }` | library | The ABI, `plugin_info`, `get_api_surface` and `call`. `call` gets the function name, its arguments and a `CallContext`. |
+| `library_plugin! { info, surface, call, record }` | library | All of the above, plus `handle_record`. `record` gets a `RecordScriptEvent` and returns a `RecordDecision`: `Proceed`, `Skip` or `Replace { record }`. |
 | `auth_plugin! { info, authorize_url, callback, refresh, profile }` | auth | The ABI, `plugin_info`, `get_authorize_url`, `handle_callback`, `refresh_tokens` and `get_profile`. |
 | `interpreter_plugin! { info, execute, validate[, declarations] }` | interpreter | The ABI with `alloc = system`, `plugin_info`, `execute`, `validate`, and `get_declarations` when `declarations` is given. |
 
@@ -55,6 +56,8 @@ Each export takes its input as a pointer and length the host wrote with the plug
 | `hooks` | `[{ name, description? }]` | all | Plugin hooks: triggers, `hook:<plugin>/<name>`, that the operator's scripts can bind to. See [Plugin hooks](/docs/guides/developing-plugins#plugin-hooks). |
 | `namespace` | string | library | What scripts `require`, such as `happyview.db`. Default: the `id`. `internal.` is reserved, and two libraries can't share one. |
 | `dependencies` | `[{ id, version }]` | library | Other libraries this one calls, with a semver range (default `*`). Auth and interpreter plugins can't declare any. |
+| `lexicons` | list of lexicon documents | all | At most 64, each with an `id`, none twice, and each valid. See [Lexicons and record scripts](/docs/guides/developing-plugins#lexicons-and-record-scripts). |
+| `record_scripts` | list of NSIDs | library | Record lexicons from `lexicons`, none twice. The module must export `handle_record`. |
 | `language_id` | string | interpreter | Required. Lowercase letters, digits, `-` and `_`, starting with a letter. Unique among installed interpreters. |
 | `extensions` | list | interpreter | The file extensions it runs, 1 to 16 lowercase letters or digits, not `json`, none listed twice. Unique among installed interpreters. |
 | `file_extension` | string | interpreter | One extension, the older form of `extensions`. Read only when `extensions` is empty. |

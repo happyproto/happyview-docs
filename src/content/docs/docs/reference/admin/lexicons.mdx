@@ -322,7 +322,7 @@ All parameters are optional:
 | --- | --- |
 | `q` | Only lexicons whose id or `defs.main.description` contains this text, ignoring case. |
 | `type` | `record`, `query`, `procedure`, `space`, `definitions`, or `unknown` for a lexicon that no longer parses. |
-| `layer` | `project`, `manual` or `network`. |
+| `layer` | `project`, `manual`, `network` or `plugin`. |
 | `indexed` | `true` or `false`. |
 | `sort` | `id`, `type`, `layer`, `created_at`, `updated_at` or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the registry's order, or by id when `dir` is given. |
 | `dir` | `asc` (the default) or `desc`. |
@@ -347,7 +347,7 @@ interface Lexicon {
   source: string;
   // "project" when a file in the instance's project defines this lexicon,
   // otherwise "manual" or "network". `source` carries the same value.
-  layer: "project" | "manual" | "network";
+  layer: "project" | "manual" | "network" | "plugin";
   // Project-relative path of the file, for a project lexicon only.
   path: string | null;
   // A dashboard or network row sits under this project file. It is kept and
@@ -454,6 +454,7 @@ curl http://127.0.0.1:3000/admin/lexicons -H "$AUTH"
 | `backfill` | boolean | Whether the first upload starts a backfill |
 | `indexed` | boolean | Whether HappyView ingests the collection. `true` for every lexicon that isn't an unindexed record lexicon |
 | `source`, `layer` | string | The layer answering for this id. Both carry the same value; read `layer` |
+| `plugin_id` | string | For a `plugin` lexicon, the plugin that owns it. Omitted otherwise. Uploading one changes only its settings: a document that differs from the stored one, or a delete, returns `409 Conflict` |
 | `path` | string \| null | The project-relative file, for a project lexicon only |
 | `shadows_stored` | boolean | A stored row sits under this project file and answers again when the file goes |
 | `declared` | boolean | Listed under `[network_lexicons] include` in the `happyview.toml` the instance boots from, so a delete is refused. One the deployed project lists is not `declared`: a delete takes it out of that list |
