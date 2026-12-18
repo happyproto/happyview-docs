@@ -118,12 +118,27 @@ A plugin can ship the lexicons it works with. List each document under `lexicons
     "defs": { "main": { "type": "record", "key": "tid", "record": { "type": "object", "properties": {} } } }
   }
 ],
-"record_scripts": ["com.example.thing"]
+"record_scripts": ["com.example.thing"],
+"capabilities": ["record_scripts:shipped"]
 ```
 
-The plugin owns those lexicons while it's installed. The operator can change their settings, such as `indexed`, but not their documents, and can't delete them. An id the operator already has stays the operator's, and the plugin's copy is ignored. A lexicon a new version stops shipping passes to the operator. When the plugin is removed, the operator says whether to keep each one or remove it with its records.
+The plugin owns those lexicons while it's installed. The operator can change their settings, such as `indexed`, but not their documents, and can't delete them. If the operator already has a lexicon with the same id, theirs stays and the plugin's document is ignored. When the plugin is removed, the operator says whether to keep each one or remove it with its records.
 
-`record_scripts` lists record lexicons from the plugin's own `lexicons` that a library handles, through its `handle_record` export (see [Exports](#exports)). On each create, update and delete in one of those collections, HappyView runs the plugin's script before the operator's `record.*` script. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}` or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order. A script that fails is logged as `plugin.record_script_failed` and the event goes on as if it had answered proceed.
+When a new version stops shipping a lexicon, HappyView doesn't hand it to the operator. The lexicon keeps working, and stays the plugin's and locked, until the operator keeps or removes it. The plugin's page and the lexicon's page in the dashboard say so, and the plugin's summary lists it under `dropped_lexicons`. Nothing is deleted unless the operator asks. Shipping it again in a later version clears the notice.
+
+`record_scripts` lists the collections whose record events a library handles, through its `handle_record` export (see [Exports](#exports)). Each entry is one of three kinds, and each kind needs its own capability, which the operator approves at install:
+
+| Entry | Capability | Covers |
+| --- | --- | --- |
+| An NSID from the plugin's own `lexicons` | `record_scripts:shipped` | That collection. It must be a record lexicon. |
+| An NSID the plugin doesn't ship | `record_scripts:named` | That collection, once the operator has its lexicon installed and indexed. Until then the script doesn't run and nothing fails. |
+| `"*"` | `record_scripts:any` | Every collection this instance indexes. It must be the only entry. |
+
+The consent dialog lists the collections under each of the first two. A lexicon a new version stops shipping is no longer covered as a shipped one. The script keeps running on it only if the new version still lists it, which makes it a named entry, or uses `"*"`.
+
+On each create, update and delete in a covered collection, HappyView runs the plugin's script before the operator's `record.*` script. That includes a collection whose lexicon the operator owns. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}` or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order.
+
+A script that fails is retried like an operator's record script. If it fails every time, the event is stored as a [dead letter](/docs/guides/event-logs#dead-letters) naming the plugin, and the event goes on as if that script hadn't run. That's true for deletes as well. Retrying the dead letter runs the scripts again from that plugin's on, then the operator's, with the record as that plugin received it.
 
 [Plugin types](#plugin-types) below covers what each type requires, including an interpreter's `language_id` and `extensions`. [Plugin SDK](/docs/reference/plugin-sdk#the-manifest) lists every field, `publisher` included.
 

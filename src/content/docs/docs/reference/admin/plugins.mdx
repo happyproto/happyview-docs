@@ -70,6 +70,7 @@ interface CapabilityEntry {
   name: string; // e.g. "database:read"
   risk: "low" | "medium" | "high" | "critical";
   description: string;
+  collections?: string[]; // record_scripts:shipped and :named only
 }
 
 interface CapabilityReport {
@@ -230,6 +231,7 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
       "namespace": "example.search",
       "dependencies": [],
       "lexicons": [],
+      "dropped_lexicons": [],
       "record_scripts": [],
       "allowed_hosts": [],
       "capabilities": {
@@ -745,6 +747,29 @@ With one for each, the response is `200 OK`:
 ```
 
 A collection served from a shared record store keeps its records, and `warnings` says so. An id in both lists returns `400 Bad Request`.
+
+A lexicon the plugin's current version no longer ships is listed under `dropped_lexicons` instead, and stays in use until you decide. Removing the plugin asks about it too. To decide without removing the plugin, pass the same lists here. It needs `plugins:create`, plus the three permissions above to remove any:
+
+```
+POST /admin/plugins/{id}/dropped-lexicons
+```
+
+```sh
+curl -X POST "http://127.0.0.1:3000/admin/plugins/example-things/dropped-lexicons?keep_lexicons=com.example.oldThing" -H "$AUTH"
+```
+
+**Response**: `200 OK`
+
+```json
+{
+  "lexicons": { "kept": ["com.example.oldThing"], "removed": [] },
+  "dropped_lexicons": [],
+  "delete_records_jobs": [],
+  "warnings": []
+}
+```
+
+Any you don't name stay waiting. An id that isn't one of the plugin's dropped lexicons, or no ids at all, returns `400 Bad Request` and changes nothing.
 
 ## Reload a plugin
 
