@@ -88,7 +88,7 @@ At install, HappyView reads the module's imports and refuses it unless `capabili
 | `caller:call` | Critical | Call any XRPC procedure as the user, including ones that change their account. A procedure this instance does not serve is forwarded to the NSID's authority without the user's credentials. | `host_caller_xrpc_procedure` |
 | `blobs:read` | Medium | Read any byte content this instance stores, and its media type and size, given its content address. | `host_blob_get`, `host_blob_stat` |
 | `blobs:write` | Medium | Store byte content in this instance's database, consuming disk without limit other than the instance's own. Content is addressed by its hash, so a write cannot replace or alter content already stored. | `host_blob_put` |
-| `atproto:read` | Medium | Resolve any DID's service endpoints, download blobs from any repo on the network, look up labels applied to any URI, and verify this instance's attestation signatures. | `host_atproto_resolve_service`, `host_atproto_resolve_identity`, `host_atproto_blob_download`, `host_labels_get`, `host_attest_verify` |
+| `atproto:read` | Medium | Resolve any DID's document and service endpoints, download blobs from any repo on the network, look up labels applied to any URI, and verify this instance's attestation signatures. | `host_atproto_resolve_service`, `host_atproto_resolve_identity`, `host_atproto_resolve_did_doc`, `host_atproto_blob_download`, `host_labels_get`, `host_attest_verify` |
 | `attest:sign` | High | Sign records with this instance's attestation key, producing a signature that asserts this instance vouches for the content. | `host_attest_sign` |
 | `linked_repos:use` | High | Write records and upload blobs through any repo an admin has linked to this instance, within the scopes that admin granted, and call any XRPC method through it, which only that repo's PDS constrains. | `host_linked_repos_list`, `host_linked_repo_create_record`, `host_linked_repo_put_record`, `host_linked_repo_delete_record`, `host_linked_repo_upload_blob`, `host_linked_repo_call` |
 | `jobs:create` | Medium | Enqueue background jobs as the user who ran the script, optionally carrying that user's PDS session into the job. | `host_jobs_create` |
@@ -123,7 +123,7 @@ The SDK's `host` module has a typed wrapper for each host function, grouped here
 | `database:*` | `db_query`, `table_query`, `db_execute` |
 | `caller:*` | `caller_xrpc_query`, `caller_get_session`, `caller_get_email`, `caller_create_record`, `caller_put_record`, `caller_delete_record`, `caller_upload_blob`, `caller_xrpc_procedure` |
 | `blobs:*` | `blob_put`, `blob_get`, `blob_stat`, `blob_exists` |
-| `atproto:read`, `attest:sign` | `atproto_resolve_service`, `atproto_resolve_identity`, `atproto_blob_download`, `labels_get`, `attest_verify`, `attest_sign` |
+| `atproto:read`, `attest:sign` | `atproto_resolve_service`, `atproto_resolve_identity`, `atproto_resolve_did_doc`, `atproto_blob_download`, `labels_get`, `attest_verify`, `attest_sign` |
 | `linked_repos:use` | `linked_repos_list`, `linked_repo_create_record`, `linked_repo_put_record`, `linked_repo_delete_record`, `linked_repo_upload_blob`, `linked_repo_call` |
 | `jobs:*` | `jobs_create`, `jobs_get`, `jobs_get_any`, `jobs_list_any` |
 | `spaces:*` | `spaces_info`, `spaces_query`, `spaces_members`, `spaces_access`, `spaces_create`, `spaces_accept_invite`, `spaces_write_record`, `spaces_put_record`, `spaces_delete_record`, `spaces_add_member`, `spaces_set_member`, `spaces_remove_member`, `spaces_update`, `spaces_delete`, `spaces_create_invite` |
