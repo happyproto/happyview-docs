@@ -149,6 +149,8 @@ Resolved dead letters include a `resolved_at` timestamp. `cursor` is the last ro
 
 For label dead letters, `action` is `"label"`, `lexicon_id` is the script's trigger id, `did` is the labeler's DID and `rkey` is the label value.
 
+A dead letter from a plugin's [record script](/docs/guides/developing-plugins#lexicons-and-record-scripts) also has `plugin_id`.
+
 ## Count dead letters
 
 ```
@@ -370,7 +372,7 @@ Returns `404` if the dead letter is not found. Dismissing a dead letter that is 
 POST /admin/dead-letters/{id}/retry
 ```
 
-Re-runs the dead letter's script with the original event payload. On success the dead letter is marked resolved. On failure the error and attempt count are updated, and the request returns `500 Internal Server Error`. A dead letter with an unknown `action` returns `400 Bad Request`.
+Re-runs the dead letter's script with the original event payload. For a plugin's dead letter, that's the plugins' record scripts from that plugin's on, then the operator's, with the record as that plugin received it. A plugin that no longer handles the collection fails the retry. On success the dead letter is marked resolved. On failure the error and attempt count are updated, and the request returns `500 Internal Server Error`. A dead letter with an unknown `action` returns `400 Bad Request`.
 
 Label dead letters can't be retried, because the upstream label event is gone. These return `400 Bad Request`.
 

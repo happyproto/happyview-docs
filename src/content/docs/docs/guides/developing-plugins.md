@@ -52,6 +52,8 @@ Each plugin has a `manifest.json` that describes its metadata:
 | `settings`         | Typed settings the operator sets; see [Settings](#settings) |
 | `hooks`            | Plugin hooks: triggers the operator's scripts can bind to; see [Plugin hooks](#plugin-hooks) |
 | `dependencies`     | Other libraries this library calls; see [Dependencies](#dependencies) |
+| `lexicons`         | Lexicon documents the plugin installs; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
+| `record_scripts`   | Collections a library handles before the operator's record script; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
 | `auth_type`        | An auth plugin's authentication type: `oauth2` (the default), `openid`, or `api_key` |
 
 Each `required_secrets` key is a full environment variable name: `PLUGIN_`, then the plugin's `id` upper-cased with every non-alphanumeric character replaced by `_`, then the secret's own name. A plugin with the id `example-search` asks for `PLUGIN_EXAMPLE_SEARCH_API_KEY`. The plugin itself reads the part after that prefix: `host_get_secret("API_KEY")`.
@@ -103,6 +105,44 @@ The operator writes an ordinary script whose trigger is `hook:<plugin id>/<name>
 The script runs with the plugin's caller DID and no session, under the same instruction limit and wall clock as an XRPC script. A script failure comes back as `SCRIPT_ERROR`. Runs through plugin hooks nest at most four deep; past that the call answers `HOOK_DEPTH`. Document each plugin hook's input and the return value you expect, since the operator writes against that.
 
 Renaming or removing a plugin hook leaves the operator's scripts on it behind. The dashboard lists them, so tell operators in your release notes.
+
+### Lexicons and record scripts
+
+A plugin can ship the lexicons it works with. List each document under `lexicons`, and HappyView stores it when the plugin is installed, updated or reloaded, and again at boot. A record lexicon is indexed, and when the installer may start a backfill, its backfill starts too. A plugin ships at most 64 lexicons, each with an `id` and none twice.
+
+```json
+"lexicons": [
+  {
+    "lexicon": 1,
+    "id": "com.example.thing",
+    "defs": { "main": { "type": "record", "key": "tid", "record": { "type": "object", "properties": {} } } }
+  }
+],
+"record_scripts": ["com.example.thing"],
+"capabilities": ["record_scripts:shipped"]
+```
+
+The plugin owns those lexicons while it's installed. The operator can change their settings, such as `indexed`, but not their documents, and can't delete them. If the operator already has a lexicon with the same id, theirs stays and the plugin's document is ignored. If they delete theirs later, the plugin's takes its place the next time HappyView stores the plugin's lexicons. When the plugin is removed, the operator says whether to keep each one or remove it with its records. A lexicon whose plugin is no longer installed becomes the operator's at boot.
+
+When a new version stops shipping a lexicon, HappyView doesn't hand it to the operator. The lexicon keeps working, and stays the plugin's and locked, until the operator keeps or removes it. The plugin's page and the lexicon's page in the dashboard say so, and the plugin's summary lists it under `dropped_lexicons`. Nothing is deleted unless the operator asks. Shipping it again in a later version clears the notice.
+
+`record_scripts` lists the collections whose record events a library handles, through its `handle_record` export (see [Exports](#exports)). Each entry is one of three kinds, and each kind needs its own capability, which the operator approves at install:
+
+| Entry | Capability | Covers |
+| --- | --- | --- |
+| An NSID from the plugin's own `lexicons` that this instance doesn't already have from another source | `record_scripts:shipped` | That collection. It must be a record lexicon. |
+| Any other NSID | `record_scripts:named` | That collection, once this instance has its lexicon installed and indexed. Until then the script doesn't run and nothing fails. |
+| `"*"` | `record_scripts:any` | Every collection this instance indexes. It must be the only entry. |
+
+`record_scripts:named` also covers the plugin's shipped entries, so a plugin declaring it needs no `record_scripts:shipped`.
+
+The operator consents to each capability, to the collections listed under the first two, and to each lexicon the plugin ships. An update, reload or channel switch that adds any of these asks again. A plugin installed from a URL is fetched from it again at boot, and if its manifest there asks for more, the plugin runs with only what was accepted until the operator reloads it and accepts the rest. A lexicon a new version stops shipping is no longer covered as a shipped one. The script keeps running on it only if the new version still lists it, which makes it a named entry, or uses `"*"`.
+
+On each create, update and delete in a covered collection, HappyView runs the plugin's script before the operator's `record.*` script. That includes a collection whose lexicon the operator owns. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}` or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order.
+
+A script that fails is retried like an operator's record script. If it fails every time, the event is stored as a [dead letter](/docs/guides/event-logs#dead-letters) naming the plugin, and the event goes on as if that script hadn't run. That's true for deletes as well. Retrying the dead letter runs the scripts again from that plugin's on, then the operator's, with the record as that plugin received it. Scripts after the failed one ran on the first attempt and run again on the retry, so keep any side effects they have safe to repeat. If the retry skips a record that was stored, the record is removed only while it's still what that plugin received; one a later script changed stays.
+
+While an installed plugin fails to load, its record scripts don't run and records arrive without them. HappyView logs a warning at boot naming the plugin.
 
 [Plugin types](#plugin-types) below covers what each type requires, including an interpreter's `language_id` and `extensions`. [Plugin SDK](/docs/reference/plugin-sdk#the-manifest) lists every field, `publisher` included.
 
@@ -340,6 +380,9 @@ A `library` plugin exports a callable API surface. Other plugins reach it throug
 | `plugin_info`       | `() -> i64`                   | Plugin metadata (the `PluginInfo` envelope)                           |
 | `get_api_surface`   | `() -> i64`                   | Returns the JSON-encoded [API surface](#api-surface-format) describing this library's callable functions |
 | `call`              | `(ptr: u32, len: u32) -> i64` | Dispatches one function call                                             |
+| `handle_record`     | `(ptr: u32, len: u32) -> i64` | Required when `record_scripts` isn't empty. Answers one record event; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
+
+`handle_record`'s input is the event: `action` (`create`, `update` or `delete`), `uri`, `did`, `collection`, `rkey`, and `record`, which a delete leaves out. It runs with no caller.
 
 `call`'s input is a JSON envelope:
 

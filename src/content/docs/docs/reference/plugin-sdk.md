@@ -28,6 +28,7 @@ On rustc 1.96 and later, an `extern` block of host imports you write yourself ne
 | `export_abi!()` | any | `alloc` and `dealloc`, using the SDK's allocator (dlmalloc), plus a panic handler on targets without WASI. |
 | `export_abi!(alloc = system)` | any | `alloc` and `dealloc` using the crate's own global allocator, for plugins that link `std`, plus the same panic handler on targets without WASI. |
 | `library_plugin! { info, surface, call }` | library | The ABI, `plugin_info`, `get_api_surface` and `call`. `call` gets the function name, its arguments and a `CallContext`. |
+| `library_plugin! { info, surface, call, record }` | library | All of the above, plus `handle_record`. `record` gets a `RecordScriptEvent` and returns a `RecordDecision`: `Proceed`, `Skip` or `Replace { record }`. |
 | `auth_plugin! { info, authorize_url, callback, refresh, profile }` | auth | The ABI, `plugin_info`, `get_authorize_url`, `handle_callback`, `refresh_tokens` and `get_profile`. |
 | `interpreter_plugin! { info, execute, validate[, declarations] }` | interpreter | The ABI with `alloc = system`, `plugin_info`, `execute`, `validate`, and `get_declarations` when `declarations` is given. |
 
@@ -55,6 +56,8 @@ Each export takes its input as a pointer and length the host wrote with the plug
 | `hooks` | `[{ name, description? }]` | all | Plugin hooks: triggers, `hook:<plugin>/<name>`, that the operator's scripts can bind to. See [Plugin hooks](/docs/guides/developing-plugins#plugin-hooks). |
 | `namespace` | string | library | What scripts `require`, such as `happyview.db`. Default: the `id`. `internal.` is reserved, and two libraries can't share one. |
 | `dependencies` | `[{ id, version }]` | library | Other libraries this one calls, with a semver range (default `*`). Auth and interpreter plugins can't declare any. |
+| `lexicons` | list of lexicon documents | all | At most 64, each with an `id`, none twice, and each valid. See [Lexicons and record scripts](/docs/guides/developing-plugins#lexicons-and-record-scripts). |
+| `record_scripts` | list of NSIDs, or `["*"]` | library | Collections the plugin's record script handles, none twice: record lexicons from `lexicons`, NSIDs it doesn't ship, or `"*"` alone for every collection. Each kind needs its own `record_scripts:*` capability. The module must export `handle_record`. |
 | `language_id` | string | interpreter | Required. Lowercase letters, digits, `-` and `_`, starting with a letter. Unique among installed interpreters. |
 | `extensions` | list | interpreter | The file extensions it runs, 1 to 16 lowercase letters or digits, not `json`, none listed twice. Unique among installed interpreters. |
 | `file_extension` | string | interpreter | One extension, the older form of `extensions`. Read only when `extensions` is empty. |
@@ -98,6 +101,9 @@ At install, HappyView reads the module's imports and refuses it unless `capabili
 | `spaces:write` | High | Create spaces, write records into them, and manage their members and invites, as the user who ran the script and with that user's access. | `host_spaces_create`, `host_spaces_accept_invite`, `host_spaces_write_record`, `host_spaces_put_record`, `host_spaces_delete_record`, `host_spaces_add_member`, `host_spaces_set_member`, `host_spaces_remove_member`, `host_spaces_update`, `host_spaces_delete`, `host_spaces_create_invite` |
 | `script:host` | Low | Log, report progress, check for a stop request, wait, and load the project's own modules on behalf of the script run it is inside; the host supplies the run's identity, job and files. | `host_script_log`, `host_job_progress`, `host_job_should_stop`, `host_job_wait`, `host_module_resolve` |
 | `script:test` | Low | Fire this project's triggers, mock its libraries and record results, only while the test command runs one of its test files. | `host_test_trigger`, `host_test_mock`, `host_test_calls`, `host_test_pds_writes`, `host_test_report` |
+| `record_scripts:shipped` | Medium | Run its own script on records in the collections whose lexicons it installs, before yours. It can change or drop those records before they are stored. | none; covers `record_scripts` entries the plugin ships that the instance doesn't already have from another source |
+| `record_scripts:named` | High | Run its own script on records in the collections it names, before yours, once you install their lexicons. It can change or drop those records before they are stored. | none; covers every other `record_scripts` entry except `"*"`, shipped ones included |
+| `record_scripts:any` | Critical | Run its own script on every record this instance indexes, in any collection, before yours. It can change or drop any record before it is stored. | none; covers a `record_scripts` entry of `"*"` |
 | `wasi:clock` | Low | Read the wall clock. | WASI `clock_time_get`, `clock_res_get` |
 | `wasi:random` | Low | Read secure random numbers. | WASI `random_get` |
 | `wasi:stdio` | Medium | Write to this instance's plugin log. | WASI `fd_write` |
