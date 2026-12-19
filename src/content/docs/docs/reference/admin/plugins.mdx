@@ -125,6 +125,10 @@ interface PluginSummary {
   dropped_lexicons: string[]; // ones it owns and no longer ships
   shipped_lexicons: ShippedLexicon[]; // every lexicon its version ships
   record_scripts: string[];
+  // What the manifest at a URL plugin's source asked beyond what was
+  // accepted when it loaded at boot. It runs without these until a reload
+  // accepts them.
+  beyond_consent: string[];
 }
 
 interface ReleaseEntry {
@@ -249,6 +253,7 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
       "dropped_lexicons": [],
       "shipped_lexicons": [],
       "record_scripts": [],
+      "beyond_consent": [],
       "allowed_hosts": [],
       "capabilities": {
         "declared": [
@@ -824,7 +829,7 @@ When a new URL is provided, the stored `sha256` is cleared (the new version has 
 
 A plugin that recorded a publisher stays with it, and no URL can be checked against a publisher. A reload of such a plugin to a new URL is therefore refused with `409 Conflict`, and the installed version keeps running. Update it from the registry, or remove it and add it again from the URL. A plugin installed from a URL records no publisher and may be pointed at a new one.
 
-A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
+A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
 
 A reload whose manifest now names another plugin id is refused with `400 Bad Request`. Add that plugin as a new one instead.
 
