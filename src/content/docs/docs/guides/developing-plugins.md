@@ -646,7 +646,7 @@ If your plugin talks to a self-hosted backend whose address the operator chooses
 
 ### Acting as the caller
 
-A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`, or `records:write` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
+A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`, `caller:proxy`, or `records:write` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
 
 | Import | Capability | Spec → result |
 | --------------------------- | ------------ | ------------------------------------------------------------------------------- |
@@ -658,15 +658,20 @@ A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`,
 | `host_caller_delete_record` | `caller:write` | `{uri}` → nothing; removed from the index |
 | `host_caller_upload_blob`   | `caller:write` | `{bytes, mime_type}` → the PDS's blob reference |
 | `host_caller_xrpc_procedure`| `caller:call`  | `{method, input, params?}` → the response body |
+| `host_caller_pds_procedure` | `caller:proxy` | `{method, input, proxy}` → the response body, relayed by the caller's PDS |
 | `host_records_index_put`    | `records:write`| `{collection, rkey, did?, record, cid?}` → `{uri, cid}` |
 | `host_records_index_delete` | `records:write`| `{uri}` → whether a row was removed |
 | `host_lexicon_get`          | none           | `{nsid}` → the lexicon's JSON, or null when the instance holds none under that NSID |
 
 `validate` decides how a write is checked against its lexicon. Left out, HappyView checks the record and the PDS validates it when it knows or can resolve the lexicon, which is `com.atproto.repo.createRecord`'s own default. `true` asks the PDS to validate strictly, which refuses a record whose lexicon it can't resolve; `false` skips both checks.
 
+`host_caller_pds_procedure` sends a procedure to the caller's own PDS, under their session, with `atproto-proxy` set to `proxy`. The PDS relays it to that service with service auth for the caller. Use it for methods that only accept calls arriving from the member's own PDS, such as joining or leaving a group on a groups service. The PDS is always the one the caller's session names. The plugin chooses only `method`, which must be an NSID, and `proxy`, which must be `<did>#<service id>`, such as `did:web:groups.example#atgrp`. Anything else fails with `BAD_INPUT` before a request is sent.
+
+The app the caller signed in with must request an `rpc:` scope for each method, such as `rpc:org.atgrp.requestJoin?aud=*`, or one naming the service in place of `*`. Where this instance knows the session's scopes, which it does for an app's session, a call without the scope fails with `NO_SESSION`, and the message names the scope it needs. Otherwise, the PDS refuses the call itself, and the refusal comes back as `PDS_ERROR`.
+
 `host_records_index_put`'s `did` is optional on the wire but required to succeed: the host has no default author for a row and rejects a spec without one.
 
-A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, a job created with `{ auth = true }`, or a query from a signed-in caller. That caller has to be the one who made the request, through an app's session or a sign-in to this instance; a service-auth caller's query gets no session. A query's session is read-only. `host_caller_get_session` and `host_caller_get_email` work from it, and every write (`host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob` and `host_caller_xrpc_procedure`) fails with `NO_SESSION`. So does a job created with `{ auth = true }` or a caller assertion from a query. An anonymous query, a record script and a label script have no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
+A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, a job created with `{ auth = true }`, or a query from a signed-in caller. That caller has to be the one who made the request, through an app's session or a sign-in to this instance; a service-auth caller's query gets no session. A query's session is read-only. `host_caller_get_session` and `host_caller_get_email` work from it, and every write (`host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob`, `host_caller_xrpc_procedure`, and `host_caller_pds_procedure`) fails with `NO_SESSION`. So does a job created with `{ auth = true }` or a caller assertion from a query. An anonymous query, a record script and a label script have no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
 
 A record write, put, or delete targets the caller's own repo, or the repo of the account the script is delegated to act for. Any other repo fails with `WRITABLE_REPO`, since a caller-acting write can never succeed against a repo the instance holds no credentials for.
 
@@ -675,15 +680,15 @@ Every import checks the plugin's declared capability first. Every `host_caller_*
 The two `host_records_index_*` imports answer with the record imports' codes (`INVALID_SPEC`, `DB_ERROR`, `BAD_INPUT`, `FORBIDDEN`, `HOST_ERROR`). The `host_caller_*` imports use these:
 
 - `FORBIDDEN`: the capability isn't declared.
-- `NO_SESSION`: the runner holds no session, or a write was made with a query's read-only session. `host_caller_get_session` and `host_caller_get_email` also return it for a service-auth caller. That call runs on the user's sign-in to this instance, and the session belongs to the user, not to the service that made the call.
+- `NO_SESSION`: the runner holds no session, or a write was made with a query's read-only session. `host_caller_get_session`, `host_caller_get_email`, and `host_caller_pds_procedure` also return it for a service-auth caller. That call runs on the user's sign-in to this instance, and the session belongs to the user, not to the service that made the call. `host_caller_pds_procedure` also returns it when the session lacks the method's `rpc:` scope.
 - `WRITABLE_REPO`: a write names a repo other than the caller's or the delegate's.
 - `BAD_INPUT`: the spec doesn't decode, or is invalid.
 - `AUTH_REQUIRED`: the session died.
-- `PDS_ERROR`: the PDS rejected the write.
+- `PDS_ERROR`: the PDS rejected the write or procedure, or the service it relayed to rejected the procedure.
 - `XRPC_ERROR`: the local handler or proxy rejected the call.
 - `HOST_ERROR`: a failure with no PDS or XRPC status to report.
 
-`caller:call` is Critical because an arbitrary procedure carries the same power as the user's whole session, including ones that change their account. `caller:email` is High because an email address is personal data. A job that returns the address, or reports it through `ctx.job.progress`, stores it in the job's row, where anyone with `jobs:read` can see it. `caller:write` is High because it is bounded to repo writes the PDS's own scope check still governs.
+`caller:call` is Critical because an arbitrary procedure carries the same power as the user's whole session, including ones that change their account. `caller:proxy` is Critical for the same reason, and reaches further: any service the plugin names accepts the call as the user's own. `caller:email` is High because an email address is personal data. A job that returns the address, or reports it through `ctx.job.progress`, stores it in the job's row, where anyone with `jobs:read` can see it. `caller:write` is High because it is bounded to repo writes the PDS's own scope check still governs.
 
 ### AT Protocol reads and attestation
 
