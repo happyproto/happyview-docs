@@ -88,7 +88,8 @@ At install, HappyView reads the module's imports and refuses it unless `capabili
 | `caller:read` | Medium | Read from the AT Protocol network as the user who ran the script. | `host_caller_xrpc_query`, `host_caller_get_session` |
 | `caller:email` | High | Read the email address of the user who ran the script, and whether it is confirmed, from their PDS, whenever their sign-in granted this instance access to it. | `host_caller_get_email` |
 | `caller:write` | High | Create, update and delete records in the user's own repository and upload blobs to it. | `host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob` |
-| `caller:call` | Critical | Call any XRPC procedure as the user, including ones that change their account. A procedure this instance does not serve is forwarded to the NSID's authority without the user's credentials. A procedure can also go through the user's own PDS to a service the plugin names, which the PDS authenticates to as the user. | `host_caller_xrpc_procedure`, `host_caller_pds_procedure` |
+| `caller:call` | Critical | Call any XRPC procedure as the user, including ones that change their account. A procedure this instance does not serve is forwarded to the NSID's authority without the user's credentials. | `host_caller_xrpc_procedure` |
+| `caller:proxy` | Critical | Have the user's PDS call any service the plugin names, as the user. The service accepts each call as the user's own request, and can act on it with whatever that service lets the user do. | `host_caller_pds_procedure` |
 | `blobs:read` | Medium | Read any byte content this instance stores, and its media type and size, given its content address. | `host_blob_get`, `host_blob_stat` |
 | `blobs:write` | Medium | Store byte content in this instance's database, consuming disk without limit other than the instance's own. Content is addressed by its hash, so a write cannot replace or alter content already stored. | `host_blob_put` |
 | `atproto:read` | Medium | Resolve any DID's document and service endpoints, download blobs from any repo on the network, look up labels applied to any URI, and verify this instance's attestation signatures. | `host_atproto_resolve_service`, `host_atproto_resolve_identity`, `host_atproto_resolve_did_doc`, `host_atproto_blob_download`, `host_labels_get`, `host_attest_verify` |
@@ -163,7 +164,7 @@ Any other word is a reference to a named type in the surface's `types`. HappyVie
 | CPU, interpreters | the script's own wall-clock limit; jobs are exempt |
 | Nested library calls | 8 deep; the ninth is refused |
 | Library calls in flight at once | 8 per plugin instance; more wait their turn |
-| HTTP | 100 requests per call, 5 at once, 120 s each, 100 MB per response and 500 MB in all |
+| HTTP, including `host_caller_pds_procedure` | 100 requests per call, 5 at once, 120 s each, 100 MB per response and 500 MB in all |
 | Key-value storage | 1 MB per scope |
 | Record queries | 20 rows by default, at most 100 |
 | `job_wait` | at most 3600 s per call |

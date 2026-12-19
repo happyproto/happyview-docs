@@ -646,7 +646,7 @@ If your plugin talks to a self-hosted backend whose address the operator chooses
 
 ### Acting as the caller
 
-A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`, or `records:write` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
+A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`, `caller:proxy`, or `records:write` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
 
 | Import | Capability | Spec → result |
 | --------------------------- | ------------ | ------------------------------------------------------------------------------- |
@@ -658,7 +658,7 @@ A plugin declaring `caller:read`, `caller:email`, `caller:write`, `caller:call`,
 | `host_caller_delete_record` | `caller:write` | `{uri}` → nothing; removed from the index |
 | `host_caller_upload_blob`   | `caller:write` | `{bytes, mime_type}` → the PDS's blob reference |
 | `host_caller_xrpc_procedure`| `caller:call`  | `{method, input, params?}` → the response body |
-| `host_caller_pds_procedure` | `caller:call`  | `{method, input, proxy}` → the response body, relayed by the caller's PDS |
+| `host_caller_pds_procedure` | `caller:proxy` | `{method, input, proxy}` → the response body, relayed by the caller's PDS |
 | `host_records_index_put`    | `records:write`| `{collection, rkey, did?, record, cid?}` → `{uri, cid}` |
 | `host_records_index_delete` | `records:write`| `{uri}` → whether a row was removed |
 | `host_lexicon_get`          | none           | `{nsid}` → the lexicon's JSON, or null when the instance holds none under that NSID |
@@ -688,7 +688,7 @@ The two `host_records_index_*` imports answer with the record imports' codes (`I
 - `XRPC_ERROR`: the local handler or proxy rejected the call.
 - `HOST_ERROR`: a failure with no PDS or XRPC status to report.
 
-`caller:call` is Critical because an arbitrary procedure carries the same power as the user's whole session, including ones that change their account. `caller:email` is High because an email address is personal data. A job that returns the address, or reports it through `ctx.job.progress`, stores it in the job's row, where anyone with `jobs:read` can see it. `caller:write` is High because it is bounded to repo writes the PDS's own scope check still governs.
+`caller:call` is Critical because an arbitrary procedure carries the same power as the user's whole session, including ones that change their account. `caller:proxy` is Critical for the same reason, and reaches further: any service the plugin names accepts the call as the user's own. `caller:email` is High because an email address is personal data. A job that returns the address, or reports it through `ctx.job.progress`, stores it in the job's row, where anyone with `jobs:read` can see it. `caller:write` is High because it is bounded to repo writes the PDS's own scope check still governs.
 
 ### AT Protocol reads and attestation
 
