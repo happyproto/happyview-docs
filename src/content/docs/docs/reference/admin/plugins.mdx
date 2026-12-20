@@ -54,7 +54,7 @@ AUTH="Authorization: Bearer $TOKEN"
 GET /admin/plugins
 ```
 
-Requires `plugins:read`. Returns every loaded plugin with its source, required secrets, configuration status, capability report, and any pending updates from the cached registry listing. Pass `?type=library|interpreter|auth` to list only plugins of one `plugin_type`; omit it to list every type.
+Requires `plugins:read`. Returns every installed plugin, loaded or not, with its source, required secrets, configuration status, capability report, and any pending updates from the cached registry listing. Pass `?type=library|interpreter|auth` to list only plugins of one `plugin_type`; omit it to list every type.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -71,6 +71,7 @@ interface CapabilityEntry {
   risk: "low" | "medium" | "high" | "critical";
   description: string;
   collections?: string[]; // record_scripts:shipped and :named only
+  hosts?: string[]; // network:request only: its allowed_hosts
 }
 
 interface ShippedLexicon {
@@ -80,8 +81,12 @@ interface ShippedLexicon {
   // already owns it. "held_elsewhere": another source here keeps it, and the
   // plugin's document is ignored.
   status: "adds" | "owned" | "held_elsewhere";
-  indexes: boolean; // a record lexicon the install adds, which is indexed
-  backfills: boolean; // one the install also backfills
+  // Indexed: a record lexicon the install adds, or one the plugin owns that
+  // is indexed now.
+  indexes: boolean;
+  // One the install adds that it also backfills. Never set on one the plugin
+  // already owns, since the backfill runs at install.
+  backfills: boolean;
 }
 
 interface CapabilityReport {
@@ -106,6 +111,7 @@ interface PluginSummary {
   url: string | null; // the manifest URL, or the file path for a file plugin
   sha256: string | null;
   enabled: boolean;
+  loaded: boolean; // false for one installed but not running
   auth_type: string;
   required_secrets: RequiredSecret[];
   secrets_configured: boolean;
@@ -241,6 +247,7 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
         }
       ],
       "secrets_configured": true,
+      "loaded": true,
       "loaded_at": null,
       "update_available": false,
       "latest_version": "1.2.0",
@@ -272,6 +279,8 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
 ```
 
 `secrets_configured` is `true` if the plugin has no required secrets, or if a row exists for it in `happyview_plugin_configs`. `update_available`, `latest_version`, `latest_version_installable`, `latest_state` and `pending_releases` come from the cached registry listing; call `POST /admin/plugins/{id}/check-update` to refresh them. For a registry plugin, an update is offered when the channel it follows points at a version other than the installed one and that version may be installed. A plugin pinned to a version shows where its channel stands but is offered nothing. A plugin installed from a URL is offered nothing until it is attached to a registry project (see [Installing from a URL](/docs/guides/plugins#from-a-url)). Once attached, it follows its channel, but until its first install from the registry it is offered only a newer version. A version may be installed when its state is `active` or `deprecated`, the registry holds its files, and it isn't flagged suspect. When the channel moves to a version that may not be installed, `latest_version_installable` is `false` and `latest_state` says why; nothing is offered. `pending_releases` lists the installable releases on the channel's track (`latest` carries releases, `beta` and `alpha` their own prereleases) newer than the installed version, up to the channel's. The cache keeps every project an installed registry plugin follows, so a plugin whose project shares its name with another publisher's in the registry is still judged by its own.
+
+`loaded` is `false` for a plugin that's installed but not running, because it failed to load at boot or couldn't start with only what was accepted. Its summary comes from the manifest it was last installed or reloaded with: `capabilities` lists what that manifest declares, with no `required_by_imports`, and `beyond_consent` lists anything its source now asks for beyond that. Reload it to load it again, or remove it.
 
 `registry` is set for a plugin installed from a registry project. `installed_state` is the installed version's lifecycle state: a plugin whose version its publisher later retires keeps running, and `installed_state` is `"retired"`, with `installed_reason` when the publisher gave one.
 
@@ -466,6 +475,7 @@ const response = await fetch("http://127.0.0.1:3000/admin/plugins", {
     accepted_capabilities: ["secrets:read", "network:request"],
     accepted_collections: {},
     accepted_lexicons: [],
+    accepted_hosts: ["search.example.com"],
   }),
 });
 const data: PluginSummary = await response.json();
@@ -548,6 +558,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 | `accepted_capabilities`  | string[]   | if the plugin declares capabilities | The capabilities the operator agrees to grant, such as those a consent dialog shows from the `capabilities` report of `POST /admin/plugins/preview`. The install fails unless this list includes each capability the plugin would receive. An absent field grants nothing, so you can omit it only for a plugin with no declared capabilities |
 | `accepted_collections`   | object     | if the plugin has record scripts | For each record-script capability, the collections the operator agrees it covers: the `collections` of its `capabilities` entry, such as `{ "record_scripts:named": ["com.example.thing"] }` |
 | `accepted_lexicons`      | string[]   | if the plugin ships lexicons | The ids of the lexicons it ships that the operator agrees to: the `id` of each entry in the preview's `lexicons` |
+| `accepted_hosts`         | string[]   | if the plugin declares `network:request` | The hosts the operator agrees `network:request` may reach: the `hosts` of its `capabilities` entry |
 
 **Response**: `200 OK` returning the same `PluginSummary` shape as the list endpoint. `secrets_configured` is `false` if the plugin requires any secrets; call `PUT /admin/plugins/{id}/secrets` to configure them before the plugin can run.
 
@@ -829,16 +840,19 @@ When a new URL is provided, the stored `sha256` is cleared (the new version has 
 
 A plugin that recorded a publisher stays with it, and no URL can be checked against a publisher. A reload of such a plugin to a new URL is therefore refused with `409 Conflict`, and the installed version keeps running. Update it from the registry, or remove it and add it again from the URL. A plugin installed from a URL records no publisher and may be pointed at a new one.
 
-A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
+A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, a host for `network:request`, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections`, `accepted_hosts` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
 
 A reload whose manifest now names another plugin id is refused with `400 Bad Request`. Add that plugin as a new one instead.
+
+A plugin that's installed but not loaded reloads from the source its row records, as a restart would, so a reload is how to bring back one that failed at boot.
 
 ```json
 {
   "url": "https://example.com/plugins/example-search/manifest.json",
   "accepted_capabilities": ["secrets:read", "network:request"],
   "accepted_collections": {},
-  "accepted_lexicons": []
+  "accepted_lexicons": [],
+  "accepted_hosts": ["search.example.com"]
 }
 ```
 

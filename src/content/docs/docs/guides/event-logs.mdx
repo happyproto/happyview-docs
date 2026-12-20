@@ -224,7 +224,7 @@ A tombstone is written for every deleted, taken-down or suspended account, but t
 | `domain.created`, `domain.deleted`, `domain.primary_changed` | info | Domain URL | `id` |
 | `external_auth.refreshed` | info | Plugin id | `expires_at` |
 | `external_auth.refresh_failed` | warn | Plugin id | `reason` |
-| `plugin.added`, `plugin.reloaded` | info | Plugin id | `url`, or `registry` (`did`, `name`, `channel`, `version`); `capabilities` when the operator consented to them; `lexicons` (`added`, `updated`, `held_elsewhere`, `dropped`) when the plugin's lexicons changed, an id it ships is the operator's, or it stopped shipping one |
+| `plugin.added`, `plugin.reloaded` | info | Plugin id | `url`, or `registry` (`did`, `name`, `channel`, `version`); `capabilities` when the operator consented to them, with `collections` and `hosts` when any were; `lexicons` (`added`, `updated`, `held_elsewhere`, `dropped`) when the plugin's lexicons changed, an id it ships is the operator's, or it stopped shipping one |
 | `plugin.secrets_updated` | info | Plugin id | none |
 | `plugin.allowed_hosts_updated` | info | Plugin id | `allowed_hosts` |
 | `plugin.settings_updated` | info | Plugin id | `keys`, the settings the operator set |
