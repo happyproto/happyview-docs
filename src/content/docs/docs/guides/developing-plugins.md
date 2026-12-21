@@ -685,6 +685,7 @@ The two `host_records_index_*` imports answer with the record imports' codes (`I
 - `BAD_INPUT`: the spec doesn't decode, or is invalid.
 - `AUTH_REQUIRED`: the session died.
 - `PDS_ERROR`: the PDS rejected the write or procedure, or the service it relayed to rejected the procedure.
+- `ACCOUNT_MOVED`: the PDS answered that the account is deactivated there, and the account's DID document names another PDS. The session's tokens only work at the PDS that issued them, so the user has to sign in again.
 - `XRPC_ERROR`: the local handler or proxy rejected the call.
 - `HOST_ERROR`: a failure with no PDS or XRPC status to report.
 
