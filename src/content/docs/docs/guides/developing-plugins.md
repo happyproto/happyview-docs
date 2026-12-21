@@ -785,9 +785,9 @@ The imports above reach spaces this instance hosts. The imports below reach spac
 | `host_caller_space_get_record` | `spaces:read` | `{space, repo, collection, rkey}` → the `com.atproto.space.getRecord` answer, or null when there is no such record |
 | `host_caller_space_list_records` | `spaces:read` | `{space, repo, collection, limit?, cursor?}` → the `com.atproto.space.listRecords` answer |
 | `host_caller_space_list_writers` | `spaces:read` | `{space, limit?, cursor?}` → the `com.atproto.space.listWriters` answer from the space's host: the repos in the space and each one's latest revision |
-| `host_caller_space_create_record` | `spaces:write:remote` | `{space, collection, rkey?, record, validate?}` → `{uri, cid}` |
-| `host_caller_space_put_record` | `spaces:write:remote` | `{space, collection, rkey, record, validate?}` → `{uri, cid}` |
-| `host_caller_space_delete_record` | `spaces:write:remote` | `{space, collection, rkey}` → the PDS's answer |
+| `host_caller_space_create_record` | `spaces:write` | `{space, collection, rkey?, record, validate?}` → `{uri, cid}` |
+| `host_caller_space_put_record` | `spaces:write` | `{space, collection, rkey, record, validate?}` → `{uri, cid}` |
+| `host_caller_space_delete_record` | `spaces:write` | `{space, collection, rkey}` → the PDS's answer |
 
 `space` is the space's URI, in either form. `repo` is the DID of the member whose copy of the space holds the records, read from that member's PDS. Answers are passed on as the PDS or host sent them.
 
