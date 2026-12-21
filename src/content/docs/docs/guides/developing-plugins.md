@@ -777,19 +777,27 @@ Errors reaching the guest: `SPACES_DISABLED` (the `spaces_enabled` feature flag 
 
 #### Spaces on other hosts
 
-The imports above reach spaces this instance hosts. Three more `spaces:read` imports read spaces that live anywhere else, such as a group's spaces on its group host. They act as the script's caller and need the caller's session, so they fail with `NO_SESSION` from a script that has none. A signed-in caller's query has one.
+The imports above reach spaces this instance hosts. The imports below reach spaces that live anywhere else, such as a group's spaces on its group host. They act as the script's caller and need the caller's session, so they fail with `NO_SESSION` from a script that has none. A signed-in caller's query has one, for reads only.
 
 | Import | Capability | Spec → result |
 | --- | --- | --- |
 | `host_caller_spaces_list` | `spaces:read` | `{space_type?, space_did?, limit?, cursor?}` → the `com.atproto.space.listSpaces` answer from the caller's own PDS: the spaces they belong to |
 | `host_caller_space_get_record` | `spaces:read` | `{space, repo, collection, rkey}` → the `com.atproto.space.getRecord` answer, or null when there is no such record |
 | `host_caller_space_list_records` | `spaces:read` | `{space, repo, collection, limit?, cursor?}` → the `com.atproto.space.listRecords` answer |
+| `host_caller_space_list_writers` | `spaces:read` | `{space, limit?, cursor?}` → the `com.atproto.space.listWriters` answer from the space's host: the repos in the space and each one's latest revision |
+| `host_caller_space_create_record` | `spaces:write:remote` | `{space, collection, rkey?, record, validate?}` → `{uri, cid}` |
+| `host_caller_space_put_record` | `spaces:write:remote` | `{space, collection, rkey, record, validate?}` → `{uri, cid}` |
+| `host_caller_space_delete_record` | `spaces:write:remote` | `{space, collection, rkey}` → the PDS's answer |
 
 `space` is the space's URI, in either form. `repo` is the DID of the member whose copy of the space holds the records, read from that member's PDS. Answers are passed on as the PDS or host sent them.
 
+To read across a space, list its writers with `host_caller_space_list_writers`, then read each writer's records. `cursor` there is a space revision: pass the last one you saw to get only the repos updated since. A host from before `listWriters` is asked with `listRepos`.
+
+The three writes go to the caller's own PDS, which keeps their repo in the space, and only ever write the caller's own repo. A query's read-only session can't write, and fails with `NO_SESSION`. The app's sign-in must grant a space scope that covers writing the collection, such as `space:com.example.board?authority=*&collection=com.example.post`. Where this instance knows the session's scopes, which it does for an app's session, a write without one fails with `NOT_AUTHORIZED` before anything is sent. Otherwise, the PDS refuses it.
+
 To read a space, HappyView asks the caller's PDS for a delegation token. It trades that token at the space's host for a space credential, attesting as this instance's OAuth client, and signs each read with the key the credential is bound to. That only works when the app's sign-in grants a space scope covering the space, such as `space:org.atgrp.members?authority=*`. Without one, the caller's PDS refuses and the import fails with `NOT_AUTHORIZED`. A credential is kept for at most five minutes, and only for the caller and space it was issued for. Records aren't cached, so a member who loses access loses it on the next read.
 
-These imports aren't gated by the `spaces_enabled` feature flag, since they don't use this instance's own spaces. Errors reaching the guest: `NO_SESSION`, `NOT_AUTHORIZED` (not a member, or the sign-in doesn't grant the space), `NOT_FOUND` (no such space, or a DID that doesn't resolve), `BAD_INPUT` (a URI that doesn't name a space by DID), `PDS_ERROR` (any other refusal from the PDS or host), `HOST_ERROR`, and `FORBIDDEN`.
+These imports aren't gated by the `spaces_enabled` feature flag, since they don't use this instance's own spaces. Errors reaching the guest: `NO_SESSION`, `NOT_AUTHORIZED` (not a member, or the sign-in doesn't grant the space or the write), `NOT_FOUND` (no such space, or a DID that doesn't resolve), `BAD_INPUT` (a URI that doesn't name a space by DID), `PDS_ERROR` (any other refusal from the PDS or host), `HOST_ERROR`, and `FORBIDDEN`.
 
 ### Using a library from a script
 
