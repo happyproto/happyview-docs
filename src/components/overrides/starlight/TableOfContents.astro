@@ -17,10 +17,12 @@ const { toc } = Astro.locals.starlightRoute;
 }
 
 <script>
-	import { onPage } from '../../../scripts/lifecycle';
+	import { onPage } from '@happyview/design-system/behaviors';
 	import { setUpToc } from './toc';
 
-	onPage((signal) => {
-		document.querySelectorAll<HTMLElement>('starlight-toc').forEach((toc) => setUpToc(toc, signal));
+	onPage(() => {
+		const controller = new AbortController();
+		document.querySelectorAll<HTMLElement>('starlight-toc').forEach((toc) => setUpToc(toc, controller.signal));
+		return () => controller.abort();
 	});
 </script>

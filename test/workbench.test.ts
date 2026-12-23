@@ -48,22 +48,22 @@ describe('trees', () => {
     ]);
   });
 
-  test('renders an hp-tree, folding a chain of single folders into one row', () => {
+  test('renders a wb-tree, folding a chain of single folders into one row', () => {
     const page = render(fence('text', drawn));
-    expect(byClass(page, 'hp-tree')).toHaveLength(1);
-    const fold = byClass(page, 'hp-tree-fold');
+    expect(byClass(page, 'wb-tree')).toHaveLength(1);
+    const fold = byClass(page, 'wb-tree-fold');
     expect(fold.map(text)).toEqual(['/lexicons/com/example/']);
-    const rows = byClass(page, 'hp-tree-row');
+    const rows = byClass(page, 'wb-tree-row');
     expect(rows.find((r) => text(r).startsWith('hello.lua'))?.properties.dataType).toBe('script');
     expect(rows.find((r) => text(r).startsWith('happyview.toml'))?.properties.dataType).toBe('config');
-    expect(byClass(page, 'hp-tree-note').map(text)).toEqual(['settings, interpreters and libraries']);
-    expect(byClass(page, 'hp-tree-dim').map(text)).toEqual(['.env.example']);
+    expect(byClass(page, 'wb-tree-note').map(text)).toEqual(['settings, interpreters and libraries']);
+    expect(byClass(page, 'wb-tree-dim').map(text)).toEqual(['.env.example']);
   });
 
   test('leaves a text fence that draws no tree alone', () => {
     const page = render(fence('text', 'hpy happyview dev [--locked]'));
-    expect(byClass(page, 'hp-tree')).toHaveLength(0);
-    expect(byClass(page, 'hp-term')).toHaveLength(0);
+    expect(byClass(page, 'wb-tree')).toHaveLength(0);
+    expect(byClass(page, 'wb-term')).toHaveLength(0);
   });
 });
 
@@ -73,10 +73,10 @@ describe('terminals', () => {
     expect(copy).toBe('cd my-app\ncurl -X POST "http://x" \\\n  -H "$AUTH"');
     const kinds = lines.map((l) => ([] as unknown[]).concat(l.properties.className));
     expect(kinds).toEqual([
-      ['hp-term-line', 'hp-term-comment'],
-      ['hp-term-line', 'hp-term-cmd'],
-      ['hp-term-line', 'hp-term-cmd'],
-      ['hp-term-line'],
+      ['wb-term-line', 'wb-term-comment'],
+      ['wb-term-line', 'wb-term-cmd'],
+      ['wb-term-line', 'wb-term-cmd'],
+      ['wb-term-line'],
     ]);
   });
 
@@ -85,23 +85,23 @@ describe('terminals', () => {
     const classed = (name: string) => elements({ type: 'root', children: [line!] }).filter((e) =>
       ([] as unknown[]).concat(e.properties.className ?? []).includes(name),
     );
-    expect(classed('hp-term-program').map(text)).toEqual(['hpy']);
-    expect(classed('hp-term-flag').map(text)).toEqual(['--locked']);
-    expect(classed('hp-term-string').map(text)).toEqual(["'a b'"]);
+    expect(classed('wb-term-program').map(text)).toEqual(['hpy']);
+    expect(classed('wb-term-flag').map(text)).toEqual(['--locked']);
+    expect(classed('wb-term-string').map(text)).toEqual(["'a b'"]);
   });
 
   test('a fence right after a command is its result', () => {
     const page = render(fence('sh', "curl 'http://127.0.0.1:3000/xrpc/com.example.hello?name=Ada'") + '\n' + fence('text', '{"message":"Hello, Ada!"}'));
-    expect(byClass(page, 'hp-term')).toHaveLength(1);
-    expect(byClass(page, 'hp-term-result').map(text).join('')).toContain('Hello, Ada!');
+    expect(byClass(page, 'wb-term')).toHaveLength(1);
+    expect(byClass(page, 'wb-term-result').map(text).join('')).toContain('Hello, Ada!');
   });
 
   test('a fence one sentence after a command is its output, in a terminal of its own', () => {
     const page = render(fence('sh', 'hpy happyview dev') + '\nWhen it is ready, it prints:\n\n' + fence('text', 'dashboard: http://127.0.0.1:3000/dashboard/'));
-    const terms = byClass(page, 'hp-term');
+    const terms = byClass(page, 'wb-term');
     expect(terms).toHaveLength(2);
-    expect(text(byClass(page, 'hp-term-result-label')[0]!)).toBe('Output');
-    expect(byClass(page, 'hp-term-copy')).toHaveLength(1);
+    expect(text(byClass(page, 'wb-term-result-label')[0]!)).toBe('Output');
+    expect(byClass(page, 'wb-term-copy')).toHaveLength(1);
   });
 
   test('names the states hpy prints', () => {
@@ -115,9 +115,9 @@ describe('terminals', () => {
 describe('editors', () => {
   test('a fence whose first line names its file opens in an editor, without that line', () => {
     const page = render(fence('lua', '-- src/lexicons/com/example/hello.lua\nfunction handle(input, ctx)\nend'));
-    expect(byClass(page, 'hp-editor')).toHaveLength(1);
-    expect(text(byClass(page, 'hp-editor-tab')[0]!)).toBe('hello.lua');
-    expect(byClass(page, 'hp-editor-tab')[0]!.properties.dataType).toBe('script');
+    expect(byClass(page, 'wb-editor')).toHaveLength(1);
+    expect(text(byClass(page, 'wb-editor-tab')[0]!)).toBe('hello.lua');
+    expect(byClass(page, 'wb-editor-tab')[0]!.properties.dataType).toBe('script');
     const code = elements(page).find((e) => e.tagName === 'code')!;
     expect(text(code)).toBe('function handle(input, ctx)\nend\n');
   });
@@ -140,8 +140,8 @@ describe('terminal bars and output', () => {
   // Printed local addresses stay text: the site's link check refuses local links.
   test('output alone is a result with no bar', () => {
     const page = render(fence('sh', 'hpy happyview dev') + '\nIt prints:\n\n' + fence('text', 'dashboard: http://127.0.0.1:3000/dashboard/'));
-    const [, outputOnly] = byClass(page, 'hp-term');
-    expect(byClass({ type: 'root', children: [outputOnly!] }, 'hp-term-bar')).toHaveLength(0);
+    const [, outputOnly] = byClass(page, 'wb-term');
+    expect(byClass({ type: 'root', children: [outputOnly!] }, 'wb-term-bar')).toHaveLength(0);
     expect(elements({ type: 'root', children: [outputOnly!] }).some((e) => e.tagName === 'a')).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 ---
-// Starlight 0.42.7, src/components/MobileTableOfContents.astro
-import { Icon } from '@astrojs/starlight/components';
+// Starlight 0.42.7, src/components/MobileTableOfContents.astro, with
+// HappyUI's chevron.
+import Icon from '@happyview/design-system/astro/Icon.astro';
 import TableOfContentsList from './TableOfContentsList.astro';
 
 const { toc } = Astro.locals.starlightRoute;
@@ -14,7 +15,7 @@ const { toc } = Astro.locals.starlightRoute;
 					<summary id="starlight__on-this-page--mobile" class="sl-flex">
 						<span class="toggle sl-flex">
 							{Astro.locals.t('tableOfContents.onThisPage')}
-							<Icon name={'right-caret'} class="caret" size="1rem" />
+							<Icon name="chevron-right" class="caret" />
 						</span>
 						<span class="display-current" />
 					</summary>
@@ -34,8 +35,8 @@ const { toc } = Astro.locals.starlightRoute;
 			z-index: var(--sl-z-index-toc);
 			top: calc(var(--sl-nav-height) - 1px);
 			inset-inline: 0;
-			border-top: 1px solid var(--sl-color-gray-5);
-			background-color: var(--sl-color-bg-nav);
+			border-top: 1px solid var(--hv-border);
+			background-color: var(--hv-bg);
 		}
 		@media (min-width: 50rem) {
 			nav {
@@ -47,9 +48,9 @@ const { toc } = Astro.locals.starlightRoute;
 			gap: 0.5rem;
 			align-items: center;
 			height: var(--sl-mobile-toc-height);
-			border-bottom: 1px solid var(--sl-color-hairline-shade);
+			border-bottom: 1px solid var(--hv-border);
 			padding: 0.5rem 1rem;
-			font-size: var(--sl-text-xs);
+			font-size: var(--hv-text-xs);
 			outline-offset: var(--sl-outline-offset-inside);
 		}
 		summary::marker,
@@ -62,23 +63,23 @@ const { toc } = Astro.locals.starlightRoute;
 			gap: 1rem;
 			align-items: center;
 			justify-content: space-between;
-			border: 1px solid var(--sl-color-gray-5);
+			border: 1px solid var(--hv-border);
 			border-radius: 0.5rem;
 			padding-block: 0.5rem;
 			padding-inline-start: 0.75rem;
 			padding-inline-end: 0.5rem;
 			line-height: 1;
-			background-color: var(--sl-color-black);
+			background-color: var(--hv-surface);
 			user-select: none;
 			cursor: pointer;
 		}
 		details[open] .toggle {
-			color: var(--sl-color-white);
-			border-color: var(--sl-color-accent);
+			color: var(--hv-fg);
+			border-color: var(--hv-accent);
 		}
 		details .toggle:hover {
-			color: var(--sl-color-white);
-			border-color: var(--sl-color-gray-2);
+			color: var(--hv-fg);
+			border-color: var(--hv-muted);
 		}
 
 		:global([dir='rtl']) .caret {
@@ -92,25 +93,25 @@ const { toc } = Astro.locals.starlightRoute;
 			white-space: nowrap;
 			text-overflow: ellipsis;
 			overflow: hidden;
-			color: var(--sl-color-white);
+			color: var(--hv-fg);
 		}
 
 		.dropdown {
 			--border-top: 1px;
 			margin-top: calc(-1 * var(--border-top));
-			border: var(--border-top) solid var(--sl-color-gray-6);
-			border-top-color: var(--sl-color-hairline-shade);
+			border: var(--border-top) solid var(--hv-border);
+			border-top-color: var(--hv-border);
 			max-height: calc(85vh - var(--sl-nav-height) - var(--sl-mobile-toc-height));
 			overflow-y: auto;
-			background-color: var(--sl-color-black);
-			box-shadow: var(--sl-shadow-md);
+			background-color: var(--hv-surface);
+			box-shadow: var(--hv-shadow-pop);
 			overscroll-behavior: contain;
 		}
 	}
 </style>
 
 <script>
-	import { onPage } from '../../../scripts/lifecycle';
+	import { onPage } from '@happyview/design-system/behaviors';
 	import { setUpToc } from './toc';
 
 	const setUp = (toc: HTMLElement, signal: AbortSignal) => {
@@ -152,7 +153,9 @@ const { toc } = Astro.locals.starlightRoute;
 		);
 	};
 
-	onPage((signal) => {
-		document.querySelectorAll<HTMLElement>('mobile-starlight-toc').forEach((toc) => setUp(toc, signal));
+	onPage(() => {
+		const controller = new AbortController();
+		document.querySelectorAll<HTMLElement>('mobile-starlight-toc').forEach((toc) => setUp(toc, controller.signal));
+		return () => controller.abort();
 	});
 </script>
