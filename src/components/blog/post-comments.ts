@@ -1,4 +1,4 @@
-import { onVisible } from '../../scripts/lifecycle';
+import { onVisible } from '@happyview/design-system/behaviors';
 import {
   type ParentPost,
   type Platform,
@@ -174,6 +174,7 @@ function mount(section: HTMLElement, signal: AbortSignal) {
 }
 
 onVisible('[data-comments]', (section) => {
+  if (!(section instanceof HTMLElement)) return;
   const controller = new AbortController();
   mount(section, controller.signal);
   return () => controller.abort();

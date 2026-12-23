@@ -29,43 +29,13 @@ body {
   line-height: 1.4;
 }
 
-/* The logotype is wider than tall, so it's sized by its height. */
+/* The face beside the wordmark needs more height than HappyUI's logotype. */
 .hv-root .hv-site-home .hv-logotype {
-  inline-size: auto;
   block-size: 40px;
 }
-
-/* Five links and three controls don't fit one row below 50rem, the width
-   the docs' sidebar folds at too, so the links take a row of their own
-   there, as HappyUI's header does below 640px. */
 @media (max-width: 49.99rem) {
-  .hv-root:has(.hv-site-nav) {
-    --hv-topbar-h: 102px;
-  }
-  .hv-root .hv-site-header-inner {
-    flex-wrap: wrap;
-    row-gap: 0;
-    height: auto;
-    min-height: calc(var(--hv-topbar-h) - 1px);
-  }
-  .hv-root .hv-site-home {
-    height: 56px;
-  }
   .hv-root .hv-site-home .hv-logotype {
     block-size: 34px;
-  }
-  .hv-root .hv-site-nav {
-    order: 3;
-    width: calc(100% + 2 * var(--hv-site-gutter));
-    height: 44px;
-    margin-inline: calc(-1 * var(--hv-site-gutter));
-    padding-inline: var(--hv-space-1);
-    border-top: 1px solid var(--hv-border);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .hv-root .hv-site-nav + .hv-site-actions {
-    margin-left: auto;
   }
 }
 

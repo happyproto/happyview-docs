@@ -15,12 +15,11 @@ interface Props {
 const { path, skipTo } = Astro.props;
 ---
 
-<SiteHeader links={[...nav]} current={currentLink(path)} skipTo={skipTo}>
+<SiteHeader links={[...nav]} current={currentLink(path)} skipTo={skipTo} wrapAt="50rem">
   <Logotype slot="brand" svg={logotype} alt="HappyView" />
   <Fragment slot="actions">
     <slot name="search" />
     <ThemeSwitch storageKey={THEME_KEY} />
-    <script is:inline>window.__site?.theme();</script>
     <slot name="menu" />
   </Fragment>
 </SiteHeader>

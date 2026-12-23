@@ -1,7 +1,6 @@
 import type { Agent } from '@atproto/api';
 import type { BrowserOAuthClient, OAuthSession } from '@atproto/oauth-client-browser';
-import { toast } from '@happyview/design-system/behaviors';
-import { onVisible } from '../../scripts/lifecycle';
+import { onVisible, toast } from '@happyview/design-system/behaviors';
 
 type Action = 'recommend' | 'subscribe';
 
@@ -287,6 +286,7 @@ const authFor = (page: HTMLElement) => {
 };
 
 onVisible('[data-engagement]', (root) => {
+  if (!(root instanceof HTMLElement)) return;
   const controller = new AbortController();
   void authFor(document.body).then((auth) => {
     if (!controller.signal.aborted) mount(root, auth, controller.signal);

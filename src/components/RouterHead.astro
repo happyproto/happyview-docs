@@ -9,22 +9,17 @@ import { THEME_KEY } from '../site';
 ---
 
 <ThemeScript storageKey={THEME_KEY} />
-{/* The search shortcut names the key the reader's keyboard has, and the
-    theme switch shows the stored choice before it paints. A swap replaces
-    both, so they're set again after each one. */}
+{/* The search shortcut names the key the reader's keyboard has. A swap
+    replaces <html>'s attributes, so it's set again after each one. */}
 <script is:inline>
   (() => {
     if (window.__site) return;
     const apple = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform);
     const site = (window.__site = {
       keys: () => apple && (document.documentElement.dataset.keys = 'apple'),
-      theme: () => {
-        const theme = document.documentElement.dataset.theme ?? 'system';
-        for (const radio of document.querySelectorAll('[data-hv-theme-switch] input')) radio.checked = radio.value === theme;
-      },
     });
     site.keys();
-    document.addEventListener('astro:after-swap', () => (site.keys(), site.theme()));
+    document.addEventListener('astro:after-swap', site.keys);
   })();
 </script>
 <ClientRouter />
