@@ -50,7 +50,8 @@ const mark = (page) => page.evaluate(() => (window.__unswapped = true));
 const swapped = (page) => page.evaluate(() => window.__unswapped === true);
 
 // What the page holds on to: the listeners on window and document, and how many
-// page bodies are still in memory. A page that is let go is collected.
+// page bodies are still in memory. A page that is let go is collected, though
+// not always by the first count.
 const holdings = async (cdp) => {
   const objectGroup = 'holdings';
   const counts = {};
@@ -487,9 +488,10 @@ try {
     await round();
     await round();
     const later = await holdings(cdp);
-    for (const held of ['window', 'document', 'bodies']) {
+    for (const held of ['window', 'document']) {
       if (first[held] !== later[held]) fail(check, `${held} went from [${first[held]}] to [${later[held]}]`);
     }
+    if (Number(later.bodies) > Number(first.bodies)) fail(check, `bodies went from ${first.bodies} to ${later.bodies}`);
   });
 
   await context.close();
