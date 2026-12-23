@@ -8,7 +8,7 @@
 :root {
   /* The site header's heights with its rule, one row and then two
      (site.css). */
-  --sl-nav-height: 58px;
+  --sl-nav-height: 57px;
 }
 @media (max-width: 49.99rem) {
   :root {
@@ -17,7 +17,7 @@
 }
 
 .hv-root {
-  --hv-topbar-h: calc(var(--sl-nav-height) - 1px);
+  --hv-topbar-h: var(--sl-nav-height);
 
   --sl-color-white: var(--hv-fg);
   --sl-color-gray-1: var(--hv-fg);

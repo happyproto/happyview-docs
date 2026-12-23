@@ -40,13 +40,13 @@ body {
    there, as HappyUI's header does below 640px. */
 @media (max-width: 49.99rem) {
   .hv-root:has(.hv-site-nav) {
-    --hv-topbar-h: 101px;
+    --hv-topbar-h: 102px;
   }
   .hv-root .hv-site-header-inner {
     flex-wrap: wrap;
     row-gap: 0;
     height: auto;
-    min-height: var(--hv-topbar-h);
+    min-height: calc(var(--hv-topbar-h) - 1px);
   }
   .hv-root .hv-site-home {
     height: 56px;
