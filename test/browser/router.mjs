@@ -96,15 +96,21 @@ const step = async (name, run) => {
   }
 };
 
-try {
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
-    permissions: ['clipboard-read', 'clipboard-write'],
-  });
+// Other sites answer empty, so the blog's comments never wait on the network.
+const newContext = async (options) => {
+  const context = await browser.newContext(options);
   await context.route(
     (url) => url.origin !== new URL(base).origin,
     (route) => route.fulfill({ status: 204 }),
   );
+  return context;
+};
+
+try {
+  const context = await newContext({
+    viewport: { width: 1280, height: 800 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
   const desktop = (name, run) =>
     step(name, async () => {
       const page = await context.newPage();
@@ -165,6 +171,7 @@ try {
   await desktop('Cmd+K after the blog', async (page) => {
     await page.goto(`${base}/docs/`);
     await mark(page);
+    const home = await page.textContent('h1#_top');
     await go(page, '/blog/');
     const loaded = pageLoad(page);
     await page.keyboard.press('ControlOrMeta+k');
@@ -177,7 +184,7 @@ try {
     await page.goBack();
     await back;
     const title = await page.textContent('h1#_top');
-    if (new URL(page.url()).pathname !== '/docs/' || title !== 'Introduction') fail(check, `back from the FAQ showed "${title}" at ${page.url()}`);
+    if (new URL(page.url()).pathname !== '/docs/' || title !== home) fail(check, `back from the FAQ showed "${title}" at ${page.url()}`);
     await go(page, '/blog/');
     await go(page, '/docs/');
     await page.keyboard.press('ControlOrMeta+k');
@@ -344,7 +351,7 @@ try {
   await context.close();
 
   await step('theme across page types', async () => {
-    const dark = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 800 } });
+    const dark = await newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 800 } });
     const themed = await dark.newPage();
     watch(themed, () => check);
     for (const stored of ['light', '']) {
@@ -380,7 +387,7 @@ try {
   });
 
   await step('reduced motion', async () => {
-    const still = await browser.newContext({ reducedMotion: 'reduce' });
+    const still = await newContext({ reducedMotion: 'reduce' });
     const calm = await still.newPage();
     watch(calm, () => check);
     await calm.goto(`${base}/docs/`);
@@ -398,7 +405,7 @@ try {
   });
 
   await step('mobile menu', async () => {
-    const phone = await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+    const phone = await newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
     const mobile = await phone.newPage();
     watch(mobile, () => check);
     await mobile.goto(`${base}/docs/`);
