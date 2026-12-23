@@ -14,26 +14,34 @@ import { footer } from '../../site';
 </div>
 
 <script>
+  import { onPage } from '../../scripts/lifecycle';
+
   // A terminal's Copy button copies its commands, without the "$" or the
   // comments. It is hidden until this runs, since without it the button
   // would do nothing.
-  const status = document.querySelector<HTMLElement>('[data-term-status]');
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.hp-term-copy[data-copy]')) {
-    button.hidden = false;
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy ?? '');
-        button.textContent = 'Copied';
-        if (status) status.textContent = 'Copied the commands';
-      } catch {
-        button.textContent = 'Copy failed';
-      }
-      setTimeout(() => {
-        button.textContent = 'Copy';
-        if (status) status.textContent = '';
-      }, 2000);
-    });
-  }
+  onPage((signal) => {
+    const status = document.querySelector<HTMLElement>('[data-term-status]');
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.hp-term-copy[data-copy]')) {
+      button.hidden = false;
+      button.addEventListener(
+        'click',
+        async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? '');
+            button.textContent = 'Copied';
+            if (status) status.textContent = 'Copied the commands';
+          } catch {
+            button.textContent = 'Copy failed';
+          }
+          setTimeout(() => {
+            button.textContent = 'Copy';
+            if (status) status.textContent = '';
+          }, 2000);
+        },
+        { signal },
+      );
+    }
+  });
 </script>
 
 <style>

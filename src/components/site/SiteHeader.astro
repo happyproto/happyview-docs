@@ -38,27 +38,41 @@ const path = Astro.url.pathname;
 </header>
 
 <script>
-  // Search lives on the docs, so the shortcut opens it there.
-  addEventListener('keydown', (event: KeyboardEvent) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
-      event.preventDefault();
-      location.href = '/docs/?search';
-    }
-  });
+  import { navigate } from 'astro:transitions/client';
+  import { onPage } from '../../scripts/lifecycle';
 
-  // The docs' theme picker stores its choice under the same key.
-  const picker = document.querySelector<HTMLSelectElement>('[data-theme-picker]');
-  if (picker) {
+  onPage((signal) => {
+    if (!document.querySelector('.mk-header')) return;
+
+    // Search lives on the docs, so the shortcut opens it there.
+    addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+          event.preventDefault();
+          navigate('/docs/?search');
+        }
+      },
+      { signal },
+    );
+
+    // The docs' theme picker stores its choice under the same key.
+    const picker = document.querySelector<HTMLSelectElement>('[data-theme-picker]');
+    if (!picker) return;
     picker.value = document.documentElement.dataset.theme ?? 'auto';
-    picker.addEventListener('change', () => {
-      const theme = picker.value;
-      if (theme === 'auto') delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = theme;
-      try {
-        localStorage.setItem('starlight-theme', theme === 'auto' ? '' : theme);
-      } catch {}
-    });
-  }
+    picker.addEventListener(
+      'change',
+      () => {
+        const theme = picker.value;
+        if (theme === 'auto') delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = theme;
+        try {
+          localStorage.setItem('starlight-theme', theme === 'auto' ? '' : theme);
+        } catch {}
+      },
+      { signal },
+    );
+  });
 </script>
 
 <style>
