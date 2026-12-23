@@ -1,6 +1,6 @@
 # happyview.dev
 
-The website and documentation for [HappyView](https://github.com/gamesgamesgamesgamesgames/happyview): the landing page, the docs and the blog. It is an [Astro](https://astro.build) site, with the docs on [Starlight](https://starlight.astro.build), styled with the HappyProto design system (`@happyview/design-system`), and deployed to [wisp.place](https://wisp.place).
+The website and documentation for [HappyView](https://github.com/gamesgamesgamesgamesgames/happyview): the landing page, the docs and the blog. It is an [Astro](https://astro.build) site, with the docs on [Starlight](https://starlight.astro.build), styled with HappyUI from the HappyProto design system (`@happyview/design-system`), and deployed to [wisp.place](https://wisp.place).
 
 ## Working on it
 
@@ -19,8 +19,10 @@ bun run test:browser  # search and the client router in Chromium; run after a bu
 - `src/content/blog/` holds the blog posts. A post's file name is its URL.
 - `src/content/landing/` holds the landing page's copy and the sample project it shows.
 - `src/redirects.json` maps every URL the old site served to its new home: the old root URLs and the `/docs/v2/` pages go to the same page on v2.happyview.dev, and the few old root URLs that only held v3 pages go to those pages under `/docs/`. The build writes it to `dist/_redirects` for wisp.place, and `test/legacy-urls.test.ts` checks that every URL in `test/legacy-urls.txt` still answers.
-- Pages change through Astro's client router, so a page's script runs through `onPage` (`src/scripts/lifecycle.ts`), which sets it up on each page and tears it down before the next. The blog's controls and comments are Astro components whose scripts use `whenVisible`, from the same module, to load once they scroll into view. `src/components/overrides/starlight/` holds Starlight components reworked for it, copied from the Starlight version in `version.ts`; a test fails when the installed Starlight differs, so an upgrade means comparing them first.
-- `src/styles/marketing.css` holds the rules this site uses from happyproto.at's stylesheet. `src/styles/docs.css` points Starlight's colours and type at the design system's tokens.
+- Pages change through Astro's client router, so a page's script runs through the design system's `onPage` (`@happyview/design-system/behaviors`): its setup runs on each page and returns what to undo before the next. The blog's controls and comments are Astro components whose scripts use `onVisible` (`src/scripts/lifecycle.ts`), built on it, to load once they scroll into view. `src/components/overrides/starlight/` holds Starlight components reworked for it, copied from the Starlight version in `version.ts`; a test fails when the installed Starlight differs, so an upgrade means comparing them first.
+- Every page has the same header and footer (`src/components/site/`), HappyUI's `SiteHeader` and `SiteFooter` with HappyView's logotype (`src/assets/logotype.svg`). The links are in `src/site.ts`. Starlight's own header, footer, and theme picker are overridden with them.
+- The theme is HappyUI's `ThemeSwitch` and `ThemeScript`, under the `starlight-theme` key, on every page. With nothing stored, no page sets `data-theme` and each follows the OS.
+- HappyUI's tokens live on `.hv-root`. The landing page and the blog put it on `<body>` in `src/layouts/Base.astro`; `src/middleware.ts` adds it to Starlight's. `src/styles/site.css` styles the header and footer on both. `src/styles/docs.css` maps Starlight's colours, type, and parts to HappyUI, and styles the workbench pieces `remark-workbench` makes (`wb-term`, `wb-tree`, `wb-editor`).
 
 ## Writing a page
 
