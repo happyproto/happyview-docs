@@ -56,6 +56,7 @@ export default defineConfig({
       ],
       components: {
         Footer: './src/components/overrides/Footer.astro',
+        Head: './src/components/overrides/Head.astro',
         Header: './src/components/overrides/Header.astro',
         MobileMenuFooter: './src/components/overrides/MobileMenuFooter.astro',
         MobileTableOfContents: './src/components/overrides/starlight/MobileTableOfContents.astro',

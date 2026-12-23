@@ -1,0 +1,21 @@
+---
+// The client router, and what has to follow every swap on both kinds of page.
+import { ClientRouter } from 'astro:transitions';
+---
+
+<ClientRouter />
+
+<script>
+  import '../scripts/theme';
+  import '../scripts/sidebar-state';
+</script>
+
+<style is:global>
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+</style>

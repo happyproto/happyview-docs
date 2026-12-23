@@ -5,6 +5,7 @@ import '@happyview/design-system/tokens.css';
 import '@happyview/design-system/components.css';
 import '../styles/focus.css';
 import '../styles/marketing.css';
+import RouterHead from '../components/RouterHead.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import SiteFooter from '../components/site/SiteFooter.astro';
 
@@ -34,6 +35,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:image" content={new URL('/img/og.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
+    <RouterHead />
     {/* The docs' theme picker stores its choice under this key; honour it
         here too, so the site doesn't change theme between pages. */}
     <script is:inline>
