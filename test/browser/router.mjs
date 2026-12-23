@@ -442,6 +442,18 @@ try {
       return [await navigator.clipboard.readText(), await (await fetch(url)).text()];
     });
     if (!markdown[1] || markdown[0] !== markdown[1]) fail(check, 'Copy as Markdown copied something other than the page');
+    if (await page.isVisible('[data-copy-markdown] .copy-fallback')) fail(check, 'the Markdown link showed after a copy that worked');
+    await page.evaluate(() => {
+      const refuse = () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
+      Object.assign(navigator.clipboard, { write: refuse, writeText: refuse });
+    });
+    await page.click('[data-copy-markdown] button');
+    await page.waitForSelector('[data-copy-markdown] .copy-fallback', { state: 'visible' });
+    const fallback = await page.evaluate(() => {
+      const copy = document.querySelector('[data-copy-markdown]');
+      return [copy.querySelector('.copy-fallback').getAttribute('href'), copy.dataset.copyMarkdown];
+    });
+    if (fallback[0] !== fallback[1]) fail(check, 'the Markdown link after a failed copy points somewhere else');
     await go(page, '/docs/architecture/');
     await page.waitForSelector('pre.mermaid svg', { timeout: 15_000 });
   });

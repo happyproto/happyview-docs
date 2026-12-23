@@ -48,8 +48,9 @@ const prereqs = await Promise.all(
   titleProps={{ id: PAGE_TITLE_ID, 'data-pagefind-meta': 'title[data-search-title]', 'data-search-title': searchTitle }}
 >
   {markdownUrl && (
-    <span slot="actions" data-copy-markdown={markdownUrl} data-pagefind-ignore>
+    <span slot="actions" class="copy-page" data-copy-markdown={markdownUrl} data-pagefind-ignore>
       <CopyButton label="Copy as Markdown" />
+      <a class="copy-fallback" href={markdownUrl} data-astro-reload hidden>Open the Markdown</a>
     </span>
   )}
   {prereqs.length > 0 && (
@@ -79,6 +80,17 @@ const prereqs = await Promise.all(
       },
       { signal },
     );
+    for (const copy of document.querySelectorAll<HTMLElement>('[data-copy-markdown]')) {
+      const button = copy.querySelector<HTMLElement>('[data-hv-copy]');
+      const fallback = copy.querySelector<HTMLAnchorElement>('.copy-fallback');
+      if (!button || !fallback) continue;
+      const copies = new MutationObserver(() => {
+        if (button.hasAttribute('data-failed')) fallback.hidden = false;
+        else if (button.hasAttribute('data-copied')) fallback.hidden = true;
+      });
+      copies.observe(button, { attributeFilter: ['data-failed', 'data-copied'] });
+      signal.addEventListener('abort', () => copies.disconnect());
+    }
 
     // On a cold load Starlight has no stored scroll to restore, so the current
     // page can sit far below the fold. The phone's menu is a popover with no
@@ -386,6 +398,16 @@ const prereqs = await Promise.all(
 </script>
 
 <style>
+  .copy-page {
+    display: flex;
+    align-items: center;
+    gap: var(--hv-space-2);
+  }
+  .copy-fallback {
+    color: var(--hv-muted);
+    font-size: var(--hv-text-xs);
+    text-decoration: underline;
+  }
   .prerequisites {
     font-size: var(--hv-text-sm);
   }
