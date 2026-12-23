@@ -1,8 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { EngagementActions } from '../../components/blog/engagement-actions';
-import { PostComments } from '../../components/blog/post-comments';
+import EngagementActions from '../../components/blog/EngagementActions.astro';
+import PostComments from '../../components/blog/PostComments.astro';
 import { PUBLICATION_URI, formatDate } from '../../lib/blog';
 import '../../styles/blog.css';
 
@@ -32,15 +32,15 @@ const { title, description, date, author, tags, atUri } = post.data;
           <time datetime={date.toISOString()}>{formatDate(date)}</time>
           {tags.map((tag) => <span class="hp-tag">{tag}</span>)}
         </div>
-        <EngagementActions client:visible documentUri={atUri} publicationUri={PUBLICATION_URI} />
+        <EngagementActions placement="head" documentUri={atUri} publicationUri={PUBLICATION_URI} />
       </header>
       <div class="post-body">
         <Content />
       </div>
       <footer class="post-foot">
-        <EngagementActions client:visible documentUri={atUri} publicationUri={PUBLICATION_URI} />
+        <EngagementActions placement="foot" documentUri={atUri} publicationUri={PUBLICATION_URI} />
         <hr />
-        <PostComments client:visible atUri={atUri} />
+        {atUri && <PostComments atUri={atUri} />}
       </footer>
     </div>
   </article>

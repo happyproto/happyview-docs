@@ -1,0 +1,140 @@
+---
+import { PLATFORMS } from './thread';
+
+interface Props {
+  atUri: string;
+}
+
+const { atUri } = Astro.props;
+const surface = 'background-color:var(--hp-color-surface)';
+const muted = 'color:var(--hp-color-fg-muted)';
+const ink = 'color:var(--hp-color-fg)';
+const heading = 'color:var(--hp-color-accent-alt)';
+const chosen = 'color:var(--hp-color-accent);background-color:color-mix(in oklab, var(--hp-color-accent) 8%, transparent)';
+const icon = { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
+---
+
+<section data-comments data-at-uri={atUri}>
+  <div class="rounded-lg animate-pulse motion-reduce:animate-none mb-4" style={`width:140px;height:28px;${surface}`} />
+  <div class="rounded-xl animate-pulse motion-reduce:animate-none mb-6" style={`height:120px;${surface}`} />
+  <div class="flex flex-col gap-4">
+    <div class="rounded-xl animate-pulse motion-reduce:animate-none" style={`height:80px;${surface}`} />
+    <div class="rounded-xl animate-pulse motion-reduce:animate-none" style={`height:80px;${surface}`} />
+  </div>
+
+  <template data-template="error">
+    <h2 class="text-2xl font-bold mb-4" style={heading}>Comments</h2>
+    <p class="text-sm" style={muted}>
+      Comments couldn't be loaded. <button type="button" class="hover:underline" style="color:var(--hp-color-accent)">Try again</button>
+    </p>
+  </template>
+
+  <template data-template="header">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-bold" style={heading}>Comments</h2>
+      <div class="relative" data-platforms>
+        <div class="inline-flex rounded-full overflow-hidden" style={`border-width:1px;border-color:var(--hp-color-border);${surface}`}>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-200 hover:opacity-80"
+            style={muted}
+          ><img alt="" width="14" height="14" class="rounded-sm" style="filter:brightness(0) invert(1)" />Join the conversation</a>
+          <button
+            type="button"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-label="Select platform"
+            class="flex items-center px-2.5 py-2 transition-colors duration-200 hover:opacity-80"
+            style={`${muted};border-left-width:1px;border-color:var(--hp-color-border)`}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5" {...icon}><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
+        </div>
+        <div
+          hidden
+          data-menu
+          class="absolute right-0 top-full mt-2 rounded-xl py-1 min-w-[160px]"
+          style={`${surface};border-width:1px;border-color:var(--hp-color-border);box-shadow:0 4px 16px rgb(0 0 0 / 0.25);z-index:30`}
+        >
+          {
+            PLATFORMS.map((p) => (
+              <button
+                type="button"
+                data-platform={p.key}
+                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-sm transition-colors duration-150"
+                style={p.key === 'bluesky' ? chosen : `${muted};background-color:transparent`}
+              >
+                <img src={p.favicon} alt="" width="14" height="14" class="rounded-sm" style="filter:brightness(0) invert(1)" />
+                <span class="flex-1 text-left">{p.name}</span>
+                {p.key === 'bluesky' && (
+                  <svg width="14" height="14" viewBox="0 0 24 24" stroke-width="2.5" {...icon}><polyline points="20 6 9 17 4 12" /></svg>
+                )}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template data-template="parent">
+    <div class="rounded-xl p-5 mb-6" style={`${surface};border-width:1px;border-color:color-mix(in oklab, var(--hp-color-accent) 20%, transparent)`}>
+      <div class="flex items-center gap-2 mb-3">
+        <img data-avatar width="28" height="28" class="rounded-full" />
+        <div class="flex items-center gap-1.5 min-w-0">
+          <a data-name target="_blank" rel="noopener noreferrer" class="text-sm font-medium hover:underline truncate" style={ink} />
+          <span data-handle class="text-xs shrink-0" style={muted} />
+        </div>
+        <time class="ml-auto text-xs shrink-0" style={muted} />
+      </div>
+      <div data-text class="text-sm mb-3" style={ink} />
+      <div class="flex items-center gap-5 text-xs" style={muted}>
+        <span data-count="replyCount" class="inline-flex items-center gap-1">
+          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+        </span>
+        <span data-count="repostCount" class="inline-flex items-center gap-1">
+          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}>
+            <polyline points="17 1 21 5 17 9" />
+            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+            <polyline points="7 23 3 19 7 15" />
+            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+          </svg>
+        </span>
+        <span data-count="likeCount" class="inline-flex items-center gap-1">
+          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}>
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </span>
+      </div>
+    </div>
+  </template>
+
+  <template data-template="empty">
+    <p class="text-center py-8" style={muted}>No comments yet.</p>
+  </template>
+
+  <template data-template="list">
+    <div class="flex flex-col gap-4" />
+  </template>
+
+  <template data-template="comment">
+    <div class="rounded-xl p-4" style={`${surface};border-width:1px;border-color:var(--hp-color-border)`}>
+      <div class="flex items-center gap-2 mb-2">
+        <img data-avatar width="24" height="24" class="rounded-full" />
+        <a data-name target="_blank" rel="noopener noreferrer" class="text-sm font-medium hover:underline" style={ink} />
+        <span data-handle class="text-xs" style={muted} />
+        <time class="ml-auto text-xs" style={muted} />
+      </div>
+      <div data-text class="text-sm" style={ink} />
+    </div>
+  </template>
+
+  <template data-template="link">
+    <a target="_blank" rel="noopener noreferrer" class="hover:underline" style="color:var(--hp-color-accent)" />
+  </template>
+</section>
+
+<script>
+  import './post-comments';
+</script>
