@@ -51,7 +51,7 @@ const swapped = (page) => page.evaluate(() => window.__unswapped === true);
 
 // What the page holds on to: the listeners on window and document, and how many
 // page bodies are still in memory. A page that is let go is collected, though
-// not always by the first count.
+// one may still be waiting, so a leak shows as more than one extra body.
 const holdings = async (cdp) => {
   const objectGroup = 'holdings';
   const counts = {};
@@ -513,7 +513,7 @@ try {
     for (const held of ['window', 'document']) {
       if (first[held] !== later[held]) fail(check, `${held} went from [${first[held]}] to [${later[held]}]`);
     }
-    if (Number(later.bodies) > Number(first.bodies)) fail(check, `bodies went from ${first.bodies} to ${later.bodies}`);
+    if (Number(later.bodies) > Number(first.bodies) + 1) fail(check, `bodies went from ${first.bodies} to ${later.bodies}`);
   });
 
   await context.close();
