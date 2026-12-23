@@ -299,6 +299,28 @@ try {
     if (await page.evaluate(() => document.querySelector('.post-head [data-login] > div')?.inert)) fail(check, 'Recommend answered a click more than once');
   });
 
+  await desktop('hidden stays hidden', async (page) => {
+    await comments(page);
+    const shown = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[hidden]:not([hidden="until-found"])')]
+          .filter((el) => getComputedStyle(el).display !== 'none')
+          .map((el) => el.outerHTML.slice(0, 80)),
+      );
+    await page.goto(`${base}/blog/happyview-2.10/`);
+    await readPost(page);
+    if ((await page.locator('[data-logout][hidden]').count()) === 0) fail(check, 'a signed-out post has no hidden Log out button');
+    for (const [where, step] of [
+      ['a blog post', async () => {}],
+      ['a docs page after a swap', () => go(page, '/docs/')],
+      ['a docs page on a hard load', () => page.goto(`${base}/docs/architecture/`)],
+    ]) {
+      await step();
+      const visible = await shown();
+      if (visible.length) fail(check, `${where} shows hidden elements: ${visible.join(' | ')}`);
+    }
+  });
+
   await desktop('search after a swap', async (page) => {
     await page.goto(`${base}/docs/`);
     await go(page, '/docs/architecture/');
