@@ -1,13 +1,13 @@
 ---
 title: Dead letters
-description: "Admin API endpoints for listing, dismissing, retrying and reindexing events that failed every retry attempt."
+description: "Admin API endpoints for listing, dismissing, retrying, and reindexing events that failed every retry attempt."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Events that failed all retry attempts are stored as dead letters for inspection and manual resolution. Dead letters come from two sources: the legacy record-index path (`happyview_dead_letter_hooks`) and trigger-keyed scripts (`happyview_dead_letter_scripts`). The endpoints below read and act on both tables.
 
-Resolved script dead letters are deleted once they have been resolved for `DEAD_LETTER_RETENTION_DAYS` days (30 by default; see [Configuration](/docs/reference/configuration)). Unresolved ones are kept until an operator dismisses, retries or reindexes them.
+Resolved script dead letters are deleted once they have been resolved for `DEAD_LETTER_RETENTION_DAYS` days (30 by default; see [Configuration](/docs/reference/configuration)). Unresolved ones are kept until an operator dismisses, retries, or reindexes them.
 
 Read endpoints require `dead-letters:read`. Action endpoints (dismiss, retry, reindex) require `dead-letters:manage`.
 
@@ -147,7 +147,7 @@ curl "http://127.0.0.1:3000/admin/dead-letters?limit=10" -H "$AUTH"
 
 Resolved dead letters include a `resolved_at` timestamp. `cursor` is the last row's `created_at`, and is returned only when there are more rows.
 
-For label dead letters, `action` is `"label"`, `lexicon_id` is the script's trigger id, `did` is the labeler's DID and `rkey` is the label value.
+For label dead letters, `action` is `"label"`, `lexicon_id` is the script's trigger id, `did` is the labeler's DID, and `rkey` is the label value.
 
 A dead letter from a plugin's [record script](/docs/guides/developing-plugins#lexicons-and-record-scripts) also has `plugin_id`.
 

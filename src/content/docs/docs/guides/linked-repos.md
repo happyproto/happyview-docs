@@ -77,7 +77,7 @@ function handle(input, ctx)
 end
 ```
 
-`create_record`, `put_record`, `delete_record` and `upload_blob` check scopes locally, before any network call. If a grant lacks the scope one needs, the call fails immediately with a message naming the grant and the missing scope.
+`create_record`, `put_record`, `delete_record`, and `upload_blob` check scopes locally, before any network call. If a grant lacks the scope one needs, the call fails immediately with a message naming the grant and the missing scope.
 
 Every method re-reads the grant from the database. If a grant is revoked or flips to `needs_reauth` while a long-running script is working, the next call it makes is refused.
 

@@ -1,9 +1,9 @@
 ---
 title: "Release"
-description: "How HappyView releases are cut, nightly or by hand: the CI gate, version numbers, binaries and container images."
+description: "How HappyView releases are cut, nightly or by hand: the CI gate, version numbers, binaries, and container images."
 ---
 
-HappyView releases are cut by CI. On `beta`, a push no longer releases anything: a release run does, every night or when started by hand, and only for a commit that already passed CI (see [The release gate](#the-release-gate)). `release/v2` still releases on every push that passes its checks. A release gets a version computed from its commit messages, native binaries, container images and a GitHub release, all from the same run, and the GitHub release stays a draft until the binaries and images exist. The release notes are on the [changelog](/docs/changelog), which is generated from the GitHub releases.
+HappyView releases are cut by CI. On `beta`, a push no longer releases anything: a release run does, every night or when started by hand, and only for a commit that already passed CI (see [The release gate](#the-release-gate)). `release/v2` still releases on every push that passes its checks. A release gets a version computed from its commit messages, native binaries, container images, and a GitHub release, all from the same run, and the GitHub release stays a draft until the binaries and images exist. The release notes are on the [changelog](/docs/changelog), which is generated from the GitHub releases.
 
 Each branch runs the workflow files it carries. The sections from [How a version is chosen](#how-a-version-is-chosen) to [Pull request builds](#pull-request-builds) describe the pipeline on `beta`, the v3 line. [On release/v2](#on-releasev2) lists how the v2 fix line differs.
 
@@ -12,11 +12,11 @@ Each branch runs the workflow files it carries. The sections from [How a version
 | Branch | Kind | Tag form | Container tags it moves |
 | --- | --- | --- | --- |
 | `beta` | Prerelease, v3 | `vX.Y.Z-beta.N` | The version |
-| `release/v2` | Stable, 2.17.x only | `v2.17.Z` | The version, `2.17`, `2` and `latest` |
+| `release/v2` | Stable, 2.17.x only | `v2.17.Z` | The version, `2.17`, `2`, and `latest` |
 | `main` | Stable | `vX.Y.Z` | None until v3 ships stable. It stays at v2.17.0 |
 | `alpha` | Parked and read-only | `vX.Y.Z-alpha.N`, up to `v3.0.0-alpha.67` | None |
 
-Every build is also tagged with its commit's short SHA. A prerelease never moves `<major>.<minor>`, `<major>` or `latest`.
+Every build is also tagged with its commit's short SHA. A prerelease never moves `<major>.<minor>`, `<major>`, or `latest`.
 
 `latest` follows the newest 2.17.x release until v3 ships stable, because `beta` cuts only prereleases. A fix for v2 lands on `beta` first and is cherry-picked into `release/v2`; see [Fix v2 too](/docs/contributing/develop#fix-v2-too). Nothing merges `main` into `beta`.
 
@@ -33,7 +33,7 @@ A release run ignores the `server` input, so starting one never forces a version
 
 ### Every night
 
-The `Nightly release` workflow, `.github/workflows/nightly-release.yml`, starts at 09:23 UTC (03:23 US Central). For `main`, `beta` and `alpha` it:
+The `Nightly release` workflow, `.github/workflows/nightly-release.yml`, starts at 09:23 UTC (03:23 US Central). For `main`, `beta`, and `alpha` it:
 
 - skips the branch if its `ci.yml` predates release runs (it lacks the `NIGHTLY_RELEASE_CONTRACT` marker), or if its head already carries a `v*` tag;
 - leaves the branch alone while a release run for its head is still running;
@@ -46,7 +46,7 @@ Its summary has a row per branch. The workflow fails when:
 - a tagged head's GitHub release is still a draft, because its build failed;
 - a GitHub API call for a branch failed. The other branches are still handled.
 
-A branch whose push run is still running, was cancelled or is missing, or that has a part with untested changes, is listed as **waiting** and doesn't fail the workflow; the next night tries again. To clear a wait caused by a cancelled push run sooner, re-run that push run from the Actions tab. Once it passes, the next release run (nightly or by hand) releases the change.
+A branch whose push run is still running, was cancelled, or is missing, or that has a part with untested changes, is listed as **waiting** and doesn't fail the workflow; the next night tries again. To clear a wait caused by a cancelled push run sooner, re-run that push run from the Actions tab. Once it passes, the next release run (nightly or by hand) releases the change.
 
 GitHub can start scheduled workflows hours late. Nothing in the nightly run depends on the time it starts, so a late run, or a manual run on top of it, releases what is unreleased and nothing twice. A skipped night is caught up the next night, since semantic-release releases every commit since the last tag.
 
@@ -82,10 +82,10 @@ A release run releases a branch head only if CI already passed it. The `ci-gate`
 | passed | releases the parts that passed | starts a release run |
 | a part's tests failed | releases the other parts; the run fails | fails |
 | the head's push run failed | releases nothing; the run fails | fails |
-| the head's push run is running, cancelled or missing | releases nothing | lists the branch as waiting |
+| the head's push run is running, cancelled, or missing | releases nothing | lists the branch as waiting |
 | a part changed after its last complete test | releases the other parts | lists the branch as waiting |
 
-The server's test jobs are `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint` and `portability`.
+The server's test jobs are `unit-tests`, `e2e-tests`, `e2e-tests-sqlite`, `lua-differential`, `frontend`, `playwright`, `lint`, and `portability`.
 
 Once started, a release job is never cancelled.
 
@@ -108,10 +108,10 @@ When `release` cuts a server version, `ci.yml` calls `.github/workflows/release-
 | `native` | Calls the `Release` workflow, `.github/workflows/release.yml`, which builds the native binaries and uploads them to the tag's GitHub release |
 | `images` | A container image for `linux/amd64` and `linux/arm64`, pushed to `ghcr.io/gamesgamesgamesgamesgames/happyview` with the version and short-SHA tags |
 | `publish` | Publishes the GitHub release, which semantic-release created as a draft, once `native` and `images` have succeeded |
-| `tag-moving` | After `publish`: points `<major>.<minor>`, `<major>` and `latest` at the finished multi-architecture image. Each moves only when the version is the highest stable one of its line, never for a prerelease |
+| `tag-moving` | After `publish`: points `<major>.<minor>`, `<major>`, and `latest` at the finished multi-architecture image. Each moves only when the version is the highest stable one of its line, never for a prerelease |
 | `plan-release-records` or `publish-release-records` | The release records, after `publish`; see [Release records](#release-records) |
 
-The `Release` workflow builds the native binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/), with the dashboard compiled in, and uploads them with a shell installer. The targets are macOS (`aarch64` and `x86_64`), Linux with glibc (`x86_64` and `aarch64`) and Linux with musl (`x86_64` and `aarch64`). Every version gets them, betas included.
+The `Release` workflow builds the native binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/), with the dashboard compiled in, and uploads them with a shell installer. The targets are macOS (`aarch64` and `x86_64`), Linux with glibc (`x86_64` and `aarch64`), and Linux with musl (`x86_64` and `aarch64`). Every version gets them, betas included.
 
 If `native` or `images` fails, the run fails and the GitHub release stays a draft, which users and `hpy` don't see. If a job after `publish` fails, `tag-moving` or the release records, the release is already public and the run fails. Either way, the run's summary gives the command that finishes it; see [Rebuild a release](#rebuild-a-release).
 
@@ -143,7 +143,7 @@ To rebuild an existing release's artifacts, or to finish one whose build failed:
 gh workflow run release-artifacts.yml --ref beta -f tag=vX.Y.Z-beta.N
 ```
 
-Dispatch it from a release branch, not from the tag: the jobs build the tag's code, and the branch supplies the workflow files and keeps the `release-records` environment within reach. The `native`, `images` and `records` inputs, all on by default, pick what to rebuild; `publish` goes ahead without the ones you leave off. A rebuild republishes the version's own image tags, and moves `<major>.<minor>`, `<major>` and `latest` only if the version is still the highest stable one of each line, so rebuilding an older version never moves them back.
+Dispatch it from a release branch, not from the tag: the jobs build the tag's code, and the branch supplies the workflow files and keeps the `release-records` environment within reach. The `native`, `images`, and `records` inputs, all on by default, pick what to rebuild; `publish` goes ahead without the ones you leave off. A rebuild republishes the version's own image tags, and moves `<major>.<minor>`, `<major>`, and `latest` only if the version is still the highest stable one of each line, so rebuilding an older version never moves them back.
 
 It builds v3 and later only. To rebuild a 2.x release, re-run its CI run on `release/v2`, whose own workflow built it.
 
@@ -164,7 +164,7 @@ Pull request builds aren't releases, and they publish nothing on a release line.
 - `.releaserc.json` lists `release/v2` as its only branch, and refuses any version outside 2.17.x.
 - A pull request into it must pass `v2-guard`, which refuses `feat` and breaking changes and v3 history. See [Fix v2 too](/docs/contributing/develop#fix-v2-too).
 - The server's release runs on changes to fewer paths: changes under `scripts/` and `.github/workflows/` don't trigger it.
-- It still releases on push, with no release runs and no nightly run. `release` waits on `unit-tests`, `e2e-tests`, `frontend`, `playwright` and `lint` in the same run, and has no guard against cancelled jobs. It fetches the git notes and pins its semantic-release version, as `beta` does.
+- It still releases on push, with no release runs and no nightly run. `release` waits on `unit-tests`, `e2e-tests`, `frontend`, `playwright`, and `lint` in the same run, and has no guard against cancelled jobs. It fetches the git notes and pins its semantic-release version, as `beta` does.
 - Its GitHub releases are published at once, not kept as drafts.
 - The Dockerfile writes the version into `Cargo.toml` itself; there is no `scripts/stamp-version.sh`.
 - The `build` job attaches two native binaries to the GitHub release, `happyview-linux-amd64` and `happyview-linux-arm64`. There is no `Release` workflow and no cargo-dist build.

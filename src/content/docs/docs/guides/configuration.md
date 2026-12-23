@@ -4,21 +4,21 @@ description: The environment variables and happyview.toml settings an instance n
 ---
 
 :::tip[Every variable in one place]
-[Configuration](/docs/reference/configuration) in the reference lists every environment variable, instance setting and `happyview.toml` key, with defaults and accepted values. This guide explains the ones you'll set first.
+[Configuration](/docs/reference/configuration) in the reference lists every environment variable, instance setting, and `happyview.toml` key, with defaults and accepted values. This guide explains the ones you'll set first.
 :::
 
-HappyView is configured via environment variables. Serving with a plain `happyview` loads a `.env` file on startup, from the working directory or the nearest parent that has one. `happyview check`, `happyview dev`, `happyview test` and `happyview types` do not. Under `happyview dev` the project's `.env` supplies script variables (`ctx.env`) only, as explained [below](#running-locally-happyview-dev). Under `happyview test` they come from `.env.test` instead, as [Testing](/docs/getting-started/testing) explains. See [Running locally](/docs/getting-started/running-locally) for running a project on your machine, [Docker](/docs/guides/self-hosting/docker) for deploying from published images, [Native binary](/docs/guides/self-hosting/binary) for a released binary, or [Production](/docs/guides/self-hosting/production) for the hardening checklist.
+HappyView is configured via environment variables. Serving with a plain `happyview` loads a `.env` file on startup, from the working directory or the nearest parent that has one. `happyview check`, `happyview dev`, `happyview test`, and `happyview types` do not. Under `happyview dev` the project's `.env` supplies script variables (`ctx.env`) only, as explained [below](#running-locally-happyview-dev). Under `happyview test` they come from `.env.test` instead, as [Testing](/docs/getting-started/testing) explains. See [Running locally](/docs/getting-started/running-locally) for running a project on your machine, [Docker](/docs/guides/self-hosting/docker) for deploying from published images, [Native binary](/docs/guides/self-hosting/binary) for a released binary, or [Production](/docs/guides/self-hosting/production) for the hardening checklist.
 
 ## Environment variables
 
-Most instances need only these. The [Configuration reference](/docs/reference/configuration) has every other variable, including the database, Jetstream, backfill and retention settings, with defaults and accepted values.
+Most instances need only these. The [Configuration reference](/docs/reference/configuration) has every other variable, including the database, Jetstream, backfill, and retention settings, with defaults and accepted values.
 
 | Variable | Required | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | yes | Database connection string: SQLite (`sqlite://path/to/db?mode=rwc`) or Postgres (`postgres://user:pass@host/db`). See [Database setup](/docs/guides/database/database-setup) |
 | `PUBLIC_URL` | yes | The URL the instance is reached at, used for OAuth callbacks, such as `https://happyview.example.com`. For local development, use `http://127.0.0.1:3000`, not `localhost` (see below). If you use `BASE_PATH`, leave it out of this value |
-| `SESSION_SECRET` | yes, to sign in | Signs the dashboard's session cookies. At least 32 bytes; generate one with `openssl rand -base64 48`. Unset, too short or a placeholder such as `change-me-in-production`, the instance starts but nobody can sign in to the dashboard |
-| `TOKEN_ENCRYPTION_KEY` | in production | Base64-encoded 32-byte key for encrypting stored OAuth sessions and tokens, keys, plugin secrets and script variables (`openssl rand -base64 32`). Without a valid one, app sign-in, spaces and service identity don't work; an invalid value is logged and ignored |
+| `SESSION_SECRET` | yes, to sign in | Signs the dashboard's session cookies. At least 32 bytes; generate one with `openssl rand -base64 48`. Unset, too short, or a placeholder such as `change-me-in-production`, the instance starts but nobody can sign in to the dashboard |
+| `TOKEN_ENCRYPTION_KEY` | in production | Base64-encoded 32-byte key for encrypting stored OAuth sessions and tokens, keys, plugin secrets, and script variables (`openssl rand -base64 32`). Without a valid one, app sign-in, spaces, and service identity don't work; an invalid value is logged and ignored |
 | `SUPERADMIN_DID` | no | The DID given superadmin at every boot. Without it, the first person to sign in gets superadmin. A value that isn't a DID stops boot |
 | `HAPPYVIEW_PROJECT` | no | Path to a project directory to serve; see [Project file](#project-file-happyviewtoml) |
 | `HAPPYVIEW_DEFAULT_PLUGINS` | no | Plugin sources to install on the first boot that lists them, such as your interpreter. Listing a source consents to every capability its manifest declares. See [Plugins](/docs/guides/plugins#default-plugins) |
@@ -89,10 +89,10 @@ indexed = false              # keep the lexicon for validation and refs, without
 - `[network_lexicons] include` lexicons are tracked at boot, with no backfill. One whose id a dashboard lexicon or a project file already uses is skipped with a warning, and that lexicon is kept.
 - `[labels] subscribe` labelers are subscribed at boot. Pausing one from the dashboard sticks across restarts.
 - Neither can be removed from the dashboard or the admin API (`409`); remove the line from the file. A line removed from the file leaves its subscription or lexicon in place, now removable from the dashboard.
-- `backfill = true` on a record lexicon in the project's `src/lexicons/` starts a backfill only the first time. Under `happyview dev`, only when `[dev] backfill = true`; dev also checks after every rebuild, so a lexicon added while dev runs gets its backfill then. At boot, HappyView starts one for the collection unless a network backfill of that collection already exists, whatever its outcome: completed, failed, cancelled or still running. A backfill of named accounts does not count, and neither does a backfill of all collections, so either of those leaves the declared one to start. Restarting does not crawl the network again, even if the first backfill failed or was cancelled. To run it again, open **Backfills** in the dashboard, choose **New backfill** and select the collection, or call [`POST /admin/backfill`](/docs/reference/admin/backfill) with `{"collection": "..."}`.
+- `backfill = true` on a record lexicon in the project's `src/lexicons/` starts a backfill only the first time. Under `happyview dev`, only when `[dev] backfill = true`; dev also checks after every rebuild, so a lexicon added while dev runs gets its backfill then. At boot, HappyView starts one for the collection unless a network backfill of that collection already exists, whatever its outcome: completed, failed, cancelled, or still running. A backfill of named accounts does not count, and neither does a backfill of all collections, so either of those leaves the declared one to start. Restarting does not crawl the network again, even if the first backfill failed or was cancelled. To run it again, open **Backfills** in the dashboard, choose **New backfill**, and select the collection, or call [`POST /admin/backfill`](/docs/reference/admin/backfill) with `{"collection": "..."}`.
 - `indexed` (default `true`): set `false` to keep a record lexicon for validation and refs without ingesting its collection from the network. An unindexed lexicon starts no backfill, even with `backfill = true`. Toggling it takes effect on the next build. For a dashboard or network lexicon, the **Indexed** switch on the lexicon's page in the [dashboard](/docs/guides/dashboard#indexing-a-lexicons-collection), or the admin API's `indexed` field on [`POST /admin/lexicons`](/docs/reference/admin/lexicons), does the same.
-- `[interpreters]` and `[libraries]` name the plugins a project uses, keyed by language id or library namespace. Each value is a table naming a registry project: `did` is the publisher's DID and `name` the project name. It also sets exactly one of `channel` (`latest`, `beta` or `alpha`) or `version` (a pinned release, such as `1.2.0` or `1.2.0-rc.1`). `hpy happyview add` writes these entries. The older `lua = "1.4.0"` form is refused with a message showing the table form.
-- Unknown sections and keys are refused, and every error names the file, line and column: `happyview.toml:3:1: unknown field ...`.
+- `[interpreters]` and `[libraries]` name the plugins a project uses, keyed by language id or library namespace. Each value is a table naming a registry project: `did` is the publisher's DID and `name` the project name. It also sets exactly one of `channel` (`latest`, `beta`, or `alpha`) or `version` (a pinned release, such as `1.2.0` or `1.2.0-rc.1`). `hpy happyview add` writes these entries. The older `lua = "1.4.0"` form is refused with a message showing the table form.
+- Unknown sections and keys are refused, and every error names the file, line, and column: `happyview.toml:3:1: unknown field ...`.
 
 ## Checking a project
 
@@ -149,11 +149,11 @@ Scripts are checked by the interpreter that claims their file extension, so `che
 ```
 
 - **`diagnostics`** holds a successful build's warnings, or a failed build's errors and warnings. `line` is `null` for a problem with the whole file.
-- **`files`** gives every file under `src/` a role: `lexicon`, `handler`, `module` or `test`.
+- **`files`** gives every file under `src/` a role: `lexicon`, `handler`, `module`, or `test`.
   - Files HappyView ignores, and files it refuses, are left out. A refused file's reason is in `diagnostics`.
   - A `handler` file carries its `trigger`, plus `lexicon` when the trigger names one of the project's lexicons.
   - `language` is the interpreter that runs the file.
-- **`lexicons`** lists the project lexicons that load, with their `kind`: `record`, `query`, `procedure`, `space` or `definitions`.
+- **`lexicons`** lists the project lexicons that load, with their `kind`: `record`, `query`, `procedure`, `space`, or `definitions`.
 - **`files` and `lexicons` are filled in even when the project does not build.**
 - **A check that cannot start** prints `{"ok": false, "error": "..."}` and exits `2`.
 
@@ -185,7 +185,7 @@ Precedence is the same as everywhere: environment variables, then `happyview.tom
 
 ## Next steps
 
-- [Configuration reference](/docs/reference/configuration): every variable, instance setting and `happyview.toml` key
+- [Configuration reference](/docs/reference/configuration): every variable, instance setting, and `happyview.toml` key
 - [Authentication](/docs/getting-started/authentication): set up OAuth and operators
 - [Dashboard](/docs/guides/dashboard): explore the admin dashboard
 - [Production](/docs/guides/self-hosting/production): what to change for production

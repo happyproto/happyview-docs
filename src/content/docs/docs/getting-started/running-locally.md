@@ -56,7 +56,7 @@ By default the local instance is on the real atproto network. It reads records f
 Develop with a test account, not a personal one. [pds.rip](https://pds.rip) issues sandbox accounts on the real network and deletes them after 7 days. `dev` prints the same warning when it starts.
 :::
 
-`hpy happyview dev --network local` runs the project against an atproto network on the local machine instead. Writes stay on that network. It requires Docker with Compose v2 and Deno 2.8 or later, on macOS or Linux. The instance is then at `https://happyview.atmosbox.internal`. `--reset` discards that network's accounts, records and database, and starts it again.
+`hpy happyview dev --network local` runs the project against an atproto network on the local machine instead. Writes stay on that network. It requires Docker with Compose v2 and Deno 2.8 or later, on macOS or Linux. The instance is then at `https://happyview.atmosbox.internal`. `--reset` discards that network's accounts, records, and database, and starts it again.
 
 ## Reloading
 
@@ -65,7 +65,7 @@ Develop with a test account, not a personal one. [pds.rip](https://pds.rip) issu
 | Changed | Effect |
 | --- | --- |
 | A file under `src/` | The project is rebuilt on save. |
-| `happyview.toml` | Reloaded on save. A setting read only at startup, such as the port, the database URL or `PUBLIC_URL`, prints `restart required to apply` instead. |
+| `happyview.toml` | Reloaded on save. A setting read only at startup, such as the port, the database URL, or `PUBLIC_URL`, prints `restart required to apply` instead. |
 | `.env` | Read on every script run. |
 | Plugins added with `hpy happyview add` | Take effect when `dev` is restarted. |
 
@@ -100,7 +100,7 @@ To backfill locally, we set it to `true` and restart `dev`. The setting applies 
 | Option | Effect |
 | --- | --- |
 | `--network local` | Runs against a local atproto network. See [Network](#network). |
-| `--reset` | With `--network local`, discards the local network's accounts, records and database first. |
+| `--reset` | With `--network local`, discards the local network's accounts, records, and database first. |
 | `--subnet <CIDR>` | With `--network local`, the private IPv4 network to create it on, when the one derived from the project's path is taken. The chosen subnet is kept until another is given. |
 | `--yes`, `-y` | Skips the confirmation `--network local` asks for. |
 | `--locked` | Fails instead of updating `happyview.lock` when it does not match `happyview.toml`. Intended for CI. |

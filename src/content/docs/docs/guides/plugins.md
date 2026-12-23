@@ -1,6 +1,6 @@
 ---
 title: Plugins
-description: Install plugins from the registry, a URL, environment variables or the file system, and configure their secrets.
+description: Install plugins from the registry, a URL, environment variables, or the file system, and configure their secrets.
 ---
 
 Plugins are WebAssembly modules that HappyView loads. Interpreters run scripts in one language, and libraries are what a script loads with `require("happyview.*")`.
@@ -48,7 +48,7 @@ Each registry version names its manifest and its module by CID. HappyView fetche
 
 #### Capabilities on update
 
-Installing, updating or switching channel each show the capabilities the incoming version would be granted, and ask you to accept them before it replaces what is running. A version that asks for something you didn't accept is refused, and the installed version keeps running.
+Installing, updating, or switching channel each show the capabilities the incoming version would be granted, and ask you to accept them before it replaces what is running. A version that asks for something you didn't accept is refused, and the installed version keeps running.
 
 #### Publishers
 
@@ -135,6 +135,6 @@ These are only necessary if you can't configure secrets in the dashboard. Dashbo
 
 - [Developing plugins](/docs/guides/developing-plugins): create your own plugins
 - [Official plugins repository](https://github.com/happyproto/plugins): the source of the official plugins
-- [Plugins admin API](/docs/reference/admin/plugins): install, update and switch plugins by registry project
+- [Plugins admin API](/docs/reference/admin/plugins): install, update, and switch plugins by registry project
 - [API keys](/docs/guides/api-keys): authenticate programmatic access to admin endpoints
 - [Permissions](/docs/guides/permissions): configure operator access to plugin management

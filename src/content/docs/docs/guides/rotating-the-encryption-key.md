@@ -12,10 +12,10 @@ An instance that has never had a key doesn't need a rotation. Set `TOKEN_ENCRYPT
 HappyView seals these with AES-256-GCM under `TOKEN_ENCRYPTION_KEY`:
 
 - DPoP keys and sessions
-- OAuth client keys, OAuth sessions and pending sign-in state
+- OAuth client keys, OAuth sessions, and pending sign-in state
 - linked repo sessions
 - external account tokens
-- the service identity's keys, verification method keys and space DID keys
+- the service identity's keys, verification method keys, and space DID keys
 - the attestation and delegation keys
 - [script variables](/docs/reference/admin/script-variables)
 - [plugin](/docs/guides/plugins) secrets
@@ -74,7 +74,7 @@ You need:
 
 5. Remove `TOKEN_ENCRYPTION_KEY_PREVIOUS` and restart HappyView.
 
-After the second restart, the status shows `previous_key_configured: false`, with `remaining`, `unsealed` and `unreadable` all `0`.
+After the second restart, the status shows `previous_key_configured: false`, with `remaining`, `unsealed`, and `unreadable` all `0`.
 
 ## Roll back
 

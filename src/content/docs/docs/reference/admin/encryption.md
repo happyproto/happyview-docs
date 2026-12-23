@@ -45,10 +45,10 @@ curl -s http://127.0.0.1:3000/admin/encryption/rotation \
 | `remaining` | integer | Values only the previous key opens |
 | `unsealed` | integer | Plaintext values, written while the instance ran without a key. The next boot's re-seal encrypts them |
 | `unreadable` | integer | Values neither key opens. They can't be re-sealed |
-| `stores` | array | `previous`, `unsealed` and `unreadable` for each store. See below |
-| `job` | object or `null` | The `happyview.reseal` [job](/docs/reference/admin/jobs) that is `pending`, `running`, `pausing` or `paused`, as `id`, `status` and `progress`. `progress` is `null` until the job has finished its pass. `null` when there's no such job |
+| `stores` | array | `previous`, `unsealed`, and `unreadable` for each store. See below |
+| `job` | object or `null` | The `happyview.reseal` [job](/docs/reference/admin/jobs) that is `pending`, `running`, `pausing`, or `paused`, as `id`, `status`, and `progress`. `progress` is `null` until the job has finished its pass. `null` when there's no such job |
 
-The stores are `dpop_keys`, `dpop_sessions`, `oauth_client_keys`, `external_account_tokens`, `service_identity`, `verification_methods`, `space_dids`, `attestation_key`, `delegation_key`, `script_variables`, `oauth_sessions`, `linked_repo_sessions`, `oauth_state` and `plugin_secrets`.
+The stores are `dpop_keys`, `dpop_sessions`, `oauth_client_keys`, `external_account_tokens`, `service_identity`, `verification_methods`, `space_dids`, `attestation_key`, `delegation_key`, `script_variables`, `oauth_sessions`, `linked_repo_sessions`, `oauth_state`, and `plugin_secrets`.
 
 When `TOKEN_ENCRYPTION_KEY` isn't set, the response has no `unsealed` or `unreadable`:
 
@@ -69,7 +69,7 @@ When `TOKEN_ENCRYPTION_KEY` isn't set, the response has no `unsealed` or `unread
 POST /admin/encryption/rotation
 ```
 
-Requires `settings:manage`. If a `happyview.reseal` job is pending, running, pausing or paused, the response names that job and no new one is created; otherwise a new job is queued. Boot already queues one when anything needs re-sealing, so call this only when that job ended before finishing.
+Requires `settings:manage`. If a `happyview.reseal` job is pending, running, pausing, or paused, the response names that job and no new one is created; otherwise a new job is queued. Boot already queues one when anything needs re-sealing, so call this only when that job ended before finishing.
 
 ```sh
 curl -s -X POST http://127.0.0.1:3000/admin/encryption/rotation \

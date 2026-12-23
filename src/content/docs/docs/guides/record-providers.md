@@ -30,7 +30,7 @@ Only what the crates re-export at their root is the stable API. Modules marked `
 
 | Method | Meaning |
 |---|---|
-| `ingest(SourceEvent) -> IngestOutcome` | The whole ingest pipeline: tracked-collection check, CID check, record script, storage write (or delta, for a `stored` event), label backfill, `com.atproto.lexicon.schema` handling, account purges and tombstones. Replaying an event is safe. |
+| `ingest(SourceEvent) -> IngestOutcome` | The whole ingest pipeline: tracked-collection check, CID check, record script, storage write (or delta, for a `stored` event), label backfill, `com.atproto.lexicon.schema` handling, account purges, and tombstones. Replaying an event is safe. |
 | `ingest_batch(Vec<SourceEvent>) -> BatchOutcome` | The same, in order, in one write transaction where the storage allows. `BatchOutcome` holds one `IngestOutcome` per event and a `changed` flag for each (false for an identical repeat, a refused write, or anything not stored). |
 | `ingest_with_error`, `ingest_batch_with_error` | The same two calls, plus the error text behind a failed event, for a source that reports or retries it. They default to calling the plain versions. |
 | `tracked_collections() -> watch::Receiver<Vec<String>>` | The record collections this instance indexes. It changes as lexicons are added and removed. |
@@ -41,9 +41,9 @@ Only what the crates re-export at their root is the stable API. Modules marked `
 | `setting(key)`, `put_setting(key, value)` | Instance settings. Keys are not namespaced. |
 | `log_event(ProviderEvent)` | A row in the admin event log. |
 | `http() -> reqwest::Client` | The shared HTTP client. |
-| `instance() -> InstanceInfo` | The PLC, relay and public URLs, and the `User-Agent` HappyView sends. |
+| `instance() -> InstanceInfo` | The PLC, relay, and public URLs, and the `User-Agent` HappyView sends. |
 | `resolve_pds(did)`, `resolve_handle(handle)` | One attempt at a lookup, with no cache in front of it. `resolve_pds` fetches the DID document from the PLC directory (or the `did:web` host) and reads its PDS endpoint. `resolve_handle` resolves a handle to its DID, and returns a DID it is given after checking it. The `ResolveError` says whether a retry could help and after how long. |
-| `counters() -> Arc<IngestCounters>` | The `received`, `matched` and `skipped` counters telemetry reports. A source increments them. `ingest` does not. |
+| `counters() -> Arc<IngestCounters>` | The `received`, `matched`, and `skipped` counters telemetry reports. A source increments them. `ingest` does not. |
 | `observe_job_stage`, `note_job_progress` | Add a stage's time to a backfill job's stats, and report its progress for the ETA. The default ignores both. |
 | `job_hook_stats_due`, `job_hook_stats`, `finish_job_hook_stats` | A backfill job's record script stats, for a source to publish on its event stream. The default answers `None`. |
 
@@ -56,17 +56,17 @@ Only what the crates re-export at their root is the stable API. Modules marked `
 | `migrations(backend) -> Option<&'static Migrator>` | The source's own schema for that backend. HappyView runs it after its own migrations. |
 | `start(Arc<Self>, Arc<dyn Host>)` | Spawn live ingest and resume interrupted jobs, then return. |
 | `admin_routes() -> axum::Router` | Mounted under `/admin`, behind HappyView's auth layer. The layer inserts an `AdminCaller` with the caller's DID and permission strings. A route takes `AdminCaller` or `AdminUser` (which also refuses the managed-hosting platform key) and calls `require("some:permission")`. A refusal is logged the way HappyView's own are. |
-| `start_backfill(BackfillRequest) -> Result<Option<String>, BackfillError>` | Start a backfill of kind `Manual`, `Automatic` or `Gap { after_seq }`. HappyView itself asks only for automatic ones. `None` means the source decided no job was needed. Otherwise the job id. |
+| `start_backfill(BackfillRequest) -> Result<Option<String>, BackfillError>` | Start a backfill of kind `Manual`, `Automatic`, or `Gap { after_seq }`. HappyView itself asks only for automatic ones. `None` means the source decided no job was needed. Otherwise the job id. |
 | `has_backfill(collection)`, `backfill_running(collection)` | Whether a backfill exists or is running for a collection. |
 | `status() -> serde_json::Value`, `metrics() -> Vec<(String, i64)>` | For the admin status page and telemetry. |
 
 ### A source's obligations
 
-- Deliver every commit for the tracked collections, and always for `com.atproto.lexicon.schema`, whatever the tracked list says. Also deliver account, identity and sync events.
+- Deliver every commit for the tracked collections, and always for `com.atproto.lexicon.schema`, whatever the tracked list says. Also deliver account, identity, and sync events.
 - Send every record through `Host::ingest` or `ingest_batch`. A source never writes records itself.
 - Deliver events for one record in order. Duplicates are fine.
 - A backfill delivers a `Create` for every record it finds, so record scripts run on history. It uses `Origin::Backfill { job_id }`.
-- Count `received`, `matched` and `skipped` through `host.counters()`.
+- Count `received`, `matched`, and `skipped` through `host.counters()`.
 
 HappyView runs the record script on every delivery, including an identical redelivery. Only what is served is idempotent, so a record script with side effects should expect to run twice.
 
@@ -80,8 +80,8 @@ HappyView keeps its own record tables for every collection a storage does not cl
 |---|---|
 | `claims(collection) -> bool` | Whether the storage keeps this collection. It must not change for the life of a request. |
 | `claimed() -> Vec<String>` | The collections it claims right now, for stats and label cleanup. |
-| `read_route(collection) -> ReadRoute` | A pool on which `happyview_records_v2`, `happyview_dids`, `happyview_collections` and `happyview_record_refs_v2` resolve to relations with the compact-record columns. HappyView runs its reads and the plugin query DSL against it. |
-| `apply_delta(key, Delta, for_rev)` | Record the outcome of a record script, a local write, a delete or an admin delete. `Delta` is `Proceed` (clear any delta), `Replace`, `Hide` or `Pending` (a local write awaiting its echo). With `for_rev: Some(rev)` it applies only while the stored record is still at that rev, so a delta computed from an old version never lands on a newer one. `None` applies always. A record delete is a `Proceed` with `for_rev: None`. |
+| `read_route(collection) -> ReadRoute` | A pool on which `happyview_records_v2`, `happyview_dids`, `happyview_collections`, and `happyview_record_refs_v2` resolve to relations with the compact-record columns. HappyView runs its reads and the plugin query DSL against it. |
+| `apply_delta(key, Delta, for_rev)` | Record the outcome of a record script, a local write, a delete, or an admin delete. `Delta` is `Proceed` (clear any delta), `Replace`, `Hide`, or `Pending` (a local write awaiting its echo). With `for_rev: Some(rev)` it applies only while the stored record is still at that rev, so a delta computed from an old version never lands on a newer one. `None` applies always. A record delete is a `Proceed` with `for_rev: None`. |
 | `forget_account(did, collections)` | Account purges. It forgets this instance's deltas, not the records. |
 | `delete_collection_batch(collection, limit)` | One batch of the delete-collection job. |
 | `is_live(uri) -> bool` | Whether a record exists, for label cleanup. |
@@ -97,7 +97,7 @@ These rules apply to each collection a storage claims.
 
 ### Reads
 
-Reads go to the storage's `read_route`. The list, get and query endpoints and the plugin query DSL behave as they do for any collection. HappyView's list and keyset queries page through `idx_records_v2_collection_indexed_at` and `idx_records_v2_collection_created_at_id`. Whatever relation the read route serves as `happyview_records_v2` must let the planner reach those indexes, or every page reads the whole collection.
+Reads go to the storage's `read_route`. The list, get, and query endpoints and the plugin query DSL behave as they do for any collection. HappyView's list and keyset queries page through `idx_records_v2_collection_indexed_at` and `idx_records_v2_collection_created_at_id`. Whatever relation the read route serves as `happyview_records_v2` must let the planner reach those indexes, or every page reads the whole collection.
 
 ### Writes
 
@@ -140,7 +140,7 @@ let source = JetstreamSource::builder()
 - `live_filter` says which tracked collections to stream live. Leave claimed ones out. It is asked again only when the tracked list changes, so keep its answers stable.
 - `executor_for` says who runs a backfill for a collection. A `BackfillExecutor` has a `name()` and an async `run(JobHandle, collection) -> Result<JobTotals, String>`.
 
-An executor's job is an ordinary row in the job system. It is listed, paused, cancelled, resumed and swept like a crawl, and its `source` column holds the executor's `name()`. Through its `JobHandle` an executor reads the job's `id()` and the `host()`, reports `progress` and `stage`, calls `record_error`, polls `should_stop`, and keeps a resume point with `checkpoint`, which it reads back with `resume_from`. The checkpoint is stored per job and collection. `JobTotals.records` is added across resumes. An executor that panics fails its job. `record_error(None, ..)` is a single job-level slot; `Some(did)` keeps one row per DID. `note` replaces the job's note, a sentence the dashboard shows with the job, for example to say why the job read no records. `progress_unit(unit, total_is_estimate)` says what `progress` counts, such as `records`, and whether its total is an estimate. Without it, a job counts accounts against an exact total.
+An executor's job is an ordinary row in the job system. It is listed, paused, cancelled, resumed, and swept like a crawl, and its `source` column holds the executor's `name()`. Through its `JobHandle` an executor reads the job's `id()` and the `host()`, reports `progress` and `stage`, calls `record_error`, polls `should_stop`, and keeps a resume point with `checkpoint`, which it reads back with `resume_from`. The checkpoint is stored per job and collection. `JobTotals.records` is added across resumes. An executor that panics fails its job. `record_error(None, ..)` is a single job-level slot; `Some(did)` keeps one row per DID. `note` replaces the job's note, a sentence the dashboard shows with the job, for example to say why the job read no records. `progress_unit(unit, total_is_estimate)` says what `progress` counts, such as `records`, and whether its total is an estimate. Without it, a job counts accounts against an exact total.
 
 `stage` takes any string and stores it as the job's stage. While a job is running and its stage is `waiting_for_crawl`, the dashboard shows the job as waiting. Set that stage while the data the executor reads is still being filled.
 
@@ -164,7 +164,7 @@ How the pieces fit:
 | --- | --- | --- |
 | `message` | `String` | Shown to the operator as written |
 | `records` | `Option<i64>` | How many of the collection's records the executor holds, if known |
-| `state` | `Option<SummaryState>` | `Queued`, `Running`, `Complete` or `Failed`. `Queued` means filling is due and hasn't started |
+| `state` | `Option<SummaryState>` | `Queued`, `Running`, `Complete`, or `Failed`. `Queued` means filling is due and hasn't started |
 | `retry_at` | `Option<String>` | After an attempt to fill the collection found nothing, the time of the next attempt, as RFC 3339 with a `+00:00` offset. `None` when no attempt is scheduled |
 
 `CollectionSummary` implements `Default`, so you can set only the fields you know and end with `..Default::default()`.
@@ -202,7 +202,7 @@ The binary accepts the same commands as `happyview`, and `run` prints the usage 
 
 ## Testing a provider
 
-The conformance kit runs a fixed set of cases against your providers. Each case boots a fresh instance, feeds it records, and checks what HappyView then serves. The cases cover record scripts that replace, skip or leave a record on create, a skip on update, updates, deletes, history from a backfill, account removal and redelivery. Two more check the 503 a claimed read answers while the storage is down, and that a storage's raw route shows the same body XRPC serves (skipped for a storage with no raw route). A provider passes by behaving as the built-in one does.
+The conformance kit runs a fixed set of cases against your providers. Each case boots a fresh instance, feeds it records, and checks what HappyView then serves. The cases cover record scripts that replace, skip, or leave a record on create, a skip on update, updates, deletes, history from a backfill, account removal, and redelivery. Two more check the 503 a claimed read answers while the storage is down, and that a storage's raw route shows the same body XRPC serves (skipped for a storage with no raw route). A provider passes by behaving as the built-in one does.
 
 You supply two things: a function that builds your `Providers`, and a `Feeder` that puts records into your provider's world. The kit calls the function once per case so cases do not share state.
 

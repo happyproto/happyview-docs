@@ -7,7 +7,7 @@ Run these checks from the root of a checkout set up as in [Develop](/docs/contri
 
 ## Checks and their local commands
 
-The checks below are the ones CI runs on `beta`, and the **Required to merge** column holds for pull requests into `beta`. `release/v2` runs a subset of the checks: it has no `e2e-tests-sqlite`, `lua-differential` or `portability` job, and its `lint` job runs only `cargo fmt` and the first `cargo clippy` command. Into `release/v2`, the required checks are `unit-tests`, `e2e-tests`, `frontend`, `playwright`, `lint`, `docs-moved` and `v2-guard`.
+The checks below are the ones CI runs on `beta`, and the **Required to merge** column holds for pull requests into `beta`. `release/v2` runs a subset of the checks: it has no `e2e-tests-sqlite`, `lua-differential`, or `portability` job, and its `lint` job runs only `cargo fmt` and the first `cargo clippy` command. Into `release/v2`, the required checks are `unit-tests`, `e2e-tests`, `frontend`, `playwright`, `lint`, `docs-moved`, and `v2-guard`.
 
 | CI check | Required to merge | Run it locally |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ On `beta`, a draft pull request skips every job except `audit`, and `e2e-tests` 
 
 ## Missing prerequisites fail
 
-A test that needs a database, a built plugin fixture or an interpreter plugin fails when that prerequisite is missing, and its message names what is missing and how to get it. To run without them, set `HAPPYVIEW_ALLOW_SKIPS=1` and those tests skip instead.
+A test that needs a database, a built plugin fixture, or an interpreter plugin fails when that prerequisite is missing, and its message names what is missing and how to get it. To run without them, set `HAPPYVIEW_ALLOW_SKIPS=1` and those tests skip instead.
 
 A test written for one database backend still skips on the other, since nothing is missing.
 
@@ -70,7 +70,7 @@ The third command runs the tests gated behind `lua-reference`, the feature that 
 
 ## End-to-end tests
 
-The end-to-end tests need a database, the plugin fixtures and the interpreter plugins.
+The end-to-end tests need a database, the plugin fixtures, and the interpreter plugins.
 
 1. Build the plugin fixtures, which are WebAssembly modules under `tests/fixtures/`:
 
@@ -108,11 +108,11 @@ The end-to-end tests need a database, the plugin fixtures and the interpreter pl
    docker compose -f docker-compose.test.yml down
    ```
 
-To check that every prerequisite is in place before a run, use `bash scripts/check-plugin-fixtures.sh --require`, `bash scripts/check-lua-plugin.sh --require` and `bash scripts/check-quickjs-plugins.sh --require`. Each names what is missing.
+To check that every prerequisite is in place before a run, use `bash scripts/check-plugin-fixtures.sh --require`, `bash scripts/check-lua-plugin.sh --require`, and `bash scripts/check-quickjs-plugins.sh --require`. Each names what is missing.
 
 ### On SQLite
 
-The same suite runs on SQLite when `TEST_DATABASE_URL` names a SQLite file. Run it when a change touches SQL, migrations or the write path:
+The same suite runs on SQLite when `TEST_DATABASE_URL` names a SQLite file. Run it when a change touches SQL, migrations, or the write path:
 
 ```sh
 dir=$(mktemp -d)
@@ -133,7 +133,7 @@ In a worktree created inside the main checkout, such as under `.worktrees/`, the
 
 ### Measure storage and ingest cost
 
-For a change that affects storage or ingest cost, measure it with `scripts/measure-backfill-storage.sh [dids-file] [collection]`. It backfills a fixed list of repos, `scripts/measure-backfill-dids.txt` by default, into a fresh SQLite database. It reports the write-ahead log's peak size, the database size and, on Linux, the bytes the server wrote; elsewhere `write_bytes` reads `unavailable`.
+For a change that affects storage or ingest cost, measure it with `scripts/measure-backfill-storage.sh [dids-file] [collection]`. It backfills a fixed list of repos, `scripts/measure-backfill-dids.txt` by default, into a fresh SQLite database. It reports the write-ahead log's peak size, the database size, and, on Linux, the bytes the server wrote; elsewhere `write_bytes` reads `unavailable`.
 
 The script reaches the real PLC directory and PDSes, so results vary over time. Run it on your branch and on `beta` back to back, and put both summaries in the pull request. The storage settings it exercises are in [Configuration](/docs/reference/configuration).
 
@@ -166,7 +166,7 @@ TEST_DATABASE_URL=postgres://happyview:happyview@localhost:5433/happyview_test c
 
 ## Interop tests
 
-The atproto spaces interop tests run HappyView against other PDS implementations. The `Spaces interop` workflow runs them against the PDS images pinned in `interop/images.env`. It runs on a pull request or a push to `main`, `beta` or `alpha` that changes the atproto spaces code, the interop tests or their Compose files; the full path list is in the workflow's `on` block. It also tests each new upstream PDS image on its own, so a failure there can come from the upstream change rather than yours. Each PDS has its own Compose file and ignored test targets:
+The atproto spaces interop tests run HappyView against other PDS implementations. The `Spaces interop` workflow runs them against the PDS images pinned in `interop/images.env`. It runs on a pull request or a push to `main`, `beta`, or `alpha` that changes the atproto spaces code, the interop tests, or their Compose files; the full path list is in the workflow's `on` block. It also tests each new upstream PDS image on its own, so a failure there can come from the upstream change rather than yours. Each PDS has its own Compose file and ignored test targets:
 
 | PDS | Compose file | Test target |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ mv web/out.aside web/out
 
 ## Browser tests
 
-Playwright drives the whole stack in Docker: HappyView behind Caddy, its own Postgres, a PLC directory and a PDS.
+Playwright drives the whole stack in Docker: HappyView behind Caddy, its own Postgres, a PLC directory, and a PDS.
 
 ```sh
 bash scripts/fetch-lua-plugin.sh

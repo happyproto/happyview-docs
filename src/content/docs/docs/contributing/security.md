@@ -3,7 +3,7 @@ title: "Security policy"
 description: "How to report a security vulnerability in HappyView, which release lines receive fixes, and how CI checks dependencies."
 ---
 
-Report a suspected vulnerability privately, through GitHub. Don't describe it in a public issue, pull request or discussion.
+Report a suspected vulnerability privately, through GitHub. Don't describe it in a public issue, pull request, or discussion.
 
 ## Report a vulnerability
 

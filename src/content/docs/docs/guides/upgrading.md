@@ -3,7 +3,7 @@ title: "Upgrading HappyView"
 description: "Move a self-hosted instance to a newer HappyView release: how to learn one is out, back up, swap the image or binary, and check it came up."
 ---
 
-This guide moves a self-hosted instance from one HappyView release to a newer one on the same line. It covers learning that a release is out, the backup, the swap and the check afterwards.
+This guide moves a self-hosted instance from one HappyView release to a newer one on the same line. It covers learning that a release is out, the backup, the swap, and the check afterwards.
 
 It doesn't cover moving from v2 to v3, which changes how scripts run and needs its own steps: see [Upgrading to v3](/docs/guides/upgrading-to-v3). An instance run by a hosting provider is upgraded by that provider; its dashboard says so.
 
@@ -30,7 +30,7 @@ HappyView's releases are published as `software.release` records in the happyvie
 1. It resolves happyview.dev's DID through the PLC directory in `PLC_URL`, to find the account's PDS.
 2. It asks that PDS for the channel record of its line, then for the version that record points at. The version is checked against the CID the channel record pins.
 
-The requests name the publisher and the channel, which are the same for every instance on that line. They carry no instance ID, URL or usage, and the `User-Agent` is `HappyView` without the version. The check runs a few minutes after startup and then once a day. If the PDS can't be reached, the check keeps what it knew and tries again the next day. Nothing is sent when the check is off.
+The requests name the publisher and the channel, which are the same for every instance on that line. They carry no instance ID, URL, or usage, and the `User-Agent` is `HappyView` without the version. The check runs a few minutes after startup and then once a day. If the PDS can't be reached, the check keeps what it knew and tries again the next day. Nothing is sent when the check is off.
 
 ### Turn the check off
 

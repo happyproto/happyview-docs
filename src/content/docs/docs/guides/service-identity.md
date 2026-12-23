@@ -7,7 +7,7 @@ A service identity lets your instance authenticate itself to other services on t
 
 ## Identity modes
 
-HappyView supports three ways to establish a service identity during setup. The setup wizard offers them as **Use your domain**, **Create a new network identity** and **Use an existing AT Protocol account**.
+HappyView supports three ways to establish a service identity during setup. The setup wizard offers them as **Use your domain**, **Create a new network identity**, and **Use an existing AT Protocol account**.
 
 ### Domain identity (did:web)
 

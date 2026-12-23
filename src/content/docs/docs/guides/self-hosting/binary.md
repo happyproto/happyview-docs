@@ -28,7 +28,7 @@ A v3 release with native binaries publishes a self-contained `happyview` binary 
 
 The startup log warns that no interpreter is installed. Install one before saving any script ([Languages](/docs/reference/scripts/languages#install-an-interpreter)), and set `TOKEN_ENCRYPTION_KEY` before you sign an app in ([Production](/docs/guides/self-hosting/production#token-encryption-key)). The session secret in the command above changes on every run, so keep yours in a file for a real instance.
 
-The archive also holds `happyview-codemod`, `migrate-lua-sql` and `migrate-space-cids`; [Other binaries](/docs/reference/cli#other-binaries) describes them.
+The archive also holds `happyview-codemod`, `migrate-lua-sql`, and `migrate-space-cids`; [Other binaries](/docs/reference/cli#other-binaries) describes them.
 
 The dashboard is served from inside the binary, and `BASE_PATH` is applied to it as it is served. Set `STATIC_DIR` to serve a different build from disk instead. HappyView does not rewrite files read from a directory, so that build has to be exported for the subpath you serve it under. The Docker image rewrites its own copy at startup, which is why `BASE_PATH` works there. A `STATIC_DIR` that is set but empty counts as unset.
 

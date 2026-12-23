@@ -10,7 +10,7 @@ Third-party apps can manage their own API clients via the `dev.happyview.*` XRPC
 All endpoints use [DPoP authentication](/docs/reference/authentication#authenticating-users-for-procedures); the dashboard's own session cookie also works, on a request from the instance's own pages. See the [admin API client docs](/docs/reference/admin/api-clients) for managing clients through the admin API, and the [API Clients guide](/docs/guides/api-clients) for how API clients work.
 
 :::note
-These methods are for top-level API clients. An app can list, read and delete only the API clients it created itself. A third-party (child) client gets `403 Forbidden` from all four methods.
+These methods are for top-level API clients. An app can list, read, and delete only the API clients it created itself. A third-party (child) client gets `403 Forbidden` from all four methods.
 :::
 
 ## Authentication
@@ -500,7 +500,7 @@ Authenticate in one of three ways:
 
 - As a confidential client, with `X-Client-Key` + `X-Client-Secret`.
 - With `X-Client-Key` + an active DPoP-bound session (`Authorization: DPoP <token>` + a `DPoP` proof covering this request).
-- During a public client's first sign-in, when it has neither, with `X-Client-Key`, `provision_id` and `pkce_verifier`. When the client has `allowed_origins`, the `Origin` header must be one of them.
+- During a public client's first sign-in, when it has neither, with `X-Client-Key`, `provision_id`, and `pkce_verifier`. When the client has `allowed_origins`, the `Origin` header must be one of them.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -652,7 +652,7 @@ Returns `400` (`no usable authentication key '<kid>' ...`) if the requested `kid
 | 401    | `unknown client`                          | `X-Client-Key` doesn't match an active client                    |
 | 401    | `createApiClient requires an API client key` | A dashboard session that names no API client                  |
 | 401    | `Invalid client`                          | A session whose API client no longer exists; for `createApiClient`, also one whose API client is inactive |
-| 403    | `Child clients cannot manage API clients` | `listApiClients`, `getApiClient` or `deleteApiClient` from a third-party (child) client |
+| 403    | `Child clients cannot manage API clients` | `listApiClients`, `getApiClient`, or `deleteApiClient` from a third-party (child) client |
 | 403    | `Child clients cannot create API clients` | `createApiClient` from a third-party (child) client              |
 | 404    | `API client not found`                    | `getApiClient`: no client with that ID that the calling app created for the authenticated user |
 | 404    | `api client '<id>' not found`             | `deleteApiClient`: no client with that ID that the calling app created for the authenticated user |

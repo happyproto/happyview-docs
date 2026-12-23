@@ -1,13 +1,13 @@
 ---
 title: "Permissions"
-description: How operator permissions, templates, superadmin and API key permissions control access to the admin API.
+description: How operator permissions, templates, superadmin, and API key permissions control access to the admin API.
 ---
 
 Each operator's permissions decide which admin API endpoints they can call. You can assign permissions one by one, through a template, or both.
 
 ## Permission list
 
-HappyView defines 54 permissions. The [permissions table](/docs/architecture/glossary#permissions) in the glossary lists each one, what it allows and the lowest template that grants it. It is generated from HappyView's own list, so it stays current.
+HappyView defines 54 permissions. The [permissions table](/docs/architecture/glossary#permissions) in the glossary lists each one, what it allows, and the lowest template that grants it. It is generated from HappyView's own list, so it stays current.
 
 ## Permission templates
 

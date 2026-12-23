@@ -73,7 +73,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: 'HappyView',
           description:
-            'HappyView is an open-source AppView for atproto: each lexicon becomes an XRPC endpoint, and scripts in Lua, JavaScript or TypeScript decide what it answers.',
+            'HappyView is an open-source AppView for atproto: each lexicon becomes an XRPC endpoint, and scripts in Lua, JavaScript, or TypeScript decide what it answers.',
         }),
       ],
     }),

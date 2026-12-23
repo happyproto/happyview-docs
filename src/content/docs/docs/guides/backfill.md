@@ -16,7 +16,7 @@ See the [admin API](/docs/reference/admin/backfill) for endpoint details.
 
 A backfill job starts with a discovery phase and then pipelines resolution and fetching concurrently:
 
-1. **Discovering accounts:** HappyView calls the relay's `com.atproto.sync.listReposByCollection` to find accounts that hold records in each target collection. Each discovered account becomes a work unit for the collection it was listed under, so it is fetched only for that collection. At most `BACKFILL_DISCOVERY_WINDOW` units (50,000 by default) are queued at once: discovery pauses while the queue is full and resumes as units finish, and finished units are deleted. The relay cursor for each collection is saved after every page, so a paused or restarted job carries on where it stopped. A relay page that fails with a connection error, a 5xx response or a body HappyView can't read is tried up to 8 times in all, so retried up to 7 times. Another 4xx response isn't retried, and a 429 is waited out without counting as an attempt (see [Rate limiting](#rate-limiting)). HappyView waits about 1 second, then twice as long each time, up to 60 seconds, with each wait shortened at random to between half and all of that. HappyView honours the relay's `Retry-After`. If the page still fails, that collection's discovery stops at its saved cursor and the job doesn't complete; see [Job lifecycle](#job-lifecycle).
+1. **Discovering accounts:** HappyView calls the relay's `com.atproto.sync.listReposByCollection` to find accounts that hold records in each target collection. Each discovered account becomes a work unit for the collection it was listed under, so it is fetched only for that collection. At most `BACKFILL_DISCOVERY_WINDOW` units (50,000 by default) are queued at once: discovery pauses while the queue is full and resumes as units finish, and finished units are deleted. The relay cursor for each collection is saved after every page, so a paused or restarted job carries on where it stopped. A relay page that fails with a connection error, a 5xx response, or a body HappyView can't read is tried up to 8 times in all, so retried up to 7 times. Another 4xx response isn't retried, and a 429 is waited out without counting as an attempt (see [Rate limiting](#rate-limiting)). HappyView waits about 1 second, then twice as long each time, up to 60 seconds, with each wait shortened at random to between half and all of that. HappyView honours the relay's `Retry-After`. If the page still fails, that collection's discovery stops at its saved cursor and the job doesn't complete; see [Job lifecycle](#job-lifecycle).
 2. **Resolving PDS and fetching records** (pipelined, alongside discovery): As each DID is resolved (via PLC directory or `did:web`), it's immediately handed off for record fetching, so fetching starts before every DID has resolved. HappyView calls `com.atproto.repo.listRecords` on each PDS for the target collection(s), upserting each record into the local database. By default HappyView processes up to 10 PDS hosts at once and up to 3 accounts per host ([`BACKFILL_CONCURRENT_PDS` and `BACKFILL_CONCURRENT_DIDS_PER_PDS`](/docs/reference/configuration)), fewer while a host is rate-limiting (see [Rate limiting](#rate-limiting)). An account counts as processed once it has been fetched or given up on. An account waiting to retry stays queued, with its attempts, until then.
 
 Progress counters (`total_repos`, `resolved_repos`, `processed_repos`, `total_records`) and the current `stage` are updated in real time. The `_repos` counters count work units, so an account discovered under two collections counts twice. The **Backfills** page shows live progress, and clicking a job opens **Backfill details** with a stage-by-stage progress log.
@@ -40,14 +40,14 @@ Replay can only return what the archive holds. In Bluesky's archive, some accoun
 
 Account backfills (a job with `dids`) always crawl. Planning works in whole archive blocks, so replaying a few accounts downloads far more than crawling their PDSes. A job with accounts and `source: "auto"`, or with no `source` while the default is `replay`, runs as a crawl. One with `source: "replay"` is refused with `400`.
 
-`BACKFILL_SOURCE` sets the default, and `POST /admin/backfill` takes a `source` that overrides it for one job. The values are `crawl` (the default), `auto` and `replay`. Unset or unrecognised, it means `crawl`. With `auto`, a collection backfill replays when `JETSTREAM_URL` points at a Jetstream with an archive, and crawls when the archive answers 404 or 501 or can't be reached. It also crawls when the archive asks for a key (401 or 403) and `JETSTREAM_API_KEY` isn't set, and logs once that a key would let it replay. When a key is set and the archive refuses it, the job fails instead. A job created as `replay` fails instead of falling back to a crawl.
+`BACKFILL_SOURCE` sets the default, and `POST /admin/backfill` takes a `source` that overrides it for one job. The values are `crawl` (the default), `auto`, and `replay`. Unset or unrecognised, it means `crawl`. With `auto`, a collection backfill replays when `JETSTREAM_URL` points at a Jetstream with an archive, and crawls when the archive answers 404 or 501 or can't be reached. It also crawls when the archive asks for a key (401 or 403) and `JETSTREAM_API_KEY` isn't set, and logs once that a key would let it replay. When a key is set and the archive refuses it, the job fails instead. A job created as `replay` fails instead of falling back to a crawl.
 
 A replay job downloads in two sweeps:
 
 1. **Records.** The archive's commits for the job's collections, from the start of the archive to its newest sealed segment.
 2. **Accounts.** The account and sync events for the accounts that hold records in those collections, from the last 12 hours of the archive.
 
-Account takedowns, deletions and account resyncs are applied as of when they happened. A takedown from three days ago removes only what the account had at that time, so records it wrote since stay.
+Account takedowns, deletions, and account resyncs are applied as of when they happened. A takedown from three days ago removes only what the account had at that time, so records it wrote since stay.
 
 The account sweep covers only the archive's newest hours because Jetstream compacts the rest. Compaction (every 4 hours by default) removes the creates and updates that a deleted account or an account resync supersedes, so the records sweep already skips them. Sweeping account events over the whole archive would download many gigabytes for little gain. HappyView asks the archive for its segment list (`listSegments`), finds the first segment that ends within `BACKFILL_REPLAY_MARKER_TAIL_HOURS` (12 by default, three compaction intervals) of the newest one, and starts the account sweep just before it. The job logs where it starts. If the archive doesn't list its segments, or the request fails, the job sweeps the whole archive instead. A resumed job keeps the start it chose.
 
@@ -57,7 +57,7 @@ Each record goes through the same checks as a crawled one: the record script run
 
 **Backfill details** shows `seq {n} of {tip}` while it runs, along with the bytes downloaded and any failed blocks. A block that can't be downloaded or decoded after retries is recorded as a `replay_block` error. `POST /admin/backfill/{id}/retry-failed` starts a new job that fetches only those blocks, then applies the account events of every account those blocks wrote records for, so a later takedown still removes them. See [Retry failed](/docs/reference/admin/backfill#retry-failed).
 
-A replay job stops and fails rather than run on through an archive outage. Each request is retried first. A 502, 504 or other server error, or no answer at all, is retried 6 times over about 30 seconds, and a 503 is retried 5 times, waiting out its `Retry-After`. The job stops after 16 blocks in a row that the archive didn't answer, or answered with an HTTP error after those retries. Its error reads `the archive failed 16 blocks in a row; stopping (resume to continue)`. A block that arrives but doesn't decode, or is over a size cap, is recorded and skipped instead, and doesn't count towards the 16. A job also stops when a failed block can't be recorded, since a block that isn't recorded could never be retried. Either way it stops before it moves past the blocks in question.
+A replay job stops and fails rather than run on through an archive outage. Each request is retried first. A 502, 504, or other server error, or no answer at all, is retried 6 times over about 30 seconds, and a 503 is retried 5 times, waiting out its `Retry-After`. The job stops after 16 blocks in a row that the archive didn't answer, or answered with an HTTP error after those retries. Its error reads `the archive failed 16 blocks in a row; stopping (resume to continue)`. A block that arrives but doesn't decode, or is over a size cap, is recorded and skipped instead, and doesn't count towards the 16. A job also stops when a failed block can't be recorded, since a block that isn't recorded could never be retried. Either way it stops before it moves past the blocks in question.
 
 A failed replay job can be resumed like a paused one: it carries on from where it stopped, without downloading again what it had finished. Two exceptions need a new backfill instead. A job that stopped because its error log is full (10,000 failures) stops again on every resume. An account replay job from an older version can't be resumed once its account list is gone, which happens when its details are cleared.
 
@@ -71,9 +71,9 @@ When the live stream falls further behind than Jetstream keeps, Jetstream refuse
 
 ### Rate limiting
 
-Crawl discovery, resolution and fetching all handle HTTP 429 responses. Replay paces itself to the archive's quota instead; see [Replay and crawl](#replay-and-crawl).
+Crawl discovery, resolution, and fetching all handle HTTP 429 responses. Replay paces itself to the archive's quota instead; see [Replay and crawl](#replay-and-crawl).
 
-A crawl paces its record fetches to each PDS's rate limit. A PDS sends `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (a Unix time, the atproto convention) with its answers; the atproto PDS allows 3,000 requests per 5 minutes per client IP by default. HappyView spaces its requests so the remaining budget lasts until the reset, and holds them until the reset once it is spent. After a 429 it holds every request to that PDS until `Retry-After` (at least 1 second), else the reset, else a backoff that starts at about half a second and doubles, with jitter, up to 2 minutes. It waits at most 10 minutes for a header. It runs fewer accounts at once on a PDS that rate-limits, and works back up as the PDS answers. A request waiting on one PDS holds up no other.
+A crawl paces its record fetches to each PDS's rate limit. A PDS sends `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` (a Unix time, the atproto convention) with its answers; the atproto PDS allows 3,000 requests per 5 minutes per client IP by default. HappyView spaces its requests so the remaining budget lasts until the reset, and holds them until the reset once it is spent. After a 429 it holds every request to that PDS until `Retry-After` (at least 1 second), else the reset, else a backoff that starts at about half a second and doubles, with jitter, up to 2 minutes. It waits at most 10 minutes for a header. It runs fewer accounts at once on a PDS that rate-limits, and works back up as the PDS answers. A request waiting on one PDS holds up no other.
 
 A 429 isn't a failure: the request is sent again, and counts neither as one of an account's 3 attempts (instance setting `backfill_max_attempts`, 1 to 10) nor towards the job's errors. The job's `rate_limited` counts them, per PDS too in the PDS summary. A PDS that only answers 429 isn't given up on; its accounts stay queued until it answers. A connection error or 5xx does count as an attempt. A PDS that fails 5 times in a row is treated as down: its accounts are given up on, as failures `retry-failed` can retry, except one request per backoff to see whether it's back.
 
@@ -81,7 +81,7 @@ Some operators rate-limit all their hosts as one budget per client IP. Hosts und
 
 Resolution waits at a gate for the PLC directory: after a 429 every lookup waits for its `Retry-After`, and fewer run at once until the directory answers again.
 
-Every minute, a PDS that rate-limited, failed or is still held logs a `backfill PDS pacing` line, with its requests, 429s and failures since the last line, the `RateLimit-*` values it last sent, and how long it's held.
+Every minute, a PDS that rate-limited, failed, or is still held logs a `backfill PDS pacing` line, with its requests, 429s, and failures since the last line, the `RateLimit-*` values it last sent, and how long it's held.
 
 ## Job lifecycle
 
@@ -148,7 +148,7 @@ Each delete runs the collection's `record.delete` script, which can keep the rec
 
 ### Per-account tracking
 
-A backfill keeps a bounded queue of the accounts it is working on, counters for its progress, a per-PDS summary and its 1,000 most recently fetched accounts. A crawl shows these in three expandable sections:
+A backfill keeps a bounded queue of the accounts it is working on, counters for its progress, a per-PDS summary, and its 1,000 most recently fetched accounts. A crawl shows these in three expandable sections:
 
 - **Discovering accounts:** the accounts queued right now, with profile avatars and handles resolved from the Bluesky API. The count beside it is everything discovered so far, labelled "accounts found so far" until discovery finishes.
 - **Resolving PDS:** the PDS endpoints involved in the job, with how many accounts each PDS holds and how many have been processed.
@@ -180,8 +180,8 @@ Per-account detail data is retained after job completion for later diagnosis. A 
 
 You can also manually clear detail data:
 
-- **Per-job**: **Clear details** in the footer of **Backfill details**. A job created by an older version can be cleared whenever it isn't running; any other job only once it is completed, cancelled or failed, since its queue is work it still has to do.
-- **All finished jobs**: **Clear all details** in the **Backfills** page header clears every completed, cancelled and failed job.
+- **Per-job**: **Clear details** in the footer of **Backfill details**. A job created by an older version can be cleared whenever it isn't running; any other job only once it is completed, cancelled, or failed, since its queue is work it still has to do.
+- **All finished jobs**: **Clear all details** in the **Backfills** page header clears every completed, cancelled, and failed job.
 
 Both actions require the `backfill:create` permission.
 

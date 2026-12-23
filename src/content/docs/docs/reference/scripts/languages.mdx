@@ -1,6 +1,6 @@
 ---
 title: Languages
-description: Install the Lua, JavaScript and TypeScript interpreter plugins, pick a language for a new script, and start from the built-in starter scripts.
+description: Install the Lua, JavaScript, and TypeScript interpreter plugins, pick a language for a new script, and start from the built-in starter scripts.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -49,12 +49,12 @@ This adds it under `[interpreters]` in `happyview.toml` and to `happyview.lock`.
 
 1. Open **Integrations > Plugins** in the dashboard.
 2. Click **Add plugin**.
-3. Pick `happyview-lua`, `happyview-javascript` or `happyview-typescript` from the registry.
+3. Pick `happyview-lua`, `happyview-javascript`, or `happyview-typescript` from the registry.
 4. Choose a **Channel**. The dashboard selects `latest` when the plugin publishes it, and otherwise the plugin's first channel. As of 2026-11-12, the interpreters publish their v3 prereleases on the `beta` channel, so that is the channel to pick.
 5. Review the capabilities the plugin asks for.
 6. Install the plugin.
 
-All three interpreters ask for the same capabilities: `library:call`, `script:host`, `script:test`, `wasi:clock`, `wasi:random` and `wasi:stdio`.
+All three interpreters ask for the same capabilities: `library:call`, `script:host`, `script:test`, `wasi:clock`, `wasi:random`, and `wasi:stdio`.
 
 ### On first boot
 
@@ -92,8 +92,8 @@ The scripts list has a **Language** column so you can see what each script is wr
 The new-script form fills the body with a starter for the chosen language and trigger. There are three starters per language:
 
 - **Job** for `job.run:<type>`.
-- **Record event** for `record.index`, `record.create`, `record.update` and `record.delete`.
-- **Trigger** for everything else: `xrpc.query`, `xrpc.procedure` and `labeler.apply`.
+- **Record event** for `record.index`, `record.create`, `record.update`, and `record.delete`.
+- **Trigger** for everything else: `xrpc.query`, `xrpc.procedure`, and `labeler.apply`.
 
 
 
@@ -331,8 +331,8 @@ export default async function handle(input: unknown, ctx: { job: Job }) {
 
 Lua scripts run in PUC Lua 5.4 with a cut-down standard library:
 
-- Kept: `string`, `table`, `math`, `coroutine`, `utf8`, and from `os` only `os.time`, `os.date` and `os.difftime`. The full list is in [Lua standard libraries](/docs/reference/scripts/standard-libraries).
-- Absent: `io`, `debug` and `package`, the rest of `os` (including `os.clock`), and the base functions `load`, `loadfile`, `dofile` and `collectgarbage`.
+- Kept: `string`, `table`, `math`, `coroutine`, `utf8`, and from `os` only `os.time`, `os.date`, and `os.difftime`. The full list is in [Lua standard libraries](/docs/reference/scripts/standard-libraries).
+- Absent: `io`, `debug` and `package`, the rest of `os` (including `os.clock`), and the base functions `load`, `loadfile`, `dofile`, and `collectgarbage`.
 - `require` is HappyView's. Lua's own is replaced by one that loads installed libraries (`happyview.*`) and the built-in `internal.*` modules.
 - To measure elapsed time, use `internal.time.now()`.
 - Reading a removed v2 global raises an error naming it, such as `params` or `db`, with the way to migrate. Any other unknown global is `nil`, as in plain Lua.
@@ -340,7 +340,7 @@ Lua scripts run in PUC Lua 5.4 with a cut-down standard library:
 
 ## JavaScript specifics
 
-JavaScript runs on QuickJS-ng. Scripts get the ECMAScript standard library it implements (`JSON`, `Promise`, `Map`, `Set`, `RegExp`, `Date`, typed arrays, `Proxy` and the rest) and `console`. Not available: `eval`, the `Function` constructor and its async and generator variants, timers, and any file or process access. An import from an absolute path, a URL, or any specifier containing `:` is refused.
+JavaScript runs on QuickJS-ng. Scripts get the ECMAScript standard library it implements (`JSON`, `Promise`, `Map`, `Set`, `RegExp`, `Date`, typed arrays, `Proxy`, and the rest) and `console`. Not available: `eval`, the `Function` constructor and its async and generator variants, timers, and any file or process access. An import from an absolute path, a URL, or any specifier containing `:` is refused.
 
 ## TypeScript specifics
 

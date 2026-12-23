@@ -17,7 +17,7 @@ A lexicon's type decides what HappyView does with it.
 | `permission-set` | Generates no routes. HappyView reads it to expand `include:` OAuth scopes                                                             |
 | `subscription` | Accepted and stored, with a warning. HappyView doesn't serve it                                                                         |
 
-An app usually has a `record` lexicon that defines its data and triggers indexing, a `query` lexicon for its read endpoint and a `procedure` lexicon for its write endpoint.
+An app usually has a `record` lexicon that defines its data and triggers indexing, a `query` lexicon for its read endpoint, and a `procedure` lexicon for its write endpoint.
 
 ## Queries and procedures need a script
 
@@ -37,7 +37,7 @@ A query with no script answers only `?uri=<at-uri>`, with that one indexed recor
 
 ## Project lexicon files
 
-A lexicon file under `src/` goes through the same spec checks as an [uploaded lexicon](/docs/reference/admin/lexicons#validation). `hpy happyview check`, `hpy happyview test` and a deploy refuse a file that fails them, and report each problem as a build error naming the file.
+A lexicon file under `src/` goes through the same spec checks as an [uploaded lexicon](/docs/reference/admin/lexicons#validation). `hpy happyview check`, `hpy happyview test`, and a deploy refuse a file that fails them, and report each problem as a build error naming the file.
 
 When the instance builds a project to serve it, at boot, under `hpy happyview dev`, or after an interpreter plugin is installed or removed, a failed spec check is only a warning and the project keeps serving. An upgrade of HappyView therefore can't stop an instance over a file it accepted before, and the next check or deploy refuses the file.
 
@@ -100,12 +100,12 @@ On every startup, HappyView re-fetches all network lexicons from their respectiv
 
 When a caller requests `/xrpc/{method}` and the instance has a lexicon for that NSID, the request is handled by the lexicon's script (or answers `501` if no script is attached; see [Queries and procedures need a script](#queries-and-procedures-need-a-script)). Otherwise the request falls to the XRPC proxy, which **System > XRPC Proxy** in the dashboard configures with two settings ([XRPC proxy](/docs/reference/admin/xrpc-proxy)):
 
-- **Mode** decides whether a method may be proxied at all: `open` (the default), `allowlist`, `blocklist` or `disabled`. A method the mode refuses gets `403` with `NSID not allowed by proxy policy`.
+- **Mode** decides whether a method may be proxied at all: `open` (the default), `allowlist`, `blocklist`, or `disabled`. A method the mode refuses gets `403` with `NSID not allowed by proxy policy`.
 - **Routing** decides where it goes: `authority` (the default) or `serviceproxy`, which forwards to the caller's own PDS as the caller.
 
 With `authority` routing, HappyView resolves the method's **home authority** to a PDS endpoint through [NSID authority resolution](#nsid-authority-resolution), then proxies the request to `{pds_endpoint}/xrpc/{method}`. For `com.example.foo.getBar`, the authority is `com.example.foo` and the TXT record is at `_lexicon.foo.example.com`.
 
 - HappyView doesn't proxy to the reversed hostname directly. `foo.example.com` is only the DNS host for the TXT record. The XRPC request goes to whatever PDS endpoint the authority DID resolves to.
 - `authority` routing forwards the request anonymously, with no credentials of the caller's, for queries and procedures alike. To act as the caller, for example to call `com.atproto.repo.createRecord` on their PDS, switch routing to `serviceproxy`.
-- If authority resolution fails because there is no TXT record, the DID doesn't resolve or the target PDS doesn't support the method, the caller gets an error back. HappyView does not fall back to the other routing.
+- If authority resolution fails because there is no TXT record, the DID doesn't resolve, or the target PDS doesn't support the method, the caller gets an error back. HappyView does not fall back to the other routing.
 - A query or procedure lexicon you track as a network lexicon is served locally, like one you uploaded.

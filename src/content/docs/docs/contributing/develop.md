@@ -26,7 +26,7 @@ git cherry-pick -x <the commit on beta>
 gh pr create --base release/v2
 ```
 
-The required `v2-guard` check keeps `release/v2` on 2.17.x. It refuses a pull request whose head is `main`, `beta` or `alpha`, whose history carries a v3 tag, or that has a `feat` or breaking commit or title. It also refuses a change to a migration that shipped in 2.17.0, and a new migration that isn't listed in `migrations/v2-backports.txt` or isn't on `beta` byte for byte.
+The required `v2-guard` check keeps `release/v2` on 2.17.x. It refuses a pull request whose head is `main`, `beta`, or `alpha`, whose history carries a v3 tag, or that has a `feat` or breaking commit or title. It also refuses a change to a migration that shipped in 2.17.0, and a new migration that isn't listed in `migrations/v2-backports.txt` or isn't on `beta` byte for byte.
 
 ## Set up a checkout
 
@@ -96,7 +96,7 @@ The Prettier step restages the files it formats. It leaves alone any file that i
 
 | Service | Port | What it runs |
 | --- | --- | --- |
-| `caddy` | 3080 | The single origin. It sends the server's paths, such as `/api`, `/admin`, `/xrpc` and `/oauth`, to `happyview`, and everything else to `web` |
+| `caddy` | 3080 | The single origin. It sends the server's paths, such as `/api`, `/admin`, `/xrpc`, and `/oauth`, to `happyview`, and everything else to `web` |
 | `happyview` | 3000 | The Rust server under `cargo watch` |
 | `web` | 3001 | The Next.js dashboard dev server |
 | `tunnel` | none | `cloudflared`, which gives the stack a public HTTPS URL |
@@ -199,7 +199,7 @@ Without a tunnel, the instance signs users in as an atproto OAuth loopback clien
 
 ### Compose files and their project names
 
-Each of these Compose files declares its own project name, so the stacks can run at the same time without sharing containers, networks or volumes.
+Each of these Compose files declares its own project name, so the stacks can run at the same time without sharing containers, networks, or volumes.
 
 | File | Project name | What it runs |
 | --- | --- | --- |
@@ -237,11 +237,11 @@ git push
 
 ### Use Conventional Commits
 
-Release versions are computed from commit messages (see [Release](/docs/contributing/release)), so messages follow [Conventional Commits](https://www.conventionalcommits.org/): `fix:`, `feat:`, `docs:`, `test:`, `ci:`, `chore:` and so on. Mark a breaking change with `feat!:` or a `BREAKING CHANGE:` footer.
+Release versions are computed from commit messages (see [Release](/docs/contributing/release)), so messages follow [Conventional Commits](https://www.conventionalcommits.org/): `fix:`, `feat:`, `docs:`, `test:`, `ci:`, `chore:`, and so on. Mark a breaking change with `feat!:` or a `BREAKING CHANGE:` footer.
 
 ## Open a pull request
 
-The pull request template asks what the change does, why, and how to test it. Its checklist covers the base branch, sign-off, `cargo fmt` and `cargo clippy`, tests and docs. The template names `beta` as the base, which is right for every change except the `release/v2` half of a v2 fix.
+The pull request template asks what the change does, why, and how to test it. Its checklist covers the base branch, sign-off, `cargo fmt` and `cargo clippy`, tests, and docs. The template names `beta` as the base, which is right for every change except the `release/v2` half of a v2 fix.
 
 Into `beta`, open the pull request as a draft while you iterate. CI skips its costly jobs on a draft, and the `e2e-tests` check fails on purpose with "This pull request is a draft". When the work is done and passes locally, mark the pull request ready for review, which runs the full suite on the same commit. A pull request into `release/v2` runs the full suite on every push, draft or not.
 

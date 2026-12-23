@@ -1,14 +1,14 @@
 ---
 title: Limits
-description: The instruction, wall-clock, request-time, memory and stack budgets a script runs under, and how to change the ones you can.
+description: The instruction, wall-clock, request-time, memory, and stack budgets a script runs under, and how to change the ones you can.
 ---
 
 Every script run has a budget. A script that spends its instructions or its wall clock is stopped, and the run fails with `timeout`.
 
 | Limit | Default | Applies to | Configurable |
 | --- | --- | --- | --- |
-| Instructions | 1,000,000 per run | Queries, procedures, record and label scripts | Yes, 1,000 to 1,000,000,000 |
-| Wall clock | 10 seconds per run | Queries, procedures, record and label scripts | Yes, 1 to 300 seconds |
+| Instructions | 1,000,000 per run | Queries, procedures, record, and label scripts | Yes, 1,000 to 1,000,000,000 |
+| Wall clock | 10 seconds per run | Queries, procedures, record, and label scripts | Yes, 1 to 300 seconds |
 | Request time | 30 seconds per run | Queries and procedures | Yes, 1 to 300 seconds |
 | Memory | 64 MiB per run | Every script type, jobs included | No |
 | Stack (JavaScript and TypeScript) | 384 KiB | Every script type | No |
@@ -47,14 +47,14 @@ For a query or procedure:
 
 | Cause | `errorType` | Status |
 | --- | --- | --- |
-| Instruction limit, wall clock or request time | `timeout` | 408 |
+| Instruction limit, wall clock, or request time | `timeout` | 408 |
 | Memory | `memory` | 500 |
 
 For a record or label script, the failure is retried and then dead-lettered. For a job, the job fails. See [failures and retries](/docs/reference/scripts/types-and-triggers#failures-and-retries).
 
 ## Change the limits
 
-Set the instruction limit, wall clock and request time in the dashboard under **System > General**, in the **Instruction limit**, **Script wall clock (seconds)** and **Request time (seconds)** fields. You can also set them with environment variables:
+Set the instruction limit, wall clock, and request time in the dashboard under **System > General**, in the **Instruction limit**, **Script wall clock (seconds)**, and **Request time (seconds)** fields. You can also set them with environment variables:
 
 ```sh
 SCRIPT_INSTRUCTION_LIMIT=5000000

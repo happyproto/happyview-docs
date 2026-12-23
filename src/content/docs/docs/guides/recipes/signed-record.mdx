@@ -1,6 +1,6 @@
 ---
 title: Signed record
-description: A procedure script that saves a record with an attestation signature attached, in Lua, JavaScript and TypeScript.
+description: A procedure script that saves a record with an attestation signature attached, in Lua, JavaScript, and TypeScript.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -194,6 +194,6 @@ curl -X POST http://127.0.0.1:3000/xrpc/xyz.example.createPost \
 
 ## Use case
 
-An attestation signature lets an app verify that a record was processed by your instance, for contributions, moderation decisions or data shared between instances. The signature covers both the record content and the author's DID, so it can't be replayed across users, and changing the record invalidates it.
+An attestation signature lets an app verify that a record was processed by your instance, for contributions, moderation decisions, or data shared between instances. The signature covers both the record content and the author's DID, so it can't be replayed across users, and changing the record invalidates it.
 
 See [Attestation signing](/docs/guides/attestation-signing) for setup and configuration, or [Verify a signed record](/docs/guides/recipes/signed-record-verify) for the read side.

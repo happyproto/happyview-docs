@@ -262,7 +262,7 @@ const client = new HappyViewBrowserClient({
 ```
 
 - `onSessionUpdate(did)` fires after a new session is registered (from `callback()`).
-- `onSessionDelete(did, cause?)` fires after a session is cleared (from `revoke()`, `logout()`, `forgetSession()` or `session.signOut()`). The client doesn't pass a `cause`.
+- `onSessionDelete(did, cause?)` fires after a session is cleared (from `revoke()`, `logout()`, `forgetSession()`, or `session.signOut()`). The client doesn't pass a `cause`.
 
 ## Error handling
 

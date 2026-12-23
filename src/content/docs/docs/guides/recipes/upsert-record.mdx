@@ -1,6 +1,6 @@
 ---
 title: Upsert a record
-description: A procedure script that creates a record, or updates it when the app sends its rkey, in Lua, JavaScript and TypeScript.
+description: A procedure script that creates a record, or updates it when the app sends its rkey, in Lua, JavaScript, and TypeScript.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -116,7 +116,7 @@ export default async function handle(input: Input, ctx: Context) {
 ## How it works
 
 1. Use the app's `rkey` if it sent one, otherwise make a new TID with `tids.create()`. Leaving `rkey` out always creates; sending one allows an update.
-2. Build the record's AT URI from the caller's DID, the collection and the rkey, and look it up with `db.get`.
+2. Build the record's AT URI from the caller's DID, the collection, and the rkey, and look it up with `db.get`.
 3. If the record exists, change its fields and write it back with `record.put`.
 4. If not, create it with `record.create`, passing the rkey in the options so the record gets that key. Both writes return `{ uri, cid }`.
 

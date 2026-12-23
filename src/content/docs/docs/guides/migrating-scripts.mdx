@@ -3,7 +3,7 @@ title: Migrating scripts to v3
 description: The Lua globals v3 removed, what replaces them, and how to run the codemod that rewrites v2 scripts.
 ---
 
-In v2, a Lua script reached HappyView through globals such as `params`, `caller_did`, `db`, `Record` and `now()`. v3 removes them. Everything moves onto the [`handle(input, ctx)` contract](/docs/reference/scripts/contract), built-in `internal.*` modules and libraries, both loaded with `require`.
+In v2, a Lua script reached HappyView through globals such as `params`, `caller_did`, `db`, `Record`, and `now()`. v3 removes them. Everything moves onto the [`handle(input, ctx)` contract](/docs/reference/scripts/contract), built-in `internal.*` modules and libraries, both loaded with `require`.
 
 Only Lua scripts need migrating. Every v2 script was Lua, and JavaScript and TypeScript scripts are new in v3.
 
@@ -126,7 +126,7 @@ A global the script assigns, such as `sql = "SELECT ..."` with no `local`, isn't
 
 v3 gives a query or procedure no collection: `target_collection` is gone from lexicons, and `ctx.collection` is set only for record events. A v2 query or procedure that read its `collection` global, or `ctx.collection`, gets the NSID written in as a literal, so `db.records(collection)` becomes `db.records("xyz.statusphere.status")`.
 
-The NSID comes from the v2 lexicon. The migration that removes `target_collection` copies each lexicon's value into a table before it drops the column, and database mode, the admin API and the dashboard's **Migrate** look the script's trigger NSID up there. In `--file` or `--stdin` mode, pass it with `--collection NSID`. When the codemod doesn't know the collection, because the v2 lexicon named none or no `--collection` was given, it leaves a marker on the read: `-- codemod: v3 supplies no collection to a query or procedure -- write the NSID of the collection this script reads or writes`.
+The NSID comes from the v2 lexicon. The migration that removes `target_collection` copies each lexicon's value into a table before it drops the column, and database mode, the admin API, and the dashboard's **Migrate** look the script's trigger NSID up there. In `--file` or `--stdin` mode, pass it with `--collection NSID`. When the codemod doesn't know the collection, because the v2 lexicon named none or no `--collection` was given, it leaves a marker on the read: `-- codemod: v3 supplies no collection to a query or procedure -- write the NSID of the collection this script reads or writes`.
 
 [Upgrading to v3](/docs/guides/upgrading-to-v3#queries-and-procedures-need-a-script) covers the rest of the change.
 
@@ -203,7 +203,7 @@ A re-run on a migrated script changes nothing; it reports every marker still in 
 
 A marker is a `-- codemod:` comment above a line the codemod couldn't rewrite. It reads `-- codemod: <what changed> -- <what to do>`. A script with markers isn't finished: rewrite the marked lines by hand and remove the comments. Common causes:
 
-- A `db.query`, `db.search` or `db.backlinks` call with options the chain can't express.
+- A `db.query`, `db.search`, or `db.backlinks` call with options the chain can't express.
 - Reading `input` or a context value at file scope, such as `local BASE = env.API_URL`. File scope runs before `handle` gets its arguments, so move the read into `handle`.
 - A local variable that already uses a name the rewrite needs, such as `db` or `time`.
 - A query or procedure that reads `collection` or `ctx.collection` when the codemod doesn't know its collection. See [The collection a query or procedure names](#the-collection-a-query-or-procedure-names).

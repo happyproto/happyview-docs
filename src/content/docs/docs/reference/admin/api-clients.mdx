@@ -67,10 +67,10 @@ Requires `api-clients:view`. Returns clients ordered by `created_at` descending.
 | Param         | Type    | Required | Description                                                  |
 | ------------- | ------- | -------- | ------------------------------------------------------------ |
 | `parent_id`   | string  | no       | Only clients whose `parent_client_id` is this id |
-| `q`           | string  | no       | Only clients whose name, client key, client ID URL, client URI or owner DID contains this text, ignoring case |
+| `q`           | string  | no       | Only clients whose name, client key, client ID URL, client URI, or owner DID contains this text, ignoring case |
 | `client_type` | string  | no       | `public` or `confidential` |
 | `active`      | boolean | no       | `true` for clients that can sign in, `false` for deactivated ones |
-| `sort`        | string  | no       | `name` (ignoring case), `client_type`, `created_at` or `updated_at`. With only `dir`, by name. |
+| `sort`        | string  | no       | `name` (ignoring case), `client_type`, `created_at`, or `updated_at`. With only `dir`, by name. |
 | `dir`         | string  | no       | `asc` (the default) or `desc` |
 | `limit`       | number  | no       | Clients per page, at most 500 |
 | `cursor`      | string  | no       | The `cursor` from the previous page |
@@ -534,7 +534,7 @@ curl -X DELETE http://127.0.0.1:3000/admin/api-clients/7c9e6679-7425-40de-944b-e
 
 A confidential client can hold several secrets at once, each with a label and each revocable on its own. A public client has none: it is identified by its key and its `Origin`.
 
-To rotate a secret, add a new one, move your callers to it, then revoke the old one. The client, its key and its sessions are untouched throughout.
+To rotate a secret, add a new one, move your callers to it, then revoke the old one. The client, its key, and its sessions are untouched throughout.
 
 ### List secrets
 
@@ -1093,7 +1093,7 @@ DELETE /admin/api-clients/{id}/auth-keys
 Requires `api-clients:edit`. Revokes every key this client holds and leaves its JWKS empty, un-delegating it completely. Unlike the per-key revoke above, this one does take the `current` key, because it removes the whole keyset.
 
 :::caution[Remove the published fields too, or the app breaks]
-This does not downgrade the app to a public client. If its published document still advertises `token_endpoint_auth_method: "private_key_jwt"`, `token_endpoint_auth_signing_alg` and this `jwks_uri`, an authorization server will fetch an empty key set and reject the client outright, and `POST /oauth/client-assertion` will return `400`. The app stays broken until those three fields are removed from its published metadata too, so coordinate both halves.
+This does not downgrade the app to a public client. If its published document still advertises `token_endpoint_auth_method: "private_key_jwt"`, `token_endpoint_auth_signing_alg`, and this `jwks_uri`, an authorization server will fetch an empty key set and reject the client outright, and `POST /oauth/client-assertion` will return `400`. The app stays broken until those three fields are removed from its published metadata too, so coordinate both halves.
 :::
 
 Returns `400` if the client already holds no key.

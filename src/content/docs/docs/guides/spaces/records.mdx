@@ -1,6 +1,6 @@
 ---
 title: "Records"
-description: "Write, read and list records in a space, and read a repo's commit, operation log, CAR export, writer set and blobs."
+description: "Write, read, and list records in a space, and read a repo's commit, operation log, CAR export, writer set, and blobs."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -17,7 +17,7 @@ at:// did:plc:abcdefghijklmnop1234567890 / space / com.example.forum / main     
 ```
 
 :::note
-When a repo has moved to its author's PDS, HappyView forwards `createRecord`, `putRecord` and `deleteRecord` to that PDS. This bridge is deprecated. A write returns `403` when HappyView holds no session for the author.
+When a repo has moved to its author's PDS, HappyView forwards `createRecord`, `putRecord`, and `deleteRecord` to that PDS. This bridge is deprecated. A write returns `403` when HappyView holds no session for the author.
 :::
 
 ## Creating a record
@@ -964,7 +964,7 @@ Each entry in `results` corresponds to the write at the same index. Create and u
 
 ### The lexicons' write shape
 
-Each write can also be tagged by `$type`, as the space lexicons define: `com.atproto.space.applyWrites#create`, `#update` or `#delete`. Use one tag throughout a batch. A write that has `action` counts as an `action` write, even if it also carries `$type`. Mixing the two, or naming an unknown `applyWrites#` type, fails with `InvalidRequest`.
+Each write can also be tagged by `$type`, as the space lexicons define: `com.atproto.space.applyWrites#create`, `#update`, or `#delete`. Use one tag throughout a batch. A write that has `action` counts as an `action` write, even if it also carries `$type`. Mixing the two, or naming an unknown `applyWrites#` type, fails with `InvalidRequest`.
 
 ```json
 {
@@ -1021,7 +1021,7 @@ While a repository is [moving to its author's PDS](/docs/guides/spaces#how-a-mig
 - **`503 RepoMoving`, with `Retry-After`.** The migration is holding the repository's writes while it finishes its last round. Send the write again after `Retry-After` seconds.
 - **`409 Conflict`.** The repository moved to its author's PDS while the write was in progress. Send it again, and it goes to the PDS.
 
-These apply to `createRecord`, `putRecord`, `deleteRecord`, `applyWrites` and `clearRecords`.
+These apply to `createRecord`, `putRecord`, `deleteRecord`, `applyWrites`, and `clearRecords`.
 
 ## Optimistic concurrency
 
@@ -1057,7 +1057,7 @@ The space's current revision is `revision` in the space object returned by [`com
 
 ## Naming the repo in sync reads
 
-`getLatestCommit`, `getRepoState`, `getRepo` and `listRepoOps` take the repo as `repo`, as the space lexicons name it. They also still take `did`, the name HappyView used before. The name you use decides the answer:
+`getLatestCommit`, `getRepoState`, `getRepo`, and `listRepoOps` take the repo as `repo`, as the space lexicons name it. They also still take `did`, the name HappyView used before. The name you use decides the answer:
 
 | | `did` | `repo` |
 |---|---|---|
@@ -1182,7 +1182,7 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.getLatestCommit?space
 | Field    | Type         | Description                                                    |
 | -------- | ------------ | -------------------------------------------------------------- |
 | `rev`    | string/null  | Current revision of the author's repo in the space             |
-| `commit` | object/null  | Deniable commit data: `ver` and `rev`, plus `hash`, `ikm`, `sig` and `mac`, each a bytes object `{"$bytes": "<base64>"}` |
+| `commit` | object/null  | Deniable commit data: `ver` and `rev`, plus `hash`, `ikm`, `sig`, and `mac`, each a bytes object `{"$bytes": "<base64>"}` |
 
 ## Record operation log
 
@@ -1696,7 +1696,7 @@ curl 'https://happyview.example.com/xrpc/com.atproto.space.getBlob?space=at://di
 | `repo`  | string | No       | The DID of the repo whose records reference the blob. The lexicon requires it; HappyView also takes a call without it. |
 | `cid`   | string | Yes      | The CID of the blob                                                         |
 
-The response body is the raw blob, with the `Content-Type` it was uploaded with. As on the reference PDS, the response also carries `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` and `Content-Security-Policy: default-src 'none'; sandbox`, so a browser won't render or run it as a page. An `<img>` or `<video>` element still displays it.
+The response body is the raw blob, with the `Content-Type` it was uploaded with. As on the reference PDS, the response also carries `X-Content-Type-Options: nosniff`, `Content-Disposition: attachment`, and `Content-Security-Policy: default-src 'none'; sandbox`, so a browser won't render or run it as a page. An `<img>` or `<video>` element still displays it.
 
 ## Listing blobs
 

@@ -1,6 +1,6 @@
 ---
 title: "Instance limits"
-description: "Cap an instance's operators and API clients, refuse anonymous XRPC calls and hold log retention to a ceiling, from a limits file or environment variables."
+description: "Cap an instance's operators and API clients, refuse anonymous XRPC calls, and hold log retention to a ceiling, from a limits file or environment variables."
 ---
 
 Instance limits cap what an instance can hold: how many operators, how many API clients, whether XRPC answers callers with no API client, and how long logs are kept. They're meant for a hosting platform that sells instances on plans, but any operator can set them. An instance with no limits set has none, so a self-hosted instance behaves as the rest of these docs describe until you set one.
@@ -32,11 +32,11 @@ With `allowed: false`, HappyView refuses a call to a lexicon's query or procedur
 
 A signed-in caller is never refused, whatever client key they send. A [space credential](/docs/guides/spaces/credentials) identifies its caller only on the space routes, which check it themselves; on any other method, a call carrying only a space credential counts as anonymous.
 
-HappyView's built-in XRPC methods, such as `app.bsky.actor.getProfile`, `com.atproto.repo.uploadBlob` and `dev.happyview.*`, aren't affected. Neither are the admin API, OAuth and `/health`.
+HappyView's built-in XRPC methods, such as `app.bsky.actor.getProfile`, `com.atproto.repo.uploadBlob`, and `dev.happyview.*`, aren't affected. Neither are the admin API, OAuth, and `/health`.
 
 ### `log_retention_days`
 
-The ceiling applies to two [instance settings](/docs/reference/configuration#instance-settings), `event_log_retention_days` and `backfill_retention_days`. An operator can save a shorter retention, but saving more than `max` days, or `0` (keep forever), is refused. The retention sweeps also enforce it: event logs, job logs, stored script metrics and backfill history are deleted after `max` days even when a setting, or its environment variable, asks for longer.
+The ceiling applies to two [instance settings](/docs/reference/configuration#instance-settings), `event_log_retention_days` and `backfill_retention_days`. An operator can save a shorter retention, but saving more than `max` days, or `0` (keep forever), is refused. The retention sweeps also enforce it: event logs, job logs, stored script metrics, and backfill history are deleted after `max` days even when a setting, or its environment variable, asks for longer.
 
 [Protected events](/docs/guides/event-logs#protected-events) aren't capped. They follow `space_access_log_retention_days`.
 
@@ -105,7 +105,7 @@ The admin API and XRPC answer `403 Forbidden` with this body:
 | Field | When it's present |
 | --- | --- |
 | `limit` | Always. One of the four limit names |
-| `max` | `seats`, `api_clients` and `log_retention_days` |
+| `max` | `seats`, `api_clients`, and `log_retention_days` |
 | `current` | `seats` and `api_clients` |
 | `message` | Always. The limit's `message`, or HappyView's sentence |
 | `actionUrl`, `actionLabel` | Both, when the limit has both; otherwise neither |

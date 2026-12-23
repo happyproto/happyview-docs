@@ -55,7 +55,7 @@ HappyView applies any pending migrations every time it starts, before it serves 
 
 ## The compact record format
 
-HappyView v3 stores records in a compact format. Each DID and collection is stored once and referenced by number, CIDs are stored as bytes and timestamps as integers. On SQLite, record bodies are also compressed with a zstd dictionary trained for each collection. `happyview_records` and `happyview_record_refs` are views over the compact tables. `happyview.sql`'s `raw`, scripts and plugin SQL read them, and their `record` column is the exact JSON HappyView received. Writes through the views work with a few differences, listed under [raw SQL on the record views](#raw-sql-on-the-record-views).
+HappyView v3 stores records in a compact format. Each DID and collection is stored once and referenced by number, CIDs are stored as bytes and timestamps as integers. On SQLite, record bodies are also compressed with a zstd dictionary trained for each collection. `happyview_records` and `happyview_record_refs` are views over the compact tables. `happyview.sql`'s `raw`, scripts, and plugin SQL read them, and their `record` column is the exact JSON HappyView received. Writes through the views work with a few differences, listed under [raw SQL on the record views](#raw-sql-on-the-record-views).
 
 Measured on 67,437 Bluesky posts and their 105,095 refs, against the v2 format:
 
@@ -64,7 +64,7 @@ Measured on 67,437 Bluesky posts and their 105,095 refs, against the v2 format:
 | SQLite database file | 164 MB | 58 MB | 31 MB |
 | Postgres record tables | 155 MB | 77 MB | not compressed |
 
-A synthetic set of a million records built from the same posts gave the same proportions. On SQLite it measured 2,285 MB, 855 MB and 451 MB; the Postgres record tables measured 2,047 MB and 1,061 MB. On Postgres the saving comes from storing DIDs, collections, CIDs and timestamps compactly. Postgres's own compression only reaches bodies over about 2 KB, so post-sized records stay about the size they were.
+A synthetic set of a million records built from the same posts gave the same proportions. On SQLite it measured 2,285 MB, 855 MB, and 451 MB; the Postgres record tables measured 2,047 MB and 1,061 MB. On Postgres the saving comes from storing DIDs, collections, CIDs, and timestamps compactly. Postgres's own compression only reaches bodies over about 2 KB, so post-sized records stay about the size they were.
 
 ### Before you upgrade
 
@@ -79,9 +79,9 @@ Make sure there is enough free disk:
 
 If you're on Postgres, stop every HappyView replica before you start the new release. A replica still running the old release can write to the old tables while the new one copies them. The copy picks up those writes, and the final check locks the old tables so that it sees every one, but if writes keep arriving, the upgrade stops with an error rather than drop them. Stop the old replicas and start the new release again.
 
-**Your own indexes, triggers and views on the old tables.** The upgrade drops `happyview_records` and `happyview_record_refs` and puts views of the same names in their place, so what you built on the old tables goes with them:
+**Your own indexes, triggers, and views on the old tables.** The upgrade drops `happyview_records` and `happyview_record_refs` and puts views of the same names in their place, so what you built on the old tables goes with them:
 
-- **Indexes and triggers** you created on either table are dropped with it, on both backends, and so are rules on Postgres. The upgrade logs each one first, at warn level, with its full definition, and then carries on. The log line is `record store upgrade: dropping an object on the old record tables that HappyView did not create`, with `kind`, `name` and `definition` fields. On Postgres, recreate an index on the table behind the view, where queries on the view use it; see [JSON indexes on Postgres](#after-the-upgrade):
+- **Indexes and triggers** you created on either table are dropped with it, on both backends, and so are rules on Postgres. The upgrade logs each one first, at warn level, with its full definition, and then carries on. The log line is `record store upgrade: dropping an object on the old record tables that HappyView did not create`, with `kind`, `name`, and `definition` fields. On Postgres, recreate an index on the table behind the view, where queries on the view use it; see [JSON indexes on Postgres](#after-the-upgrade):
 
   ```sql
   CREATE INDEX ON happyview_records_v2 ((record::jsonb->>'via'));
@@ -91,7 +91,7 @@ If you're on Postgres, stop every HappyView replica before you start the new rel
 
   A trigger from the old table has no equivalent on the view. Write through the view and react in your own code, or put the trigger on `happyview_records_v2`, whose columns are the compact ones.
 - **Views on SQLite** keep working. They name `happyview_records`, which is the new view after the upgrade.
-- **Views, materialized views, rules and foreign keys on Postgres** that depend on either table would stop the old table from being dropped. The upgrade checks for them before it copies anything. If it finds any, it stops with an error that names each one, such as `record store upgrade: these objects depend on happyview_records or happyview_record_refs, which the upgrade replaces with views of the same names: view my_witchsky; …`. Nothing is copied or dropped. Save their definitions, drop them and start HappyView again so the upgrade runs. Then recreate the views and rules: they read the new views the same way they read the tables. A foreign key cannot point at a view, so a foreign key to either table cannot come back; check the reference in your own code instead.
+- **Views, materialized views, rules, and foreign keys on Postgres** that depend on either table would stop the old table from being dropped. The upgrade checks for them before it copies anything. If it finds any, it stops with an error that names each one, such as `record store upgrade: these objects depend on happyview_records or happyview_record_refs, which the upgrade replaces with views of the same names: view my_witchsky; …`. Nothing is copied or dropped. Save their definitions, drop them, and start HappyView again so the upgrade runs. Then recreate the views and rules: they read the new views the same way they read the tables. A foreign key cannot point at a view, so a foreign key to either table cannot come back; check the reference in your own code instead.
 
 If you're on SQLite, start one instance. A second process started on the same file while the first is upgrading can exit with `database is locked`. Start it again once the first is serving: it finds the upgrade done.
 
@@ -100,7 +100,7 @@ If you're on SQLite, start one instance. A second process started on the same fi
 The upgrade runs once, after the migrations and before HappyView serves requests. On Postgres it holds the migration lock, so another replica that starts waits for it, as it waits for a migration.
 
 1. HappyView copies `happyview_records` into the new tables in batches of 10,000, then `happyview_record_refs`. Each batch is committed with its position, and the log reports `record store upgrade: copying records` and `copying refs` with the count so far. If the process stops partway, the next start resumes from the last batch.
-2. It compares every record and every ref with the copy: the body byte for byte, the CID, the rev and the timestamps, and the number of records in each collection. If anything differs, it drops nothing, discards the copy and stops with an error naming up to five differences. Fix those rows or restore the backup, then start again; the copy starts over.
+2. It compares every record and every ref with the copy: the body byte for byte, the CID, the rev and the timestamps, and the number of records in each collection. If anything differs, it drops nothing, discards the copy, and stops with an error naming up to five differences. Fix those rows or restore the backup, then start again; the copy starts over.
 3. It replaces the old tables with the views and drops them, in the same transaction as the comparison. On SQLite it then returns the freed pages to the filesystem. The log reports `record store upgrade complete` with the number of records and refs.
 
 On an Apple M4 Max laptop, the 67,437-post set took 3 seconds on SQLite and 43 seconds on Postgres 17. The million-record set took 102 seconds on SQLite, 65 of them returning the freed pages, and 224 seconds on Postgres.
@@ -109,7 +109,7 @@ A record whose `uri` is not `at://{did}/{collection}/{rkey}` stops the upgrade w
 
 Some rows are copied differently, with a warning in the log:
 
-- A record whose `did`, `collection` or `rkey` column disagrees with its `uri` is stored under its `uri`.
+- A record whose `did`, `collection`, or `rkey` column disagrees with its `uri` is stored under its `uri`.
 - A timestamp that cannot be read is stored as 1970-01-01 (Unix time 0). An unreadable `created_at` takes the row's `indexed_at` instead, when that can be read.
 - A ref whose source record does not exist is not copied.
 
@@ -121,7 +121,7 @@ Some rows are copied differently, with a warning in the log:
 
 **Reclaiming the compressed space on SQLite.** Compressing the records the upgrade copied leaves their pages partly empty, and SQLite does not shrink the file for that. In the measurement above, the file went from 58 MB to 57 MB when the task finished, and to 31 MB after a `VACUUM`. To get that space back, schedule the one-time vacuum from **System > Database** once the task has caught up. It runs at the next restart and takes the instance offline while it runs. It needs free disk of 1.2 times the database's size, or 2.2 times when the temporary directory is on the same filesystem as the database. Records written after the upgrade are compressed as they are written and don't leave this gap.
 
-**The `sqlite3` command-line tool cannot read `happyview_records`.** Its `record`, `cid` and timestamp columns are computed by functions that only HappyView registers. Any query on that view from another program fails with `no such function: hv_record`, even one that selects only `uri`. `happyview_record_refs` uses no such function and reads normally. Query the records table behind the view instead:
+**The `sqlite3` command-line tool cannot read `happyview_records`.** Its `record`, `cid`, and timestamp columns are computed by functions that only HappyView registers. Any query on that view from another program fails with `no such function: hv_record`, even one that selects only `uri`. `happyview_record_refs` uses no such function and reads normally. Query the records table behind the view instead:
 
 ```sql
 SELECT d.did, c.nsid AS collection, r.rkey
@@ -144,7 +144,7 @@ Write the expression the same way in the index and the query. `record` is text, 
 
 ### Raw SQL on the record views
 
-Reads return these columns: `uri`, `did`, `collection`, `rkey`, `record`, `cid`, `indexed_at`, `created_at` and `rev`. `json_extract(record, '$.field')` on SQLite and `record::jsonb->>'field'` on Postgres read a field of `record`. Timestamps read back as RFC 3339 in UTC with six fractional digits, such as `2026-01-02T03:04:05.123456+00:00`, whatever form they were written in, so a value can read back as different text from what was written. Compare timestamps as timestamps (`datetime(created_at)` on SQLite, `created_at::timestamptz` on Postgres) rather than as text.
+Reads return these columns: `uri`, `did`, `collection`, `rkey`, `record`, `cid`, `indexed_at`, `created_at`, and `rev`. `json_extract(record, '$.field')` on SQLite and `record::jsonb->>'field'` on Postgres read a field of `record`. Timestamps read back as RFC 3339 in UTC with six fractional digits, such as `2026-01-02T03:04:05.123456+00:00`, whatever form they were written in, so a value can read back as different text from what was written. Compare timestamps as timestamps (`datetime(created_at)` on SQLite, `created_at::timestamptz` on Postgres) rather than as text.
 
 Writes go through triggers on the views, with these differences:
 
@@ -155,11 +155,11 @@ Writes go through triggers on the views, with these differences:
 - `INSERT … RETURNING` returns the values the statement supplied, not the stored row, on both backends: a `created_at` you left out comes back `NULL`, and timestamps come back as you wrote them. On SQLite `uri` is `NULL` if you left it out; Postgres fills it in. On SQLite, a write through either view also reports 0 rows changed. Read the stored row back with a `SELECT`.
 - On Postgres, an `INSERT` of several rows through a view can deadlock with records arriving from Jetstream. Postgres aborts it with `deadlock detected`; retry it, or insert one row per statement.
 
-Some queries are slower through the views, because `uri`, `source_uri` and `target_uri` are computed when they are read:
+Some queries are slower through the views, because `uri`, `source_uri`, and `target_uri` are computed when they are read:
 
-- Filtering `happyview_records` on `uri`, `source_uri` or `target_uri` reads every row; filtering on `did`, `collection` and `rkey` together uses an index. Filtering on `collection` alone doesn't, and on a large Postgres database it can read every record even with a `LIMIT`. To read one collection, use `happyview_records_by_collection` ([below](#reading-one-collection)). For the records that link to a URI, use the [`happyview.backlinks`](/docs/reference/scripts/libraries) library, or `host_backlinks_query` from a plugin.
-- `ORDER BY` or a range on `created_at`, `indexed_at` or `uri` sorts or scans the whole collection.
-- On Postgres, `cid`, `indexed_at` and `created_at` are converted back to text as they are read, about 6.6 µs per row for the three (about 7 seconds per million rows). A query that reads every row, such as an export, is faster when it selects only the columns it needs.
+- Filtering `happyview_records` on `uri`, `source_uri`, or `target_uri` reads every row; filtering on `did`, `collection`, and `rkey` together uses an index. Filtering on `collection` alone doesn't, and on a large Postgres database it can read every record even with a `LIMIT`. To read one collection, use `happyview_records_by_collection` ([below](#reading-one-collection)). For the records that link to a URI, use the [`happyview.backlinks`](/docs/reference/scripts/libraries) library, or `host_backlinks_query` from a plugin.
+- `ORDER BY` or a range on `created_at`, `indexed_at`, or `uri` sorts or scans the whole collection.
+- On Postgres, `cid`, `indexed_at`, and `created_at` are converted back to text as they are read, about 6.6 µs per row for the three (about 7 seconds per million rows). A query that reads every row, such as an export, is faster when it selects only the columns it needs.
 
 HappyView's own queries read the tables directly and are not affected.
 

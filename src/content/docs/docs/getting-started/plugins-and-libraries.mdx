@@ -13,7 +13,7 @@ The examples use the `happyview.db` library and the `xyz.statusphere.status` col
 
 HappyView runs your scripts inside WebAssembly plugins. Two kinds matter for scripts:
 
-- An **interpreter** runs scripts in one language. The official ones are `happyview-lua`, `happyview-javascript` and `happyview-typescript`. A script's language is whichever interpreter claims its file extension.
+- An **interpreter** runs scripts in one language. The official ones are `happyview-lua`, `happyview-javascript`, and `happyview-typescript`. A script's language is whichever interpreter claims its file extension.
 - A **library** gives scripts a set of functions under a `happyview.*` name, such as `happyview.db` for reading indexed records or `happyview.jobs` for queuing background jobs. A script loads a library with `require` in Lua or `import` in JavaScript and TypeScript.
 
 HappyView itself ships with no interpreter and no library. Everything a script can reach beyond the built-in `internal.*` modules comes from a library your project adds.
@@ -34,14 +34,14 @@ hpy happyview add javascript            # an interpreter, by its language
 
 hpy looks the name up in the registry and works out whether it's an interpreter or a library. If a name is both, pass `--interpreter` or `--library`. If several registry projects answer to one name, hpy asks which one you mean, or you can name it with `--project`.
 
-Each plugin publishes up to three channels: `latest`, `beta` and `alpha`. With no option, hpy follows `latest`. If the plugin has no `latest`, hpy follows the first of `beta` and `alpha` that it publishes. To choose:
+Each plugin publishes up to three channels: `latest`, `beta`, and `alpha`. With no option, hpy follows `latest`. If the plugin has no `latest`, hpy follows the first of `beta` and `alpha` that it publishes. To choose:
 
 ```sh
 hpy happyview add happyview.db --channel beta     # follow a channel: latest, beta or alpha
 hpy happyview add happyview.db --version 1.2.0    # pin one exact version
 ```
 
-`--channel` accepts only `latest`, `beta` and `alpha`. You can't pass both `--channel` and `--version`.
+`--channel` accepts only `latest`, `beta`, and `alpha`. You can't pass both `--channel` and `--version`.
 
 ### Changes to `happyview.toml` and `happyview.lock`
 
@@ -90,7 +90,7 @@ If anything fails, such as a name the registry doesn't know or a download that d
 
 ## Deploy the locked versions
 
-`hpy happyview deploy` installs each plugin in `happyview.lock` at its locked version before it sends your lexicons and scripts. [Deploying](/docs/getting-started/deploying) covers the preview, the flags and the permissions a deploy needs.
+`hpy happyview deploy` installs each plugin in `happyview.lock` at its locked version before it sends your lexicons and scripts. [Deploying](/docs/getting-started/deploying) covers the preview, the flags, and the permissions a deploy needs.
 
 ## Use a library in a script
 
@@ -244,7 +244,7 @@ An interpreter's `library:call` lets scripts call installed libraries. Each libr
 Whoever installs a plugin on an instance agrees to the capabilities it asks for. How that happens depends on the way it's installed:
 
 - **`hpy happyview deploy`** lists each plugin's capabilities, as `happyview.lock` records them, under its step, and accepts them for you when you confirm. The instance refuses a plugin that declares a capability the lock doesn't list. Adding a plugin to `happyview.lock` is where you agree to them, so read them before you add it. A lock written by an older hpy records no capabilities, and a deploy refuses it until `hpy happyview check` rewrites it.
-- **The dashboard** shows them on the install screen's **Permissions** tab, with a risk level for each (**Low risk**, **Medium risk**, **High risk** or **Critical**) and a sentence that says what it allows. Installing grants what is shown there. When an update or a channel switch asks for a capability the installed version doesn't have, the dashboard shows **This version asks for new permissions**. Check **Allow these permissions** to go ahead. If you don't, the installed version keeps running.
+- **The dashboard** shows them on the install screen's **Permissions** tab, with a risk level for each (**Low risk**, **Medium risk**, **High risk**, or **Critical**) and a sentence that says what it allows. Installing grants what is shown there. When an update or a channel switch asks for a capability the installed version doesn't have, the dashboard shows **This version asks for new permissions**. Check **Allow these permissions** to go ahead. If you don't, the installed version keeps running.
 - **`HAPPYVIEW_DEFAULT_PLUGINS`**: naming a plugin there consents to every capability its manifest declares.
 
 :::note[What's installed on an instance]

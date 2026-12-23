@@ -1,6 +1,6 @@
 ---
 title: "Project structure"
-description: "How a HappyView project is laid out: happyview.toml, happyview.lock, src/ and .happyview/, and how a file's path decides what it is."
+description: "How a HappyView project is laid out: happyview.toml, happyview.lock, src/, and .happyview/, and how a file's path decides what it is."
 prerequisites:
   - /docs/getting-started/running-locally
 ---
@@ -37,12 +37,12 @@ my-app/
 | `src/lib/format.lua`, or any other path | A module, which scripts import | none |
 | `anything.test.lua` | A test, wherever it is | none |
 
-The extension picks the language: `.lua`, `.js` or `.ts`, as long as an interpreter for it is installed. The following pages write each kind of script; [Script types and triggers](/docs/reference/scripts/types-and-triggers#name-a-script-file) has every rule.
+The extension picks the language: `.lua`, `.js`, or `.ts`, as long as an interpreter for it is installed. The following pages write each kind of script; [Script types and triggers](/docs/reference/scripts/types-and-triggers#name-a-script-file) has every rule.
 
 The build refuses a project it can't make sense of, and says which file and why. The usual causes:
 
 - a lexicon whose `id` doesn't match its path, or two lexicons whose ids differ only in case;
-- a record script with no record lexicon beside it, or a bare `status.lua` beside a record lexicon (it has to say `create`, `update`, `delete` or `index`);
+- a record script with no record lexicon beside it, or a bare `status.lua` beside a record lexicon (it has to say `create`, `update`, `delete`, or `index`);
 - a subdirectory under `src/jobs/` or `src/labels/`, which are flat;
 - a script in a language no installed interpreter runs.
 
@@ -85,7 +85,7 @@ We don't edit `[interpreters]` and `[libraries]` by hand: `hpy happyview add` ch
 
 ## `happyview.lock`
 
-`hpy` writes it, and we commit it. It pins the exact version and content hash of every plugin, so our machine, CI and our instance all run the same ones. `dev`, `check` and `test` update it when it no longer matches `happyview.toml`. With `--locked` they fail instead, which is what CI wants. A deploy refuses a lock that doesn't match.
+`hpy` writes it, and we commit it. It pins the exact version and content hash of every plugin, so our machine, CI, and our instance all run the same ones. `dev`, `check`, and `test` update it when it no longer matches `happyview.toml`. With `--locked` they fail instead, which is what CI wants. A deploy refuses a lock that doesn't match.
 
 ## `.env`
 
@@ -95,7 +95,7 @@ While we develop, scripts read `.env` as `ctx.env`, so let's keep API keys and o
 
 ## `.happyview/`
 
-Local state `hpy` and the local instance keep: the SQLite database, the plugins it loaded, generated secrets and editor types. It's in `.gitignore`. We can delete it to start our local instance over.
+Local state `hpy` and the local instance keep: the SQLite database, the plugins it loaded, generated secrets, and editor types. It's in `.gitignore`. We can delete it to start our local instance over.
 
 ## Next steps
 

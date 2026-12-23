@@ -1,11 +1,11 @@
 ---
 title: "Upgrading to v3"
-description: "Upgrade a v2 instance to v3 with hpy hv pull, deploy and env push, and what changes: the record format, interpreters, the codemod, libraries and plugins."
+description: "Upgrade a v2 instance to v3 with hpy hv pull, deploy, and env push, and what changes: the record format, interpreters, the codemod, libraries, and plugins."
 ---
 
 v3 takes script execution out of HappyView. In v2 a Lua interpreter was compiled into the binary; in v3 a script runs inside an **interpreter plugin**, and HappyView ships none. An instance with no interpreter installed can neither save nor run a script.
 
-The libraries went the same way. `db`, `http`, `Record` and the rest were the host in v2; in v3 they are library plugins a script reaches through `require("happyview.*")`, and HappyView ships none of those either.
+The libraries went the same way. `db`, `http`, `Record`, and the rest were the host in v2; in v3 they are library plugins a script reaches through `require("happyview.*")`, and HappyView ships none of those either.
 
 The database upgrades in place, but one way only: the first start moves every record into a compact format, and the way back is the backup you take first. Every environment variable you set for v2 still means the same thing, and the admin API keeps its routes. The other breaking changes are concentrated in scripts and plugins.
 
@@ -21,10 +21,10 @@ v3 is in beta, and so are the interpreters and the official libraries: they publ
 | One script language, `lua` | `script_type` names whichever language an installed interpreter claims |
 | Script bodies checked by the built-in Lua parser | Checked by the interpreter's own `validate` export |
 | Script globals (`db`, `params`, `Record`, `now()`, …) | `handle(input, ctx)` plus `require("internal.*")` / `require("happyview.*")` |
-| `db`, `http`, `Record` and the rest built into the host | Library plugins, installed like any other |
+| `db`, `http`, `Record`, and the rest built into the host | Library plugins, installed like any other |
 | Plugin manifests at `api_version` `"1"` | `api_version` `"2"`, declaring capabilities |
 | Plugins installed from a URL and checked against a `sha256` you supply | Installed from a registry of `software.release` records and verified by CID |
-| Script limits | An instruction limit, a wall clock and a per-run memory ceiling |
+| Script limits | An instruction limit, a wall clock, and a per-run memory ceiling |
 | `happyview_records` and `happyview_record_refs` are tables | Views over a compact format, compressed on SQLite |
 
 ## Before you start
@@ -34,7 +34,7 @@ The v3 instance you deploy to can be a new one, or this one upgraded in place. T
 1. Take a database backup. See [Backups](/docs/guides/self-hosting/production#backups). The only way back to v2 is to restore it.
 2. Check you have the free disk [the compact record format](/docs/guides/database/database-setup#before-you-upgrade) needs.
 3. On Postgres, plan to stop every HappyView instance before starting v3.
-4. On either backend, if you built indexes, triggers or views on the record tables, read [the same section](/docs/guides/database/database-setup#before-you-upgrade): some of them have to go first.
+4. On either backend, if you built indexes, triggers, or views on the record tables, read [the same section](/docs/guides/database/database-setup#before-you-upgrade): some of them have to go first.
 
 ## 1. Get `hpy` 1.0.0-beta.5 or later
 
@@ -71,7 +71,7 @@ HAPPYVIEW_API_KEY=hv_... hpy hv pull --legacy --url https://old.example.com my-a
 
 Without the variable, `hpy` asks for the key and doesn't echo it. `--api-key-env NAME` reads it from another variable. The key is **never** written into the project.
 
-This writes your lexicons, scripts, plugins, app name, superadmin and labelers into `my-app/`:
+This writes your lexicons, scripts, plugins, app name, superadmin, and labelers into `my-app/`:
 
 - It runs each script through HappyView's v3 codemod, so it uses `handle(input, ctx)` and `require`. A query or procedure gets the collection its lexicon's `target_collection` named, written in as a literal NSID.
 - It sets Lua as the project's interpreter, and adds and locks each `happyview.*` library the rewritten scripts `require`. In `hpy` 1.0.0-beta.5 the official plugins it maps follow the registry's `alpha` channel, not `beta`.
@@ -137,7 +137,7 @@ Looking good! The rest of this page is what to know after the move, and what cha
 ## Things to know
 
 - **Backfill:** a record lexicon only backfills from the network if `happyview.toml` sets `backfill = true` under `[lexicons."<nsid>"]`, and only on its first deploy. The deploy preview lists the backfills it will start.
-- **HappyProto hosted instances:** the deploy applies lexicons, scripts, modules, network lexicons and labelers. Instance settings and the HappyView version are unchanged.
+- **HappyProto hosted instances:** the deploy applies lexicons, scripts, modules, network lexicons, and labelers. Instance settings and the HappyView version are unchanged.
 - **To compare:** run `hpy hv pull --diff .` inside the project to see what's changed on the instance. Without the `.`, `hpy` looks for the project in a directory named after the instance's host.
 
 ## Doing it by hand
@@ -200,7 +200,7 @@ The official plugins are published in the registry on the `beta` channel. Replac
 
 ### Script limits now apply
 
-v3 runs every script under an instruction limit, a wall clock and a memory ceiling. A script that ran long in v2 can fail in v3. [Limits](/docs/reference/scripts/limits) has the defaults and the settings, and `ctx.job.should_stop()` is how a job stops.
+v3 runs every script under an instruction limit, a wall clock, and a memory ceiling. A script that ran long in v2 can fail in v3. [Limits](/docs/reference/scripts/limits) has the defaults and the settings, and `ctx.job.should_stop()` is how a job stops.
 
 A run that spends either budget fails with `timeout`; one that exhausts its memory fails with `memory`. An XRPC caller sees `{"error": "script_error", "errorType": "timeout"}` at 408, or `"memory"` at 500.
 
@@ -208,7 +208,7 @@ A run that spends either budget fails with `timeout`; one that exhausts its memo
 
 If you have alerting or log queries over script failures, two things changed.
 
-**Dead-letter and job `error` columns.** v2 wrote a stage prefix naming where in the host the failure happened: `db api:`, `xrpc api:`, `script load failed:`, `missing handle():`, `create sandbox:`. v3 writes the failure's category instead: `syntax:`, `runtime:`, `timeout:`, `memory:` or `missing_handle:`, followed by the interpreter's own text, or `<category> in <file>: …` when the run has a file. The old prefixes match nothing.
+**Dead-letter and job `error` columns.** v2 wrote a stage prefix naming where in the host the failure happened: `db api:`, `xrpc api:`, `script load failed:`, `missing handle():`, `create sandbox:`. v3 writes the failure's category instead: `syntax:`, `runtime:`, `timeout:`, `memory:`, or `missing_handle:`, followed by the interpreter's own text, or `<category> in <file>: …` when the run has a file. The old prefixes match nothing.
 
 **An unrecognised `script_type`.** v2 refused an unknown language with a 422 from the request body. v3 accepts any string in the body and then refuses it with a 400 naming the language, because what is valid now depends on which interpreters are installed.
 
@@ -220,7 +220,7 @@ The HTTP surface is unaffected. `createSpace` and `listSpaces` accept `spaceType
 
 ### Library record reads return an envelope
 
-A record read through a library answers `{uri, did, collection, rkey, cid, indexed_at, record}`, with the stored body verbatim under `record`. That covers `require("happyview.db")`'s `get`, `search` and `records(…)` chains, and `require("happyview.backlinks")`. v2 answered the body with `uri` written onto it. `cid` is null while the row holds a local write's placeholder, and `indexed_at` is null until Jetstream has echoed the record.
+A record read through a library answers `{uri, did, collection, rkey, cid, indexed_at, record}`, with the stored body verbatim under `record`. That covers `require("happyview.db")`'s `get`, `search`, and `records(…)` chains, and `require("happyview.backlinks")`. v2 answered the body with `uri` written onto it. `cid` is null while the row holds a local write's placeholder, and `indexed_at` is null until Jetstream has echoed the record.
 
 The public XRPC query routes keep their flat body-plus-`uri` shape. A query with no script still answers a `uri` lookup as it did in v2, but nothing else; see [Queries and procedures need a script](#queries-and-procedures-need-a-script).
 
@@ -228,7 +228,7 @@ A script the codemod migrated keeps v2's flat rows, through a polyfill the codem
 
 ### Queries and procedures need a script
 
-In v3, a query or procedure lexicon names no collection. `target_collection` and the procedure `action` setting (`create`, `update`, `delete`, `upsert`) are gone from the lexicon, the admin API, `happyview.toml` and the dashboard. A script names the collection it reads or writes as a literal NSID, such as `db.records("xyz.statusphere.status")`, and `ctx.collection` is set only for record events.
+In v3, a query or procedure lexicon names no collection. `target_collection` and the procedure `action` setting (`create`, `update`, `delete`, `upsert`) are gone from the lexicon, the admin API, `happyview.toml`, and the dashboard. A script names the collection it reads or writes as a literal NSID, such as `db.records("xyz.statusphere.status")`, and `ctx.collection` is set only for record events.
 
 HappyView no longer answers a query or procedure on its own:
 
@@ -236,7 +236,7 @@ HappyView no longer answers a query or procedure on its own:
 |------|-------------------|-------------------|
 | Query with `?uri=<at-uri>` | That record, as `{"record": {...}}` | Unchanged |
 | Any other query | A page of the target collection | `501 MethodNotImplemented` |
-| Procedure | A create, put or delete on the caller's PDS | `501 MethodNotImplemented` |
+| Procedure | A create, put, or delete on the caller's PDS | `501 MethodNotImplemented` |
 
 The `501` body names the trigger to add a script for:
 
@@ -254,7 +254,7 @@ Before you upgrade, list the query and procedure lexicons your clients call that
 happyview.toml:2: unknown field `target_collection`
 ```
 
-`happyview check`, boot and a project deploy all fail on it.
+`happyview check`, boot, and a project deploy all fail on it.
 
 ### Building from source
 
@@ -273,7 +273,7 @@ There is no in-place way back. Restore the backup you took before the upgrade, a
 - A script the codemod rewrote won't run on v2, since the globals it now reaches through `require` were never there.
 - The migration that removes `target_collection` and `action` drops both columns. It keeps a copy of each `target_collection` for the codemod, and no copy of `action`.
 
-Anything written after the upgrade, including operators, scripts and settings, is lost by restoring. Records come back through [backfill](/docs/guides/backfill) or the network.
+Anything written after the upgrade, including operators, scripts, and settings, is lost by restoring. Records come back through [backfill](/docs/guides/backfill) or the network.
 
 ## Checklist
 
@@ -281,7 +281,7 @@ Anything written after the upgrade, including operators, scripts and settings, i
 - [ ] Update `hpy` to `1.0.0-beta.5` or later
 - [ ] Create a v2 API key with the seven permissions
 - [ ] Pull the v2 instance with `hpy hv pull --legacy`
-- [ ] Fix flagged scripts, fill in `.env` and set plugin secrets, until `hpy hv check` is clean
+- [ ] Fix flagged scripts, fill in `.env`, and set plugin secrets, until `hpy hv check` is clean
 - [ ] Test with `hpy hv dev`, then revoke the v2 API key
 - [ ] To upgrade in place, start v3 and confirm `record store upgrade complete` in the first boot's log
 - [ ] Sign in with `hpy hv login`, push script variables with `hpy hv env push`, and deploy with `hpy hv deploy`

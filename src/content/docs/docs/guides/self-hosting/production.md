@@ -17,13 +17,13 @@ Never commit the secret to source control. Store it in your platform's secret ma
 
 ## Token encryption key
 
-Set `TOKEN_ENCRYPTION_KEY` to a base64-encoded 32-byte key. It encrypts at rest, using AES-256-GCM, the OAuth sessions and tokens HappyView stores, DPoP keys, [plugin](/docs/guides/plugins) secrets, [script variables](/docs/reference/admin/script-variables) and the [attestation](/docs/guides/attestation-signing) signing key:
+Set `TOKEN_ENCRYPTION_KEY` to a base64-encoded 32-byte key. It encrypts at rest, using AES-256-GCM, the OAuth sessions and tokens HappyView stores, DPoP keys, [plugin](/docs/guides/plugins) secrets, [script variables](/docs/reference/admin/script-variables), and the [attestation](/docs/guides/attestation-signing) signing key:
 
 ```sh
 openssl rand -base64 32
 ```
 
-Without a valid key, app sign-in, atproto spaces (off by default) and service identity don't work, the dashboard's plugin secret fields are disabled, and plugins can only read secrets from environment variables. Sessions, script variables and the attestation key are stored unencrypted until a key is set; the first boot with one encrypts them. Changing the key on its own makes everything already encrypted unreadable, so replace it as in [Rotating the encryption key](/docs/guides/rotating-the-encryption-key).
+Without a valid key, app sign-in, atproto spaces (off by default), and service identity don't work, the dashboard's plugin secret fields are disabled, and plugins can only read secrets from environment variables. Sessions, script variables, and the attestation key are stored unencrypted until a key is set; the first boot with one encrypts them. Changing the key on its own makes everything already encrypted unreadable, so replace it as in [Rotating the encryption key](/docs/guides/rotating-the-encryption-key).
 
 ## TLS and `PUBLIC_URL`
 
@@ -121,7 +121,7 @@ From v3.0.0-beta.39, each space call refused for its budget logs one warning nam
 WARN happyview::xrpc: space call refused: rate limit reached route="com.atproto.space.getRecord" budget="ip"
 ```
 
-`budget` is `client`, `service`, `user`, `ip` (an address, or an IPv6 /64) or `anonymous`. To watch for callers hitting the limits, count these lines, for example with `grep 'space call refused: rate limit reached'`. Many `ip` refusals from one instance behind a proxy usually mean `TRUSTED_PROXIES` isn't set.
+`budget` is `client`, `service`, `user`, `ip` (an address, or an IPv6 /64), or `anonymous`. To watch for callers hitting the limits, count these lines, for example with `grep 'space call refused: rate limit reached'`. Many `ip` refusals from one instance behind a proxy usually mean `TRUSTED_PROXIES` isn't set.
 
 ## Logging
 

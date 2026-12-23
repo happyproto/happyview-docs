@@ -1,6 +1,6 @@
 ---
 title: Cascading delete
-description: A procedure script that deletes a record and the related records of other collections, in Lua, JavaScript and TypeScript.
+description: A procedure script that deletes a record and the related records of other collections, in Lua, JavaScript, and TypeScript.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -240,6 +240,6 @@ curl -X POST http://127.0.0.1:3000/xrpc/xyz.statusphere.deletePost \
 
 ## Use case
 
-Use a cascading delete when your data model has parent-child relationships across collections. For example, deleting a post should also clean up its comments, reactions or metadata records.
+Use a cascading delete when your data model has parent-child relationships across collections. For example, deleting a post should also clean up its comments, reactions, or metadata records.
 
 This only deletes records in the caller's own repo, because a record write can't reach another account's repo. If the related records could have more than 100 matches, paginate through all of them before deleting.

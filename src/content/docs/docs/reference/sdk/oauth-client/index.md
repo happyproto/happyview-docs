@@ -1,6 +1,6 @@
 ---
 title: OAuth client
-description: "The platform-agnostic core of the HappyView SDK: DPoP key provisioning, client assertions, session registration, restoration and logout."
+description: "The platform-agnostic core of the HappyView SDK: DPoP key provisioning, client assertions, session registration, restoration, and logout."
 ---
 
 The core OAuth client handles DPoP key provisioning, session registration, and session restoration against a HappyView instance. It's platform-agnostic: it uses the Web Crypto API and `fetch`, so it runs wherever those exist, and you provide a `StorageAdapter` for your environment.
@@ -132,7 +132,7 @@ const sameResponse = await session.fetchHandler(
 );
 ```
 
-The URL must be on the session's HappyView instance: the same origin, and under the instance's base path when its URL has one. For any other URL, `fetchHandler` throws `fetchHandler only sends requests to <instance URL>` without making a request, so the access token, DPoP proof and client key go only to the instance.
+The URL must be on the session's HappyView instance: the same origin, and under the instance's base path when its URL has one. For any other URL, `fetchHandler` throws `fetchHandler only sends requests to <instance URL>` without making a request, so the access token, DPoP proof, and client key go only to the instance.
 
 ## Session restoration
 
@@ -238,7 +238,7 @@ All errors extend `HappyViewError`:
 | `InvalidStateError` | Missing or invalid OAuth state |
 | `TokenExchangeError` | Token exchange with the PDS failed (has `status` and `body`) |
 | `ResolutionError` | Handle or DID resolution failed |
-| `OAuthCallbackError` | The OAuth callback failed (has `params`, `state` and `cause`) |
+| `OAuthCallbackError` | The OAuth callback failed (has `params`, `state`, and `cause`) |
 
 ```typescript
 import { ApiError } from "@happyview/oauth-client";

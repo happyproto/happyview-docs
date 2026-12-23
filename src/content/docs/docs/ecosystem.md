@@ -1,9 +1,9 @@
 ---
 title: "Ecosystem"
-description: "Plugins, JavaScript packages, Rust crates and tools for HappyView."
+description: "Plugins, JavaScript packages, Rust crates, and tools for HappyView."
 ---
 
-These are the plugins, packages, crates and tools you build a HappyView app with, and where each one lives.
+These are the plugins, packages, crates, and tools you build a HappyView app with, and where each one lives.
 
 ## Plugins
 
@@ -29,8 +29,8 @@ A library plugin gives scripts a set of functions under a `happyview.*` namespac
 | `happyview-record` | `happyview.record` | Writes records as the calling user, writes to the local index, and validates records against lexicons. |
 | `happyview-xrpc` | `happyview.xrpc` | Makes XRPC queries and procedure calls as the calling user. |
 | `happyview-atproto` | `happyview.atproto` | Resolves services, downloads blobs, looks up labels, and signs attestations. |
-| `happyview-spaces` | `happyview.spaces` | Reads and writes records, membership and invites in atproto spaces. |
-| `happyview-linked-repos` | `happyview.linked_repos` | Writes records, uploads blobs and makes XRPC calls through repos an operator has linked. |
+| `happyview-spaces` | `happyview.spaces` | Reads and writes records, membership, and invites in atproto spaces. |
+| `happyview-linked-repos` | `happyview.linked_repos` | Writes records, uploads blobs, and makes XRPC calls through repos an operator has linked. |
 | `happyview-jobs` | `happyview.jobs` | Enqueues and reads background jobs. |
 | `happyview-http` | `happyview.http` | Sends outbound HTTP requests. |
 | `happyview-blobs` | `happyview.blobs` | Stores and reads byte content, addressed by the CID of its contents. |
@@ -61,4 +61,4 @@ These crates are in the `crates/` directory of the [HappyView repository](https:
 
 ## Tools
 
-`hpy` is HappyProto's CLI. It creates, runs, tests and deploys HappyView projects, and publishes plugins to the registry. See [CLI](/docs/reference/cli) and its [repository](https://github.com/happyproto/cli).
+`hpy` is HappyProto's CLI. It creates, runs, tests, and deploys HappyView projects, and publishes plugins to the registry. See [CLI](/docs/reference/cli) and its [repository](https://github.com/happyproto/cli).

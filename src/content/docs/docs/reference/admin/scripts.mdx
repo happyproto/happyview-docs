@@ -1,6 +1,6 @@
 ---
 title: "Scripts"
-description: "Admin API endpoints for listing, creating, editing and deleting dashboard scripts, listing project modules, previewing the v3 codemod, and reading editor declarations."
+description: "Admin API endpoints for listing, creating, editing, and deleting dashboard scripts, listing project modules, previewing the v3 codemod, and reading editor declarations."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -298,7 +298,7 @@ GET /admin/scripts/modules
 
 Requires `scripts:read`.
 
-The source of each interpreter module in the deployed project, sorted by `id`. A module is a file under `src/` that an installed interpreter claims and that isn't a handler, a test or a lexicon, such as a shared library that handlers import. With no project deployed, the response is an empty array.
+The source of each interpreter module in the deployed project, sorted by `id`. A module is a file under `src/` that an installed interpreter claims and that isn't a handler, a test, or a lexicon, such as a shared library that handlers import. With no project deployed, the response is an empty array.
 
 Modules compiled from `[modules.*]` declarations in `happyview.toml` don't appear here, since the instance has no source text for them.
 
@@ -882,7 +882,7 @@ curl -X DELETE "http://127.0.0.1:3000/admin/scripts/record.index%3Axyz.statusphe
 GET /admin/editor/declarations?language={language_id}
 ```
 
-The declarations an interpreter renders for editors. They are the same files [`happyview types`](/docs/guides/type-generation) writes into `.happyview/types/<language_id>/`, but rendered from everything this instance holds: its installed libraries, and every lexicon it serves, whether from a project, the dashboard or the network. The dashboard's script editor completes from them. Requires `scripts:read`.
+The declarations an interpreter renders for editors. They are the same files [`happyview types`](/docs/guides/type-generation) writes into `.happyview/types/<language_id>/`, but rendered from everything this instance holds: its installed libraries, and every lexicon it serves, whether from a project, the dashboard, or the network. The dashboard's script editor completes from them. Requires `scripts:read`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -952,7 +952,7 @@ interface EditorDeclarations {
 
 **Response**: `200 OK`, with an `ETag`.
 
-- The rendering is kept until a library, a lexicon or the interpreter changes. Send the tag back as `If-None-Match` and get `304 Not Modified` while nothing has.
+- The rendering is kept until a library, a lexicon, or the interpreter changes. Send the tag back as `If-None-Match` and get `304 Not Modified` while nothing has.
 - An interpreter that renders no declarations answers an empty `files` and a note saying why.
 - `404 Not Found` when no installed interpreter claims the language.
 - `502 Bad Gateway` when the interpreter fails to render.
@@ -961,7 +961,7 @@ interface EditorDeclarations {
 
 When the instance runs a project, a script defined by a file under `src/` answers its trigger ahead of any dashboard script with the same id. A dashboard script the file shadows is kept as it is and runs again when the file is removed.
 
-On a [deployed](/docs/reference/admin/project) project, creating, patching, deleting or applying the codemod to it changes the project itself. The body is written to the script's file, `description` goes to its `[scripts."<id>"]` table in `happyview.toml`, and a delete removes both. `script_type` must stay the file's language. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A compiled module's handler has no source on the instance, so changing one is refused with `400 Bad Request`. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, as a [refused deploy](/docs/reference/admin/project#errors) lists them, and nothing changes.
+On a [deployed](/docs/reference/admin/project) project, creating, patching, deleting, or applying the codemod to it changes the project itself. The body is written to the script's file, `description` goes to its `[scripts."<id>"]` table in `happyview.toml`, and a delete removes both. `script_type` must stay the file's language. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A compiled module's handler has no source on the instance, so changing one is refused with `400 Bad Request`. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, as a [refused deploy](/docs/reference/admin/project#errors) lists them, and nothing changes.
 
 On an instance started with `HAPPYVIEW_PROJECT`, every change is refused with `409 Conflict`, naming the file.
 

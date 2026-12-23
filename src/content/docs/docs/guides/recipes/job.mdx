@@ -1,6 +1,6 @@
 ---
 title: A background job
-description: A procedure that queues a job and the job script that processes it, reporting progress and stopping when asked, in Lua, JavaScript and TypeScript.
+description: A procedure that queues a job and the job script that processes it, reporting progress and stopping when asked, in Lua, JavaScript, and TypeScript.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -134,7 +134,7 @@ export default async function handle(input: { items: unknown[] }, ctx: { job: Jo
 
 ## How it works
 
-1. `jobs.create(job_type, input)` adds a pending job and returns its id. It needs a caller to queue the job as, so it works from a procedure, a query with a signed-in caller, a record script or another job, but not from a label script.
+1. `jobs.create(job_type, input)` adds a pending job and returns its id. It needs a caller to queue the job as, so it works from a procedure, a query with a signed-in caller, a record script, or another job, but not from a label script.
 2. The background worker picks the job up and runs the `job.run:app.example.process` script with the job's input as `input`.
 3. `ctx.job.progress` saves a snapshot that the dashboard's **Jobs** page shows. Each call replaces the last one.
 4. `ctx.job.should_stop()` turns `true` when someone cancels or pauses the job. The script has to check it and return.

@@ -1,6 +1,6 @@
 ---
 title: Managing spaces
-description: "Create, read, list, update and delete atproto spaces, and set their read and write policies, app access and configuration."
+description: "Create, read, list, update, and delete atproto spaces, and set their read and write policies, app access, and configuration."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -28,7 +28,7 @@ HappyView creates the DID's keys, seals them with `TOKEN_ENCRYPTION_KEY`, and pu
 
 The account that creates the space is its **creator**. The creator administers the space: only the creator, or an operator with superadmin, can update or delete it, change its member list, and manage its invites.
 
-There is one DID for each creator, type and `skey`. A creator who creates a space with a type and `skey` they already use gets `409 Conflict`, and two creators can use the same type and `skey` without clashing. A space that is deleted and created again gets its old DID back, so its address doesn't change.
+There is one DID for each creator, type, and `skey`. A creator who creates a space with a type and `skey` they already use gets `409 Conflict`, and two creators can use the same type and `skey` without clashing. A space that is deleted and created again gets its old DID back, so its address doesn't change.
 
 ### Rotation keys
 

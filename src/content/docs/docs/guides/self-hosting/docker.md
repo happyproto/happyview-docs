@@ -31,7 +31,7 @@ Multi-arch manifests are published for `linux/amd64` and `linux/arm64` on every 
 | `2.13`           | Every stable patch in that minor | Automatic v2 patch updates                            |
 | `2`              | Every stable minor in that major | Automatic v2 minor updates                            |
 
-v3 is in beta, so every v3 image is a prerelease, published under its full version and its commit SHA only. A prerelease moves none of `latest`, `2.13` or `2`. Find the newest `3.0.0-beta.<n>` on the [releases page](https://github.com/gamesgamesgamesgamesgames/happyview/releases). Until v3 ships stable, `latest` is v2: it points at the newest 2.17.x release, v2.17.0 as of 2026-11-07. The `2.17.0-beta.<n>` images are v2, and the `3.0.0-alpha.<n>` images are earlier v3 prereleases.
+v3 is in beta, so every v3 image is a prerelease, published under its full version and its commit SHA only. A prerelease moves none of `latest`, `2.13`, or `2`. Find the newest `3.0.0-beta.<n>` on the [releases page](https://github.com/gamesgamesgamesgamesgames/happyview/releases). Until v3 ships stable, `latest` is v2: it points at the newest 2.17.x release, v2.17.0 as of 2026-11-07. The `2.17.0-beta.<n>` images are v2, and the `3.0.0-alpha.<n>` images are earlier v3 prereleases.
 
 :::caution[Set HAPPYVIEW_VERSION]
 Every Compose file below reads `HAPPYVIEW_VERSION` as the image tag to run, and refuses to start without it. Set it to an exact v3 version, as step 2 does, because `latest` is still v2. That way you get the version these docs describe, and a redeploy can't pull a different build than the one you tested.
@@ -90,7 +90,7 @@ Compose refuses to start without these:
 - **`TOKEN_ENCRYPTION_KEY`**: the AES-256-GCM key protecting OAuth tokens, DPoP private keys, and plugin secrets at rest. Without it, app sign-in, [atproto spaces](/docs/guides/spaces) (off by default), and service identity don't work. Changing it on its own makes everything already encrypted unreadable; to replace it, see [Rotating the encryption key](/docs/guides/rotating-the-encryption-key).
 
 :::caution[Deploying from a clone of the repository instead]
-The steps above assume a directory containing nothing but the Compose file and your `.env`, which is why the plain filenames are safe. In a clone of the repository they are not. A development `.env` left beside the Compose files is auto-loaded too, and supplies these values, including the `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` that `.env.example` ships. If you deploy from a clone, keep production values in their own file and name both explicitly on every command:
+The steps above assume a directory containing nothing but the Compose file and your `.env`, which is why the plain filenames are safe. In a clone of the repository they are not. A development `.env` left beside the Compose files is auto-loaded too, and supplies these values, including the `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` that `.env.example` ships. If you deploy from a clone, keep production values in their own file and name both explicitly on every command:
 
 ```sh
 docker compose --env-file .env.prod -f docker-compose.prod.sqlite.yml up -d
@@ -175,7 +175,7 @@ Compose hands the container only the variables named in its `environment` block,
 | `POSTGRES_DB`              | Postgres | `happyview`                                |                                               |
 | `POSTGRES_MAX_CONNECTIONS` | Postgres | `200`                                      | Raised from the stock 100; see the note below |
 
-To pass another variable, add it to the `environment` block. The SQLite file has a commented-out line for `ATTESTATION_PRIVATE_KEY`. The Postgres file has them for that, `APP_NAME`, `LOGO_URI`, `TOS_URI`, `POLICY_URI`, `PLUGIN_URLS` and the `BACKFILL_CONCURRENT_*` settings.
+To pass another variable, add it to the `environment` block. The SQLite file has a commented-out line for `ATTESTATION_PRIVATE_KEY`. The Postgres file has them for that, `APP_NAME`, `LOGO_URI`, `TOS_URI`, `POLICY_URI`, `PLUGIN_URLS`, and the `BACKFILL_CONCURRENT_*` settings.
 
 :::caution[Postgres connection limits]
 HappyView opens two pools: the main one (`DATABASE_MAX_CONNECTIONS`) and a separate backfill pool sized `(BACKFILL_CONCURRENT_PDS × BACKFILL_CONCURRENT_DIDS_PER_PDS) + BACKFILL_CONCURRENT_RESOLUTION + 4`, which is 134 on the defaults. A concurrency value saved in the dashboard's backfill settings replaces its variable in that sum. The pool is sized once, when HappyView starts, so a raised value gets its connections only after a restart. Both pools are lazy, so an idle instance holds almost nothing. A running backfill peaks near 166, and Postgres's stock limit of 100 would fail it with `sorry, too many clients already`. Raise `POSTGRES_MAX_CONNECTIONS` further if you raise the backfill concurrency or add replicas.
@@ -222,7 +222,7 @@ Container stdout is the only log sink, capped at 5 × 10 MB per service so `json
 
 ### Backups
 
-The SQLite stack keeps everything in the `happyview-data` volume; the Postgres stack in `pgdata`. Those are the only stateful paths. See [Backups](/docs/guides/self-hosting/production#backups) for what is and isn't recoverable from the network: most records can be re-indexed via [backfill](/docs/guides/backfill), but operators, permissions, API keys, scripts and plugin secrets cannot.
+The SQLite stack keeps everything in the `happyview-data` volume; the Postgres stack in `pgdata`. Those are the only stateful paths. See [Backups](/docs/guides/self-hosting/production#backups) for what is and isn't recoverable from the network: most records can be re-indexed via [backfill](/docs/guides/backfill), but operators, permissions, API keys, scripts, and plugin secrets cannot.
 
 ## Next steps
 

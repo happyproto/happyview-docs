@@ -291,7 +291,7 @@ The space is sent in the `at:space/` form, and in the `at://` form once if the P
 
 These calls aren't forwarded, and HappyView answers them as before:
 
-- Space-host and syncer methods, such as `authorizeSpaceSync`, `listWriters` and the `notify*` methods. Send these to the space authority's `#atproto_pds`.
+- Space-host and syncer methods, such as `authorizeSpaceSync`, `listWriters`, and the `notify*` methods. Send these to the space authority's `#atproto_pds`.
 - Calls authenticated by a [space credential](/docs/guides/spaces/credentials). Present the credential to the host that serves the data: the author's PDS for records and blobs, or the authority's `#atproto_pds` for the space.
 - Anonymous calls, and calls signed in with a dashboard session cookie.
 

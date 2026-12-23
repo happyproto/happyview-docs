@@ -1,6 +1,6 @@
 ---
 title: Configuration reference
-description: "Every environment variable, instance setting and happyview.toml key HappyView reads, with defaults and accepted values."
+description: "Every environment variable, instance setting, and happyview.toml key HappyView reads, with defaults and accepted values."
 ---
 
 HappyView takes its configuration from three places. When one value is set in more than one, the first in this list wins:
@@ -9,7 +9,7 @@ HappyView takes its configuration from three places. When one value is set in mo
 2. **The process environment.** A variable set to an empty value still counts as set.
 3. **`happyview.toml`**, for the few variables a project file can supply, marked in the tables.
 
-Anything none of them sets takes its default. Running `happyview` with no arguments (serving) also loads a `.env` file into the environment; `happyview dev`, `test`, `check` and `types` don't.
+Anything none of them sets takes its default. Running `happyview` with no arguments (serving) also loads a `.env` file into the environment; `happyview dev`, `test`, `check`, and `types` don't.
 
 ## Server
 
@@ -51,7 +51,7 @@ Anything none of them sets takes its default. Running `happyview` with no argume
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `SESSION_SECRET` | none | Signs the dashboard's session cookie. Must be at least 32 bytes; generate one with `openssl rand -base64 48`. When it's unset, too short, or the placeholder `change-me-in-production`, the instance still starts, but nobody can sign in to the dashboard, and the dashboard shows why. |
-| `TOKEN_ENCRYPTION_KEY` | none | Base64 of exactly 32 bytes (`openssl rand -base64 32`). Encrypts stored OAuth sessions and tokens, keys, plugin secrets, script variables and the attestation key. Without a valid one, app sign-in, atproto spaces and service identity don't work; an invalid value is logged and ignored. To replace it, see [Rotating the encryption key](/docs/guides/rotating-the-encryption-key). |
+| `TOKEN_ENCRYPTION_KEY` | none | Base64 of exactly 32 bytes (`openssl rand -base64 32`). Encrypts stored OAuth sessions and tokens, keys, plugin secrets, script variables, and the attestation key. Without a valid one, app sign-in, atproto spaces, and service identity don't work; an invalid value is logged and ignored. To replace it, see [Rotating the encryption key](/docs/guides/rotating-the-encryption-key). |
 | `TOKEN_ENCRYPTION_KEY_PREVIOUS` | none | The old key in a [key rotation](/docs/guides/rotating-the-encryption-key). HappyView tries it on any stored value the current key can't open, and re-seals those values under the current key. Unset it after `GET /admin/encryption/rotation` shows `previous_key_can_go: true`. It has to be base64 of 32 bytes and needs a valid `TOKEN_ENCRYPTION_KEY` beside it, or boot stops. Setting it to the current key has no effect. |
 | `SUPERADMIN_DID` | none | A DID given the superadmin privilege at every boot. A value that isn't a DID stops boot; empty means unset. Once set, the first person to sign in is no longer given superadmin. `happyview.toml`: `[instance] superadmin`. |
 | `PLATFORM_API_KEY_HASH` | none | The SHA-256, as 64 hex characters, of the key a hosting platform uses for `/admin/platform`. See [Platform](/docs/reference/admin/platform). |
@@ -83,16 +83,16 @@ Off unless set. Both are for a hosting platform that manages many instances from
 | --- | --- | --- |
 | `INGEST_PAUSED` | `false` | `true` pauses ingest: no Jetstream or other record source streams, no backfill runs, and every cursor stays where it was. Everything else is served as usual, including collections a record storage serves. An automatic backfill asked for while paused starts once ingest resumes. Unset it and restart to catch up from the saved cursors, as far back as Jetstream keeps events. Any value other than `true` or `false` is logged as an error, shown in the dashboard, and pauses ingest. Read at boot. [`GET /admin/ingest`](/docs/reference/admin/stats#ingest) reports it. |
 | `JETSTREAM_URL` | `wss://jetstream1.us-east.bsky.network` | The Jetstream to follow. |
-| `JETSTREAM_PROTOCOL` | `auto` | `auto`, `v2` or `v1`. `happyview.toml`: `[jetstream] protocol`. |
+| `JETSTREAM_PROTOCOL` | `auto` | `auto`, `v2`, or `v1`. `happyview.toml`: `[jetstream] protocol`. |
 | `JETSTREAM_COMPRESSION` | `true` | `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`). `happyview.toml`: `[jetstream] compression`. |
 | `JETSTREAM_WORKERS` | `8` | Records processed in parallel, `1` to `64`. |
-| `JETSTREAM_STALL_TIMEOUT_SECS` | `60` | Seconds a Jetstream connection may go without delivering an event before HappyView treats it as stalled, logs `jetstream.stalled` and reconnects from its saved position. `0` turns the stall timeout (and its backoff) off. Each stall in a row at the same position, with no event delivered, doubles the timeout for the next connection, up to 15 minutes; a value above `900` stays as set. Jetstream sends account and identity events to every subscriber, so a healthy connection is never quiet for long. |
+| `JETSTREAM_STALL_TIMEOUT_SECS` | `60` | Seconds a Jetstream connection may go without delivering an event before HappyView treats it as stalled, logs `jetstream.stalled`, and reconnects from its saved position. `0` turns the stall timeout (and its backoff) off. Each stall in a row at the same position, with no event delivered, doubles the timeout for the next connection, up to 15 minutes; a value above `900` stays as set. Jetstream sends account and identity events to every subscriber, so a healthy connection is never quiet for long. |
 | `RELAY_URL` | `https://bsky.network` | The relay backfill asks which accounts hold a collection. |
 | `PLC_URL` | `https://plc.directory` | The PLC directory DIDs are resolved through. |
-| `ALLOW_PRIVATE_DESTINATIONS` | `false` | `true`, `1` or `yes` switches off the check that keeps outbound requests away from non-public addresses (loopback, private ranges, link-local and the like), for every request. Each boot logs a warning while it's on. Process environment only. |
+| `ALLOW_PRIVATE_DESTINATIONS` | `false` | `true`, `1`, or `yes` switches off the check that keeps outbound requests away from non-public addresses (loopback, private ranges, link-local, and the like), for every request. Each boot logs a warning while it's on. Process environment only. |
 | `ALLOW_PRIVATE_HOSTS` | none | Hosts, separated by commas, that plugins and scripts may reach at non-public addresses. A bare name, such as `search`, allows any port; `host:port` or a URL allows that port only. Other requests still refuse them. Process environment only. |
 
-HappyView refuses outbound connections to non-public addresses, except to the hosts of `PLC_URL`, `RELAY_URL`, `JETSTREAM_URL`, `TELEMETRY_COLLECTOR_URL`, `PLUGIN_REGISTRY_URL`, `PLUGIN_URLS`, `HAPPYVIEW_DEFAULT_PLUGINS` and the `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` variables, each on its URL's port only. See [Keep outbound requests off private addresses](/docs/guides/hardening#keep-outbound-requests-off-private-addresses).
+HappyView refuses outbound connections to non-public addresses, except to the hosts of `PLC_URL`, `RELAY_URL`, `JETSTREAM_URL`, `TELEMETRY_COLLECTOR_URL`, `PLUGIN_REGISTRY_URL`, `PLUGIN_URLS`, `HAPPYVIEW_DEFAULT_PLUGINS`, and the `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY` variables, each on its URL's port only. See [Keep outbound requests off private addresses](/docs/guides/hardening#keep-outbound-requests-off-private-addresses).
 
 ## Backfill
 
@@ -128,8 +128,8 @@ The three concurrency settings take effect on the next backfill. The backfill co
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `SCRIPT_INSTRUCTION_LIMIT` | `1000000` | Instructions a query, procedure, record or label script may run, from `1000` to `1000000000`. Instance setting `script_instruction_limit`. |
-| `SCRIPT_WALL_CLOCK_SECONDS` | `10` | Seconds a query, procedure, record or label script may run, from `1` to `300`. Instance setting `script_wall_clock_seconds`. |
+| `SCRIPT_INSTRUCTION_LIMIT` | `1000000` | Instructions a query, procedure, record, or label script may run, from `1000` to `1000000000`. Instance setting `script_instruction_limit`. |
+| `SCRIPT_WALL_CLOCK_SECONDS` | `10` | Seconds a query, procedure, record, or label script may run, from `1` to `300`. Instance setting `script_wall_clock_seconds`. |
 | `SCRIPT_REQUEST_SECONDS` | `30` | Seconds a query or procedure's script run may take in all, waiting on HappyView included, from `1` to `300`. Instance setting `script_request_seconds`. |
 | `HAPPYVIEW_SCRIPT_ENV_FILE` | none | A `.env`-style file whose values are added to scripts' `ctx.env`, re-read on every run. `dev` sets it to `<project>/.env`, `test` to `<project>/.env.test`. |
 | `JOB_WORKER_CONCURRENCY` | `1` | Background jobs run at once, up to `32`. |
@@ -164,18 +164,18 @@ An admin can move a space whose DID this instance created to another PDS, and ac
 | `SPACE_HANDOFF_KEY_EXPORT` | `off` | `admin` lets operators with superadmin export HappyView's rotation key for a space's DID. A stored setting wins. |
 | `SPACES_MANAGING_APP_FRAGMENT` | `happyview_spaces` | The fragment, with or without `#`, of the name HappyView answers `checkAccess` under for spaces it has moved, as in `<instance DID>#happyview_spaces`. A change applies to moves made after it. |
 
-## Logging, retention and telemetry
+## Logging, retention, and telemetry
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `EVENT_LOG_RETENTION_DAYS` | `30` | Days event log entries, job logs and stored script metrics are kept. `0` keeps them. [Protected events](/docs/guides/event-logs#protected-events) follow `SPACE_ACCESS_LOG_RETENTION_DAYS` instead. Instance setting `event_log_retention_days`. Held to the [`log_retention_days` limit](/docs/guides/instance-limits#log_retention_days) when one is set. |
+| `EVENT_LOG_RETENTION_DAYS` | `30` | Days event log entries, job logs, and stored script metrics are kept. `0` keeps them. [Protected events](/docs/guides/event-logs#protected-events) follow `SPACE_ACCESS_LOG_RETENTION_DAYS` instead. Instance setting `event_log_retention_days`. Held to the [`log_retention_days` limit](/docs/guides/instance-limits#log_retention_days) when one is set. |
 | `SPACE_ACCESS_LOG_RETENTION_DAYS` | `365`, or `0` while `EVENT_LOG_RETENTION_DAYS` is `0` | Days [protected events](/docs/guides/event-logs#protected-events) are kept, and ended access grants with them. `0` keeps them. Events tied to a grant that still exists are kept whatever their age. Instance setting `space_access_log_retention_days`. |
 | `DEAD_LETTER_RETENTION_DAYS` | `30` | Days a resolved dead letter is kept. `0` keeps them. An unresolved one is never removed. |
 | `RECORD_TOMBSTONE_RETENTION_HOURS` | `72` | Hours a deleted record's tombstone is kept. `0` keeps them. |
 | `VERBOSE_EVENT_LOGGING` | `false` | `true` logs every record script run and skip. It writes a lot. Instance setting `verbose_event_logging`. |
 | `TELEMETRY_COLLECTOR_URL` | `https://telemetry.happyview.dev/v1/snapshot` | Where [telemetry](/docs/guides/telemetry) reports go, when it's turned on. |
 | `UPDATE_CHECK` | on | `off` stops the instance checking for a newer HappyView. It's the only switch for the check. See [Upgrading HappyView](/docs/guides/upgrading#what-the-check-sends). |
-| `TELEMETRY_MANAGED_BY` | none | Set only by a hosting platform: it turns telemetry on and locks its settings. Lowercase letters, digits and `-`, at most 64 characters; anything else stops boot. |
+| `TELEMETRY_MANAGED_BY` | none | Set only by a hosting platform: it turns telemetry on and locks its settings. Lowercase letters, digits, and `-`, at most 64 characters; anything else stops boot. |
 
 ## Instance limits
 
@@ -221,7 +221,7 @@ These keys can be saved as instance settings, and then win over the environment.
 | `verbose_event_logging` | `VERBOSE_EVENT_LOGGING` |
 | `feature.spaces_enabled` | `FEATURE_SPACES_ENABLED` |
 
-`GET /admin/settings` lists every setting with where its value came from: `database`, `env`, `project`, or `platform` for a [fixed setting](#settings-a-hosting-platform-fixes). The logo, the XRPC proxy, rate-limit costs and telemetry are also stored as settings, through their own endpoints and dashboard pages.
+`GET /admin/settings` lists every setting with where its value came from: `database`, `env`, `project`, or `platform` for a [fixed setting](#settings-a-hosting-platform-fixes). The logo, the XRPC proxy, rate-limit costs, and telemetry are also stored as settings, through their own endpoints and dashboard pages.
 
 ### Settings a hosting platform fixes
 
@@ -248,13 +248,13 @@ The keys a project's `happyview.toml` can set. Every table is optional, and an u
 | `[happyview] version` | string | none | The HappyView version `hpy` runs. A different running version only warns. |
 | `[instance] app_name` | string | none | Supplies `APP_NAME`. |
 | `[instance] superadmin` | DID | none | Supplies `SUPERADMIN_DID`. |
-| `[interpreters]."<language>"` | `{ did, name, channel \| version }` | none | An interpreter, by language id. `channel` is `latest`, `beta` or `alpha`; `version` pins an exact one. Exactly one of them. |
+| `[interpreters]."<language>"` | `{ did, name, channel \| version }` | none | An interpreter, by language id. `channel` is `latest`, `beta`, or `alpha`; `version` pins an exact one. Exactly one of them. |
 | `[libraries]."<namespace>"` | `{ did, name, channel \| version }` | none | A library, by namespace, as for interpreters. |
 | `[dev] port` | integer, 1 to 65535 | none | Supplies `PORT` under `dev`. |
 | `[dev] backfill` | boolean | `false` | Supplies `HAPPYVIEW_DEV_BACKFILL` under `dev`. |
 | `[network_lexicons] include` | list of NSIDs | empty | Network lexicons to track. |
 | `[labels] subscribe` | list of DIDs | empty | Labelers to subscribe to. |
-| `[jetstream] protocol` | `auto`, `v2` or `v1` | none | Supplies `JETSTREAM_PROTOCOL`. |
+| `[jetstream] protocol` | `auto`, `v2`, or `v1` | none | Supplies `JETSTREAM_PROTOCOL`. |
 | `[jetstream] compression` | boolean | none | Supplies `JETSTREAM_COMPRESSION`. |
 | `[lexicons."<NSID>"] backfill` | boolean | `false` | Backfill this record lexicon's collection once. |
 | `[lexicons."<NSID>"] indexed` | boolean | `true` | `false` stops indexing the collection, keeping what's indexed. |
@@ -265,6 +265,6 @@ The keys a project's `happyview.toml` can set. Every table is optional, and an u
 | `[jobs."<id>"]` | table | none | A recurring job schedule with id `<id>`. It takes the [admin API's schedule fields](/docs/reference/admin/jobs#save-a-schedule); `job_type` defaults to `<id>`. Boot and deploy sync these schedules; see [Declare it in happyview.toml](/docs/getting-started/background-jobs#declare-it-in-happyviewtoml). |
 | `[caches."<NSID>"]` | table | none | Cache this query's answers. It takes the [admin API's cache fields](/docs/reference/admin/xrpc-caches#save-a-cache); `ttl_secs` is required. Boot and deploy sync these caches; see [Caching queries](/docs/guides/caching-queries). Pending: [happyview#639](https://github.com/gamesgamesgamesgamesgames/happyview/pull/639). |
 
-A deploy ignores `[happyview]`, `[instance]`, `[interpreters]`, `[libraries]`, `[dev]` and `[jetstream]`; see [Deploying](/docs/getting-started/deploying).
+A deploy ignores `[happyview]`, `[instance]`, `[interpreters]`, `[libraries]`, `[dev]`, and `[jetstream]`; see [Deploying](/docs/getting-started/deploying).
 
 In v3, `[lexicons."<NSID>"]` takes no `target_collection` or `action`. A file that still sets either fails to load with ``happyview.toml:2: unknown field `target_collection` ``. A query or procedure names its collection in its script; see [Upgrading to v3](/docs/guides/upgrading-to-v3#queries-and-procedures-need-a-script).
