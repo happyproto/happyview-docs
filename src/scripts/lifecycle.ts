@@ -1,61 +1,29 @@
-export type Setup = (signal: AbortSignal) => void;
+import { onPage, once, type Cleanup } from '@happyview/design-system/behaviors';
 
-const setups = new Set<Setup>();
-let page: AbortController | null = null;
+export type Mount = (element: HTMLElement) => Cleanup | void;
 
-const run = (setup: Setup, signal: AbortSignal) => {
-  try {
-    setup(signal);
-  } catch (error) {
-    reportError(error);
-  }
-};
-
-const start = () => {
-  if (page) return;
-  page = new AbortController();
-  for (const setup of setups) run(setup, page.signal);
-};
-
-const stop = () => {
-  page?.abort();
-  page = null;
-};
-
-// Runs `setup` on this page and every page the router swaps in, aborting its
-// signal before the next swap.
-export function onPage(setup: Setup): void {
-  if (setups.has(setup)) return;
-  setups.add(setup);
-  if (page) run(setup, page.signal);
-}
-
-const claimed = new WeakMap<Element, AbortSignal>();
-
-// False while `element` is already set up under a live signal.
-export function claim(element: Element, signal: AbortSignal): boolean {
-  if (claimed.get(element)?.aborted === false) return false;
-  claimed.set(element, signal);
-  return true;
-}
-
-// Hands each element matching `selector` to `run` once it scrolls into view,
-// as client:visible did.
-export function whenVisible(selector: string, signal: AbortSignal, run: (element: HTMLElement) => void): void {
-  const observer = new IntersectionObserver((entries) => {
-    for (const { isIntersecting, target } of entries) {
-      if (!isIntersecting || !(target instanceof HTMLElement)) continue;
-      observer.unobserve(target);
-      run(target);
+// Mounts each element matching `selector` once it scrolls into view, as
+// client:visible did, on this page and every page the router swaps in. An
+// element is mounted once however many copies of a script load, and what it
+// mounted is let go before the next swap.
+export function onVisible(selector: string, mount: Mount): void {
+  onPage(() => {
+    const cleanups: Cleanup[] = [];
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLElement)) continue;
+        observer.unobserve(target);
+        const cleanup = mount(target);
+        if (cleanup) cleanups.push(cleanup);
+      }
+    });
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      cleanups.push(once(element, `visible:${selector}`, () => (observer.observe(element), () => observer.unobserve(element))));
     }
+    return () => {
+      observer.disconnect();
+      for (const cleanup of cleanups) cleanup();
+    };
   });
-  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
-  for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-    if (claim(element, signal)) observer.observe(element);
-  }
 }
 
-document.addEventListener('astro:page-load', start);
-document.addEventListener('astro:before-swap', stop);
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-else start();

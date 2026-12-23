@@ -1,6 +1,6 @@
 // Starlight's SidebarPersistState binds to the first page's sidebar only, so
 // this keeps its record across swaps and restores it before the new page paints.
-import { onPage } from './lifecycle';
+import { onPage } from '@happyview/design-system/behaviors';
 
 type SidebarState = { hash: string; open: (boolean | null)[]; scroll: number };
 
@@ -43,20 +43,20 @@ const store = () => {
 const groupIndex = (details: HTMLDetailsElement) =>
   Number.parseInt(details.querySelector<HTMLElement>('sl-sidebar-restore')?.dataset.index ?? '', 10);
 
-onPage((signal) => {
-  sidebar()?.persist.addEventListener(
-    'click',
-    (event) => {
-      const details = (event.target as Element).closest('summary')?.closest('details');
-      const current = details && capture();
-      if (!details || !current) return;
-      const index = groupIndex(details);
-      if (Number.isNaN(index)) return;
-      current.open[index] = !details.open;
-      store();
-    },
-    { signal },
-  );
+const remember = (event: MouseEvent) => {
+  const details = (event.target as Element).closest('summary')?.closest('details');
+  const current = details && capture();
+  if (!details || !current) return;
+  const index = groupIndex(details);
+  if (Number.isNaN(index)) return;
+  current.open[index] = !details.open;
+  store();
+};
+
+onPage(() => {
+  const persist = sidebar()?.persist;
+  persist?.addEventListener('click', remember);
+  return () => persist?.removeEventListener('click', remember);
 });
 
 // Starlight's own handler still reads the first page's detached sidebar, so
