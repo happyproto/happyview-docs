@@ -73,7 +73,7 @@ const prereqs = await Promise.all(
       (event) => {
         const url = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-copy-markdown]')?.dataset.copyMarkdown : undefined;
         if (!url) return;
-        event.detail.value = fetch(url, { signal: AbortSignal.timeout(10_000) }).then((res) =>
+        event.detail.value = fetch(url).then((res) =>
           res.ok ? res.text() : Promise.reject(new Error(res.statusText)),
         );
       },
