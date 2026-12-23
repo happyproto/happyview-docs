@@ -281,7 +281,7 @@ HappyView checks each call against its lexicon before a script runs:
 ## Errors
 
 - To return an error, return `{ error = "NotFound", message = "…" }` (in Lua; an object in JavaScript), and the response is that object. If the lexicon declares the name under `errors`, the status is `400`; otherwise it's `200`.
-- A script that fails answers `500` with the error, its type and its line: `{"error": "script_error", "errorType": "runtime", "message": "…", "line": 4, …}`. A script that runs too long answers `408`.
+- A script that fails answers `500` with the error, its type, and its line: `{"error": "script_error", "errorType": "runtime", "message": "…", "line": 4, …}`. A script that runs too long answers `408`.
 - A script whose language has no interpreter answers `503`.
 
 [The script contract](/docs/reference/scripts/contract#errors) has every case.

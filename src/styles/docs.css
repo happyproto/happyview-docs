@@ -1,210 +1,609 @@
-/* Starlight on the HappyProto design system.
- *
- * Starlight paints from its --sl-* variables; each is pointed at an --hp-*
- * token here. The tokens already swap for dark mode, through
- * prefers-color-scheme and through data-theme, which Starlight's theme
- * picker sets, so one mapping serves both themes. */
+/* Starlight on HappyUI. Starlight's own properties take HappyUI's tokens, so
+   every part it draws follows HappyUI's palette and type in both themes; the
+   rules after that restyle the parts the tokens alone don't reach.
 
-:root,
-:root[data-theme='light'],
-:root[data-theme='dark'],
-::backdrop {
-  --sl-font: var(--hp-font-sans);
-  --sl-font-mono: var(--hp-font-mono);
+   HappyUI's tokens are on :root, so the mapping is too, and <html> and
+   ::backdrop read it as well. */
 
-  --sl-color-white: var(--hp-color-fg);
-  --sl-color-gray-1: var(--hp-color-fg);
-  /* Between fg and muted, so Starlight's gray-2 to white hover is visible. */
-  --sl-color-gray-2: color-mix(in oklab, var(--hp-color-fg) 72%, var(--hp-color-fg-muted));
-  --sl-color-gray-3: var(--hp-color-fg-muted);
-  --sl-color-gray-4: var(--hp-color-fg-muted);
-  --sl-color-gray-5: var(--hp-color-border);
-  --sl-color-gray-6: var(--hp-color-surface-raised);
-  --sl-color-gray-7: var(--hp-color-surface);
-  --sl-color-black: var(--hp-color-bg);
-
-  --sl-color-accent-low: color-mix(in oklab, var(--hp-color-accent) 16%, var(--hp-color-bg));
-  --sl-color-accent: var(--hp-color-accent);
-  --sl-color-accent-high: var(--hp-color-accent);
-  --sl-color-text-accent: var(--hp-color-accent);
-  --sl-color-text-invert: var(--hp-color-accent-fg);
-
-  --sl-color-bg: var(--hp-color-bg);
-  --sl-color-bg-nav: var(--hp-color-bg);
-  --sl-color-bg-sidebar: var(--hp-color-bg);
-  --sl-color-bg-inline-code: var(--hp-color-surface-raised);
-  --sl-color-bg-accent: var(--hp-color-accent);
-  --sl-color-hairline-light: var(--hp-color-border);
-  --sl-color-hairline: var(--hp-color-border);
-  /* The rails Starlight draws under the header and beside the sidebar: none.
-     Space separates the columns, as on a workbench. */
-  --sl-color-hairline-shade: transparent;
-
-  /* Asides and badges: note is the brand blue, tip the brand orange, the
-     rest the semantic colours. Each aside's ground is its ink tinted onto
-     the page, so links and code in it keep the page's contrast. */
-  --sl-color-blue: var(--hp-color-accent);
-  --sl-color-blue-high: var(--hp-color-accent);
-  --sl-color-blue-low: color-mix(in oklab, var(--hp-color-accent) 14%, var(--hp-color-bg));
-  --sl-color-purple: var(--hp-color-accent-alt);
-  --sl-color-purple-high: var(--hp-color-accent-alt);
-  --sl-color-purple-low: color-mix(in oklab, var(--hp-color-accent-alt) 14%, var(--hp-color-bg));
-  --sl-color-orange: var(--hp-color-warning);
-  --sl-color-orange-high: var(--hp-color-warning);
-  --sl-color-orange-low: color-mix(in oklab, var(--hp-color-warning) 14%, var(--hp-color-bg));
-  --sl-color-red: var(--hp-color-danger);
-  --sl-color-red-high: var(--hp-color-danger);
-  --sl-color-red-low: color-mix(in oklab, var(--hp-color-danger) 14%, var(--hp-color-bg));
-  --sl-color-green: var(--hp-color-success);
-  --sl-color-green-high: var(--hp-color-success);
-  --sl-color-green-low: color-mix(in oklab, var(--hp-color-success) 14%, var(--hp-color-bg));
-
-  --sl-text-h1: var(--hp-text-3xl);
-  --sl-text-h2: var(--hp-text-2xl);
-  --sl-text-h3: var(--hp-text-xl);
-  --sl-text-h4: var(--hp-text-lg);
-  --sl-line-height: var(--hp-leading-normal);
-  --sl-line-height-headings: var(--hp-leading-tight);
+:root {
+  /* The site header's heights with its rule, one row and then two
+     (site.css). */
+  --sl-nav-height: 57px;
 }
-
-body {
-  background: var(--hp-color-bg);
-}
-
-.sl-markdown-content :is(h1, h2, h3, h4, h5) {
-  font-weight: var(--hp-weight-semibold);
-  letter-spacing: var(--hp-tracking-tight);
-}
-
-/* The focus ring is the design system's, set in focus.css. The banner's
-   ground is the accent, so its link takes its own ink instead. */
-.sl-banner a:focus-visible {
-  outline-color: currentColor;
-}
-
-/* No rule between the title and the page: the heading already separates them. */
-main .content-panel + .content-panel {
-  border-block-start: 0;
-  padding-block-start: 0;
-}
-
-/* Sidebar: group labels lead, and links and nested groups share one quiet
-   weight. The current page is a tint, not a filled block. */
-#starlight__sidebar .top-level > li > details > summary .large {
-  font-size: var(--hp-text-sm);
-  font-weight: var(--hp-weight-semibold);
-  color: var(--hp-color-fg);
-}
-#starlight__sidebar .top-level > li > a.large,
-#starlight__sidebar ul ul .large {
-  font-size: var(--hp-text-sm);
-  font-weight: var(--hp-weight-medium);
-  color: var(--sl-color-gray-2);
-}
-#starlight__sidebar :is(a, summary) {
-  border-radius: var(--hp-radius-sm);
-}
-#starlight__sidebar :is(a:not([aria-current='page']), summary):hover {
-  background: var(--hp-color-surface-raised);
-}
-#starlight__sidebar :is(a:not([aria-current='page']), summary):hover .large {
-  color: var(--hp-color-fg);
-}
-#starlight__sidebar a[aria-current='page'] .large {
-  color: inherit;
-  font-weight: inherit;
-}
-
-/* The version switch stays in reach however far the sidebar scrolls, and
-   focus stops short of it. */
-#starlight__sidebar {
-  scroll-padding-block-start: 7rem;
-}
-.starlight-sidebar-topics {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background: var(--hp-color-bg);
-}
-
-/* An archived label should recede: outlined, never the current page's fill. */
-.sl-badge.default {
-  background: transparent;
-  border-color: var(--hp-color-border-strong);
-  color: var(--hp-color-fg-muted);
-}
-
-/* On a touch screen the copy button is always showing, so it sits on a solid
-   ground rather than over the code. */
-@media (pointer: coarse) {
-  .expressive-code .copy button {
-    background: var(--hp-color-surface-raised);
-    opacity: 1;
+@media (max-width: 49.99rem) {
+  :root {
+    --sl-nav-height: 102px;
   }
 }
 
-/* Link cards, like previous and next: a ground, not an outline. */
-.sl-link-card,
-.sl-link-card:hover {
-  border-color: transparent;
-  box-shadow: none;
-}
-.sl-link-card {
-  background: var(--hp-color-surface);
-}
-.sl-link-card:hover {
-  background: var(--hp-color-surface-raised);
+.hv-root {
+  --hv-topbar-h: var(--sl-nav-height);
+  font-size: var(--hv-text-md);
+  line-height: var(--sl-line-height);
 }
 
-/* Links in prose: the accent ink, underlined, as the design system's
-   .hp-link. */
+:root {
+  --sl-color-white: var(--hv-fg);
+  --sl-color-gray-1: var(--hv-fg);
+  --sl-color-gray-2: var(--hv-muted);
+  --sl-color-gray-3: var(--hv-muted);
+  --sl-color-gray-4: var(--hv-muted);
+  --sl-color-gray-5: var(--hv-border);
+  --sl-color-gray-6: var(--hv-raised);
+  --sl-color-gray-7: var(--hv-surface);
+  --sl-color-black: var(--hv-bg);
+
+  --sl-color-accent-low: var(--hv-accent-surface);
+  --sl-color-accent: var(--hv-accent);
+  --sl-color-accent-high: var(--hv-accent);
+
+  --sl-color-orange-low: var(--hv-warning-surface);
+  --sl-color-orange: var(--hv-warning-text);
+  --sl-color-orange-high: var(--hv-warning-text);
+  --sl-color-green-low: var(--hv-success-surface);
+  --sl-color-green: var(--hv-success-text);
+  --sl-color-green-high: var(--hv-success-text);
+  --sl-color-blue-low: var(--hv-accent-surface);
+  --sl-color-blue: var(--hv-accent);
+  --sl-color-blue-high: var(--hv-accent);
+  --sl-color-purple-low: var(--hv-accent-surface);
+  --sl-color-purple: var(--hv-accent);
+  --sl-color-purple-high: var(--hv-accent);
+  --sl-color-red-low: var(--hv-danger-surface);
+  --sl-color-red: var(--hv-danger-text);
+  --sl-color-red-high: var(--hv-danger-text);
+
+  --sl-color-text: var(--hv-fg);
+  --sl-color-text-accent: var(--hv-accent);
+  --sl-color-text-invert: var(--hv-accent-fg);
+  --sl-color-bg: var(--hv-bg);
+  --sl-color-bg-nav: var(--hv-bg);
+  --sl-color-bg-sidebar: var(--hv-bg);
+  --sl-color-bg-inline-code: var(--hv-surface);
+  --sl-color-bg-accent: var(--hv-accent-fill);
+  --sl-color-hairline-light: var(--hv-border);
+  --sl-color-hairline: var(--hv-border);
+  --sl-color-hairline-shade: var(--hv-border);
+  --sl-color-backdrop-overlay: var(--hv-backdrop);
+
+  --sl-shadow-sm: none;
+  --sl-shadow-md: var(--hv-shadow-pop);
+  --sl-shadow-lg: var(--hv-shadow-pop);
+
+  --sl-font: var(--hv-font-sans);
+  --sl-font-mono: var(--hv-font-mono);
+  --__sl-font: var(--hv-font-sans);
+  --__sl-font-mono: var(--hv-font-mono);
+  --sl-text-xs: var(--hv-text-xs);
+  --sl-text-sm: var(--hv-text-sm);
+  --sl-text-body-sm: var(--hv-text-sm);
+  --sl-text-code: var(--hv-text-xs);
+  --sl-text-code-sm: 0.875em;
+  --sl-text-h1: var(--hv-text-title);
+  --sl-text-h2: var(--hv-text-page);
+  --sl-text-h3: 20px;
+  --sl-text-h4: var(--hv-text-md);
+  --sl-text-h5: var(--hv-text-md);
+  --sl-line-height: 1.65;
+  --sl-line-height-headings: 1.25;
+
+  --sl-sidebar-width: 17.5rem;
+  --sl-sidebar-pad-x: var(--hv-space-4);
+  --sl-content-pad-x: var(--hv-space-6);
+  --sl-menu-button-size: var(--hv-control-h);
+  --sl-outline-offset-inside: -2px;
+}
+
+/* ---- Headings and prose ---------------------------------------------------- */
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--hv-fg);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  margin-block-start: var(--hv-space-12);
+  padding-block-start: var(--hv-space-6);
+  border-block-start: 1px solid var(--hv-border);
+}
+.sl-markdown-content :is(strong, b) {
+  font-weight: 500;
+}
 .sl-markdown-content a:not(:where(.not-content *)) {
-  color: var(--hp-color-accent);
+  color: var(--hv-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-.sl-markdown-content a:not(:where(.not-content *)):hover {
-  text-decoration-thickness: 2px;
+.sl-markdown-content :is(ul, ol):not(:where(.not-content *)) {
+  padding-inline-start: 1.25rem;
+}
+.sl-markdown-content ul:not(:where(.not-content *)) {
+  list-style: disc;
+}
+.sl-markdown-content ol:not(:where(.not-content *)) {
+  list-style: decimal;
+}
+.sl-markdown-content :is(ul, ol) li::marker {
+  color: var(--hv-muted);
+}
+.sl-markdown-content blockquote {
+  border-inline-start: 2px solid var(--hv-accent);
+  color: var(--hv-muted);
+}
+.sl-markdown-content hr {
+  border-color: var(--hv-border);
+}
+.sl-markdown-content :not(pre) > code {
+  padding: 1px 4px;
+  border-radius: var(--hv-radius-nav);
+  overflow-wrap: anywhere;
+}
+/* Code in a heading keeps the mono and drops the chip. */
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  padding: 0;
+  background: none;
+  font-size: 0.92em;
+}
+.content-panel {
+  border-block-start: 0;
+}
+.content-panel:has(.hv-page-intro) {
+  padding-block-end: 0;
+}
+.content-panel .hv-page-intro {
+  --hv-page-intro-padding: var(--hv-space-6) var(--hv-space-2);
+}
+:root:not([data-has-sidebar]) .sl-markdown-content {
+  max-inline-size: 60ch;
 }
 
-/* Tables are the design system's hp-table, in its hp-table-scroll, which
-   rehype-tables adds: the first column fits its name, the prose columns
-   share the rest, and in a column under 40rem the table stacks. Here the
-   scroller also shades an edge while there is more to scroll to, and
-   Starlight's own cell rules give way. */
+/* Section links hang in the margin as a "#", quiet until the heading is
+   pointed at. Phones have no margin to hang them in, and no hover to reveal
+   them, so they go there. */
+@media (min-width: 50rem) {
+  .sl-markdown-content .sl-heading-wrapper:is(.level-h2, .level-h3) {
+    position: relative;
+  }
+  .sl-markdown-content .sl-heading-wrapper:is(.level-h2, .level-h3) > :first-child:not([hidden]) {
+    padding-inline-end: 0;
+  }
+  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link {
+    position: absolute;
+    inset-inline-end: 100%;
+    inset-block-start: 0;
+    margin: 0;
+    padding-inline-end: 0.35em;
+    color: var(--hv-border);
+    font-family: var(--hv-font-mono);
+    text-decoration: none;
+    opacity: 1;
+  }
+  .sl-markdown-content .level-h2 > .sl-anchor-link {
+    inset-block-start: var(--hv-space-6);
+  }
+  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link::before {
+    content: '#';
+  }
+  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link .sl-anchor-icon {
+    display: none;
+  }
+  .sl-markdown-content .sl-heading-wrapper:hover > .sl-anchor-link,
+  .sl-markdown-content .sl-anchor-link:focus-visible {
+    color: var(--hv-accent);
+  }
+}
+@media (max-width: 49.99rem) {
+  .sl-markdown-content .sl-anchor-link {
+    display: none;
+  }
+  .sl-markdown-content .sl-heading-wrapper > :first-child:not([hidden]) {
+    padding-inline-end: 0;
+  }
+}
+
+/* ---- Sidebar ------------------------------------------------------------------
+   As happyproto.at's docs list: quiet rows, the current page on the accent
+   surface. Group names lead in the ink. */
+
+.sidebar-pane {
+  border-inline-end-color: var(--hv-border);
+}
+#starlight__sidebar :is(a, summary) {
+  border-radius: var(--hv-radius-nav);
+  color: var(--hv-muted);
+  font-size: var(--hv-text-sm);
+  line-height: 1.4;
+}
+#starlight__sidebar a {
+  padding-block: 6px;
+}
+#starlight__sidebar .large {
+  color: var(--hv-fg);
+  font-size: var(--hv-text-sm);
+  font-weight: 500;
+}
+#starlight__sidebar ul ul .large {
+  color: inherit;
+  font-weight: 400;
+}
+#starlight__sidebar ul ul li {
+  border-inline-start: 0;
+}
+#starlight__sidebar :is(a:not([aria-current='page']), summary):hover {
+  background: var(--hv-raised);
+  color: var(--hv-fg);
+}
+#starlight__sidebar a[aria-current='page'],
+#starlight__sidebar a[aria-current='page']:hover,
+#starlight__sidebar a[aria-current='page']:focus {
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+  font-weight: 400;
+}
+#starlight__sidebar summary .caret {
+  color: var(--hv-muted);
+}
+/* The version switch stays in reach however far the sidebar scrolls. */
+#starlight__sidebar .starlight-sidebar-topics {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin-inline: calc(-1 * var(--sl-sidebar-pad-x));
+  padding: var(--hv-space-1) var(--sl-sidebar-pad-x) var(--hv-space-3);
+  background: var(--hv-bg);
+  box-shadow: 0 1px 0 var(--hv-border);
+}
+#starlight__sidebar .starlight-sidebar-topics::after {
+  display: none;
+}
+#starlight__sidebar .starlight-sidebar-topics a {
+  color: var(--hv-fg);
+}
+#starlight__sidebar .starlight-sidebar-topics .starlight-sidebar-topics-icon {
+  border: 1px solid var(--hv-border);
+  border-radius: var(--hv-radius-button);
+  background: var(--hv-surface);
+  color: var(--hv-accent);
+}
+#starlight__sidebar a.starlight-sidebar-topics-current .starlight-sidebar-topics-icon {
+  border-color: var(--hv-accent-surface);
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+}
+
+/* ---- Link cards: HappyUI's rows ---------------------------------------------- */
+
+.sl-link-card {
+  border: 0;
+  border-radius: var(--hv-radius-button);
+  padding: var(--hv-space-5);
+  background: var(--hv-surface);
+  box-shadow: none;
+}
+.sl-link-card:hover {
+  background: var(--hv-raised);
+}
+.sl-markdown-content .sl-link-card a {
+  color: var(--hv-fg);
+  text-decoration: none;
+}
+.sl-link-card .title {
+  font-size: 20px;
+  font-weight: 400;
+}
+.sl-link-card .description {
+  color: var(--hv-muted);
+  font-size: var(--hv-text-sm);
+}
+.sl-link-card .icon {
+  color: var(--hv-muted);
+}
+.sl-link-card:hover .icon {
+  color: var(--hv-accent);
+}
+
+/* ---- Badges: HappyUI's pills ------------------------------------------------- */
+
+.sl-badge {
+  padding: 0 var(--hv-space-2);
+  border: 0;
+  border-radius: var(--hv-radius-pill);
+  background: var(--hv-badge);
+  color: var(--hv-badge-fg);
+  font-family: var(--hv-font-sans);
+  font-size: var(--hv-text-xs);
+  font-weight: 400;
+  line-height: 18px;
+}
+.sl-badge:is(.note, .default) {
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+}
+.sl-badge.tip,
+.sl-badge.success {
+  background: var(--hv-success-surface);
+  color: var(--hv-success-text);
+}
+.sl-badge.caution {
+  background: var(--hv-warning-surface);
+  color: var(--hv-warning-text);
+}
+.sl-badge.danger {
+  background: var(--hv-danger-surface);
+  color: var(--hv-danger-text);
+}
+
+/* ---- Table of contents ---------------------------------------------------------
+   As happyproto.at's: a mono label, then the headings down a rule, the one
+   in view in the ink with the accent beside it. */
+
+.right-sidebar {
+  border-inline-start: 0;
+}
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+  color: var(--hv-muted);
+  font-family: var(--hv-font-mono);
+  font-size: var(--hv-text-xs);
+  font-weight: 400;
+  text-transform: lowercase;
+}
+starlight-toc nav > ul {
+  margin-block-start: var(--hv-space-2);
+  border-inline-start: 1px solid var(--hv-border);
+}
+starlight-toc a {
+  color: var(--hv-muted);
+  font-size: var(--hv-text-xs);
+  line-height: 1.4;
+  text-decoration: none;
+}
+starlight-toc a:hover {
+  color: var(--hv-fg);
+}
+starlight-toc a[aria-current='true'] {
+  color: var(--hv-fg);
+  box-shadow: inset 2px 0 0 var(--hv-accent);
+}
+mobile-starlight-toc nav {
+  background: var(--hv-bg);
+}
+mobile-starlight-toc .display-current {
+  color: var(--hv-fg);
+}
+
+/* ---- Callouts: Starlight's asides as HappyUI's ------------------------------- */
+
+.starlight-aside.hv-callout {
+  border-inline-start-width: 2px;
+}
+.starlight-aside.hv-callout .hv-callout-title {
+  margin: 0;
+  color: var(--hv-fg);
+  font-size: var(--hv-text-md);
+  font-weight: 400;
+  line-height: 1.4;
+}
+.starlight-aside.hv-callout .hv-callout-body {
+  margin: 0;
+  font-size: var(--hv-text-sm);
+}
+.starlight-aside.hv-callout .hv-callout-body a {
+  color: inherit;
+}
+.starlight-aside.hv-callout code {
+  background: color-mix(in srgb, var(--hv-fg) 8%, transparent);
+}
+
+/* ---- Code ---------------------------------------------------------------------- */
+
+/* Expressive Code's theme colours and type give way to HappyUI's. */
+.hv-root .expressive-code {
+  --ec-brdCol: var(--hv-border);
+  --ec-brdRad: var(--hv-radius);
+  --ec-codeBg: var(--hv-well);
+  --ec-codeFontFml: var(--hv-font-mono);
+  --ec-codeFontSize: var(--hv-text-xs);
+  --ec-uiFontFml: var(--hv-font-sans);
+  --ec-uiFontSize: var(--hv-text-xs);
+  --ec-frm-edBg: var(--hv-well);
+  --ec-frm-edTabBarBg: var(--hv-surface);
+  --ec-frm-edTabBarBrdCol: var(--hv-border);
+  --ec-frm-edTabBarBrdBtmCol: var(--hv-border);
+  --ec-frm-edTabBrdRad: var(--hv-radius);
+  --ec-frm-edActTabBg: var(--hv-well);
+  --ec-frm-edActTabFg: var(--hv-fg);
+  --ec-frm-edActTabBrdCol: transparent;
+  --ec-frm-edActTabIndTopCol: var(--hv-accent);
+  --ec-frm-edActTabIndBtmCol: transparent;
+  --ec-frm-trmBg: var(--hv-well);
+  --ec-frm-trmTtbBg: var(--hv-surface);
+  --ec-frm-trmTtbFg: var(--hv-muted);
+  --ec-frm-trmTtbBrdBtmCol: var(--hv-border);
+  --ec-frm-inlBtnBg: var(--hv-raised);
+  --ec-frm-inlBtnFg: var(--hv-fg);
+  --ec-frm-inlBtnBrd: var(--hv-border);
+  --ec-frm-tooltipSuccessBg: var(--hv-accent-surface);
+  --ec-frm-tooltipSuccessFg: var(--hv-accent-surface-fg);
+}
+/* A code block shades the edge a line runs past, on its own ground. */
+.expressive-code pre {
+  background:
+    linear-gradient(to right, var(--ec-codeBg) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--ec-codeBg) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklab, var(--hv-fg) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--hv-fg) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  background-color: var(--ec-codeBg);
+}
+.expressive-code .copy button {
+  border-radius: var(--hv-radius-button);
+}
+@media (pointer: coarse) {
+  .expressive-code .copy button {
+    opacity: 1;
+    background: var(--hv-raised);
+  }
+}
+
+/* ---- Tables: HappyUI's, stacking in a narrow wrap ------------------------------ */
+
 .table-scroll,
 pre.mermaid,
 .diagram-full {
   overflow-x: auto;
-  background:
-    linear-gradient(to right, var(--hp-color-bg) 40%, transparent) left / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--hp-color-bg) 40%, transparent) right / 2rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in oklab, var(--hp-color-fg) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in oklab, var(--hp-color-fg) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
 }
-.sl-markdown-content .hp-table {
+.sl-markdown-content .hv-table-wrap {
+  margin-block: var(--hv-space-4);
+}
+.sl-markdown-content .hv-table {
   display: table;
   margin: 0;
   overflow: visible;
 }
-.sl-markdown-content .hp-table :is(th, td) {
-  border-block-end: 0;
+.sl-markdown-content .hv-table :is(th, td) {
+  border: 0;
+  vertical-align: top;
 }
-.sl-markdown-content .hp-table td code {
+.sl-markdown-content .hv-table th {
+  padding-block: var(--hv-space-2-5);
+}
+.sl-markdown-content .hv-table td code {
   overflow-wrap: normal;
 }
-
-/* Code blocks: Expressive Code's frame on the raised surface. */
-.expressive-code {
-  --ec-brdRad: var(--hp-radius-md);
+.sl-markdown-content .hv-table :is(th, td):first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+@container hv-table (max-width: 40rem) {
+  .sl-markdown-content .hv-table :is(th, td):first-child {
+    width: auto;
+    white-space: normal;
+  }
+}
+.sl-markdown-content {
+  container-type: inline-size;
 }
 
-/* A diagram never scales below labels of about 12px, or about 10.5px where
+/* ---- Tabs: HappyUI's ----------------------------------------------------------- */
+
+starlight-tabs .tablist-wrapper {
+  box-shadow: inset 0 -1px 0 var(--hv-border);
+}
+starlight-tabs [role='tablist'] {
+  border-block-end: 0;
+}
+starlight-tabs .tab > [role='tab'] {
+  margin-block-end: 0;
+  padding: var(--hv-space-2-5);
+  border-block-end: 2px solid transparent;
+  color: var(--hv-muted);
+  font-size: var(--hv-text-sm);
+  font-weight: 400;
+  line-height: 1.4;
+}
+starlight-tabs .tab > [role='tab']:hover {
+  border-block-end-color: var(--hv-border);
+  color: var(--hv-fg);
+}
+starlight-tabs .tab [role='tab'][aria-selected='true'] {
+  border-block-end-color: var(--hv-accent);
+  color: var(--hv-fg);
+  font-weight: 400;
+}
+starlight-tabs [role='tabpanel'] {
+  margin-block-start: var(--hv-space-4);
+}
+
+/* ---- Previous and next, the edit link, and the date --------------------------- */
+
+.pagination-links a {
+  border: 0;
+  border-radius: var(--hv-radius-button);
+  background: var(--hv-surface);
+  box-shadow: none;
+  color: var(--hv-fg);
+  font-size: var(--hv-text-md);
+}
+.pagination-links a:hover {
+  background: var(--hv-raised);
+}
+.pagination-links a span {
+  color: var(--hv-muted);
+  font-family: var(--hv-font-mono);
+  font-size: var(--hv-text-xs);
+}
+.pagination-links .link-title {
+  color: var(--hv-fg);
+  font-family: var(--hv-font-sans);
+  font-size: var(--hv-text-md);
+}
+.pagination-links svg {
+  color: var(--hv-muted);
+}
+footer .meta {
+  color: var(--hv-muted);
+  font-size: var(--hv-text-xs);
+}
+footer .meta a {
+  color: var(--hv-muted);
+}
+footer .meta a:hover {
+  color: var(--hv-fg);
+}
+
+/* The site's footer closes the content column. */
+.site-foot {
+  margin-block-start: var(--hv-space-8);
+}
+.site-foot .hv-site-footer-inner {
+  width: auto;
+  padding-inline: 0;
+}
+
+/* ---- Search -------------------------------------------------------------------- */
+
+.pagefind-ui__results > .pagefind-ui__result:first-child > .pagefind-ui__result-inner > .pagefind-ui__result-title {
+  --pagefind-ui-text: var(--hv-accent-surface-fg);
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+}
+.pagefind-ui__results > .pagefind-ui__result:first-child > .pagefind-ui__result-inner > .pagefind-ui__result-title .pagefind-ui__result-link {
+  --pagefind-ui-text: var(--hv-accent-surface-fg);
+}
+.search-none {
+  display: none;
+  color: var(--hv-muted);
+}
+[data-no-match] .search-none {
+  display: block;
+}
+[data-no-match] .pagefind-ui__results,
+[data-no-match] .pagefind-ui__message,
+[data-no-match] .pagefind-ui__button {
+  display: none;
+}
+.search-status,
+.term-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- Diagrams ------------------------------------------------------------------
+   A diagram never scales below labels of about 12px, or about 10.5px where
    the screen is wide enough to open it full size; past that it scrolls.
    --diagram-width is set where the diagram renders. Until then the source is
    hidden and its room held, unless scripts are off and it's all there is. */
+
 pre.mermaid {
   border: 0;
   padding: 0;
+  background: none;
 }
 pre.mermaid svg {
   min-inline-size: calc(var(--diagram-width, 0px) * 0.75);
@@ -228,12 +627,12 @@ pre.mermaid small,
 }
 @keyframes diagram-source {
   to {
-    color: var(--hp-color-fg);
+    color: var(--hv-fg);
   }
 }
 .diagram-expand:not([hidden]) {
   display: flex;
-  margin-block-end: var(--hp-space-2);
+  margin-block-end: var(--hv-space-2);
   margin-inline-start: auto;
 }
 /* Only the diagram scrolls, so Close stays in reach. */
@@ -243,34 +642,32 @@ pre.mermaid small,
   margin: auto;
   max-inline-size: none;
   max-block-size: none;
-  padding: var(--hp-space-4);
+  padding: var(--hv-space-4);
   overflow: hidden;
-  border: 1px solid var(--hp-color-border);
-  border-radius: var(--hp-radius-md);
-  background: var(--hp-color-bg);
-  color: var(--hp-color-fg);
+  border: 1px solid var(--hv-border);
+  border-radius: var(--hv-radius);
+  background: var(--hv-bg);
+  color: var(--hv-fg);
 }
 .diagram-dialog[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
 .diagram-dialog::backdrop {
-  background: color-mix(in oklab, var(--hp-color-bg) 70%, transparent);
+  background: var(--hv-backdrop);
 }
 .diagram-bar {
   display: flex;
   justify-content: flex-end;
-  gap: var(--hp-space-2);
-  margin-block-end: var(--hp-space-2);
+  gap: var(--hv-space-2);
+  margin-block-end: var(--hv-space-2);
 }
 .diagram-note {
-  color: var(--hp-color-fg-muted);
-  font-size: var(--hp-text-sm);
+  color: var(--hv-muted);
+  font-size: var(--hv-text-sm);
 }
 .diagram-full {
   overflow: auto;
-}
-.diagram-full {
   touch-action: pinch-zoom;
 }
 .diagram-full svg {
@@ -286,300 +683,366 @@ pre.mermaid small,
   .diagram-dialog {
     inline-size: 100vw;
     block-size: 100dvh;
-    padding-inline: var(--hp-space-2);
+    padding-inline: var(--hv-space-2);
     border: 0;
     border-radius: 0;
   }
 }
 
-/* Search. */
-.pagefind-ui__results > .pagefind-ui__result:first-child > .pagefind-ui__result-inner > .pagefind-ui__result-title {
-  background: var(--sl-color-accent-low);
+/* ---- The workbench ---------------------------------------------------------------
+   Shell sessions, file trees and named files, which remark-workbench makes
+   from the fences already on each page: HappyUI's well, rules and mono. */
+
+.wb-term,
+.wb-tree,
+.wb-editor {
+  margin-block: var(--hv-space-4) var(--hv-space-6);
+  min-inline-size: 0;
+  border: 1px solid var(--hv-border);
+  border-radius: var(--hv-radius);
+  color: var(--hv-fg);
+  font-family: var(--hv-font-mono);
+  font-size: var(--hv-text-xs);
+  line-height: 1.6;
 }
-.search-none {
-  display: none;
+.sl-markdown-content :is(.wb-term, .wb-tree, .wb-editor) :is(ul, li, pre, p) {
+  margin: 0;
 }
-[data-no-match] .search-none {
-  display: block;
+.sl-markdown-content .wb-tree li + li {
+  margin: 0;
 }
-[data-no-match] .pagefind-ui__results,
-[data-no-match] .pagefind-ui__message,
-[data-no-match] .pagefind-ui__button {
-  display: none;
+:is(.wb-term-bar, .wb-term-line[data-state], .wb-tree-row, .wb-editor-tab)::before {
+  content: '';
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  background: currentColor;
+  mask: var(--wb-mark) center / contain no-repeat;
 }
-.search-status {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+
+.wb-term {
   overflow: hidden;
-  clip-path: inset(50%);
+  background: var(--hv-well);
+}
+.wb-term-bar {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 4 4 4-4 4M8.5 12.5H13' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  display: flex;
+  align-items: center;
+  gap: var(--hv-space-2);
+  min-block-size: 36px;
+  padding-inline: var(--hv-space-3) var(--hv-space-1);
+  border-block-end: 1px solid var(--hv-border);
+  background: var(--hv-surface);
+  color: var(--hv-muted);
+}
+.wb-term-bar::before {
+  color: var(--hv-accent);
+}
+.wb-term-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-term-copy {
+  margin-inline-start: auto;
+}
+.wb-term-body {
+  margin: 0;
+  padding: var(--hv-space-3) var(--hv-space-4);
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(to right, var(--hv-well) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--hv-well) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklab, var(--hv-fg) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--hv-fg) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  background-color: var(--hv-well);
+  font: inherit;
+  tab-size: 2;
+}
+.wb-term-body:focus-visible {
+  outline: 2px solid var(--hv-focus);
+  outline-offset: -2px;
+}
+.wb-term-line {
+  display: block;
+  min-block-size: 1.6em;
+  white-space: pre;
+}
+.wb-term-cmd::before {
+  content: '$';
+  margin-inline-end: 1ch;
+  color: var(--hv-accent);
+  user-select: none;
+}
+.wb-term-program {
+  font-weight: 700;
+}
+.wb-term-flag {
+  color: var(--hv-accent);
+}
+.wb-term-string {
+  color: var(--hv-success-text);
+}
+.wb-term-comment,
+.wb-term-out {
+  color: var(--hv-muted);
+}
+.wb-term-body a {
+  color: var(--hv-accent);
+}
+.wb-term-cmd + .wb-term-out,
+.wb-term-cmd + .wb-term-line[data-state],
+.wb-term-out + .wb-term-cmd,
+.wb-term-line[data-state] + .wb-term-cmd {
+  margin-block-start: var(--hv-space-2);
+}
+.wb-term-line[data-state] {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+.wb-term-line[data-state='done']::before {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  color: var(--hv-success-text);
+}
+.wb-term-line[data-state='warning'] {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2 14.5 13.5h-13Z' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8 6.5v3' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.5' r='.85'/%3E%3C/svg%3E");
+  color: var(--hv-warning-text);
+}
+.wb-term-line[data-state='failed'] {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 4 8 8M12 4l-8 8' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
+  color: var(--hv-danger-text);
+}
+.wb-term-result {
+  border-block-start: 1px dashed var(--hv-border);
+}
+.wb-term > .wb-term-result:first-child {
+  border-block-start: 0;
+}
+.wb-term-result-label {
+  padding: var(--hv-space-2) var(--hv-space-4) 0;
+  color: var(--hv-muted);
+  font-size: var(--hv-text-2xs);
+  text-transform: lowercase;
+}
+.wb-term-result > .wb-term-body {
+  padding-block-start: var(--hv-space-1);
 }
 
-/* Splash pages have no column to hold their measure. */
-:root:not([data-has-sidebar]) .sl-markdown-content {
-  max-inline-size: 60ch;
+.wb-tree {
+  padding: var(--hv-space-2);
+  overflow-x: auto;
+  container-type: inline-size;
+  background: var(--hv-well);
+}
+.wb-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wb-tree ul ul {
+  margin-inline-start: calc(var(--hv-space-4) - 1px);
+  padding-inline-start: var(--hv-space-2);
+  border-inline-start: 1px solid var(--hv-border);
+}
+.wb-tree-row {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1.75h5.25L12.5 5v8.75a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2.25a.5.5 0 0 1 .5-.5Z' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'/%3E%3Cpath d='M9 1.75V5.5h3.5' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'/%3E%3C/svg%3E");
+  display: flex;
+  align-items: center;
+  gap: var(--hv-space-2);
+  min-block-size: 28px;
+  padding-inline: var(--hv-space-5) var(--hv-space-2);
+  border-radius: var(--hv-radius-nav);
+  white-space: nowrap;
+}
+.wb-tree-row::before {
+  color: var(--hv-muted);
+}
+.wb-tree-row[data-type='script']::before,
+.wb-editor-tab[data-type='script']::before {
+  color: var(--hv-success-text);
+}
+.wb-tree-row[data-type='config']::before,
+.wb-editor-tab[data-type='config']::before {
+  color: var(--hv-warning-text);
+}
+.wb-tree-row[data-type='data']::before,
+.wb-editor-tab[data-type='data']::before {
+  color: var(--hv-accent);
+}
+.wb-tree-row[data-kind='dir'] {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.75 4.25c0-.83.67-1.5 1.5-1.5h3l1.5 1.5h5c.83 0 1.5.67 1.5 1.5v6.5c0 .83-.67 1.5-1.5 1.5h-9.5c-.83 0-1.5-.67-1.5-1.5Z' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.wb-tree-row[data-kind='dir']::before {
+  color: var(--hv-accent);
+}
+.wb-tree summary.wb-tree-row {
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+}
+.wb-tree summary.wb-tree-row::-webkit-details-marker {
+  display: none;
+}
+.wb-tree summary.wb-tree-row::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: var(--hv-space-1);
+  inline-size: 10px;
+  block-size: 10px;
+  background: var(--hv-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m6 3.5 4.5 4.5L6 12.5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform var(--hv-duration);
+}
+.wb-tree details[open] > summary.wb-tree-row::after {
+  transform: rotate(90deg);
+}
+.wb-tree summary.wb-tree-row:focus-visible {
+  outline-offset: -2px;
+}
+.wb-tree-row:hover {
+  background: var(--hv-surface);
+}
+.wb-tree-row[aria-current] {
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+}
+.wb-tree :is(.wb-tree-dim, .wb-tree-fold, .wb-tree-note) {
+  color: var(--hv-muted);
+}
+.wb-tree-note {
+  margin-inline-start: auto;
+  padding-inline-start: var(--hv-space-4);
+  font-family: var(--hv-font-sans);
+  text-align: end;
+  white-space: normal;
+}
+@container (max-width: 30rem) {
+  .wb-tree-row:has(.wb-tree-note) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: var(--hv-space-1);
+  }
+  .wb-tree-note {
+    flex-basis: 100%;
+    margin-inline-start: calc(12px + var(--hv-space-2));
+    padding-inline-start: 0;
+    text-align: start;
+  }
 }
 
-/* Phone targets. */
+.wb-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--hv-well);
+  container-type: inline-size;
+}
+.wb-editor:has(> .wb-tree) {
+  grid-template-columns: fit-content(18rem) minmax(0, 1fr);
+}
+.wb-editor > .wb-tree {
+  margin: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--hv-border);
+  border-radius: 0;
+}
+.wb-editor-pane {
+  min-inline-size: 0;
+}
+.wb-editor-tabs {
+  display: flex;
+  min-block-size: 36px;
+  overflow-x: auto;
+  box-shadow: inset 0 -1px 0 var(--hv-border);
+  background: var(--hv-surface);
+}
+.wb-editor-tab {
+  --wb-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1.75h5.25L12.5 5v8.75a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2.25a.5.5 0 0 1 .5-.5Z' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'/%3E%3Cpath d='M9 1.75V5.5h3.5' fill='none' stroke='black' stroke-width='1.25' stroke-linejoin='round'/%3E%3C/svg%3E");
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hv-space-2);
+  padding-inline: var(--hv-space-3);
+  border-block-end: 2px solid var(--hv-accent);
+  white-space: nowrap;
+}
+.wb-editor-tab::before {
+  color: var(--hv-muted);
+}
+.wb-editor-path {
+  padding: var(--hv-space-2) var(--hv-space-4) 0;
+  overflow-x: auto;
+  color: var(--hv-muted);
+  white-space: nowrap;
+}
+.wb-editor-path b {
+  color: var(--hv-fg);
+  font-weight: 400;
+}
+/* In an editor, Expressive Code draws only the code: the editor is its frame. */
+.wb-editor-body .expressive-code {
+  margin: 0;
+}
+.wb-editor-body .expressive-code .frame {
+  --ec-brdRad: 0;
+  --ec-brdWd: 0;
+  --ec-frm-frameBoxShdCssVal: none;
+}
+.wb-editor-body .expressive-code .frame:not(.has-title) .header {
+  display: none;
+}
+@container (max-width: 40rem) {
+  .wb-editor:has(> .wb-tree) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wb-editor > .wb-tree {
+    display: none;
+  }
+}
+
+/* ---- Phones -------------------------------------------------------------------- */
+
 @media (max-width: 49.99rem) {
-  .sl-menu-button,
-  site-search > button {
-    min-inline-size: 2.75rem;
-    min-block-size: 2.75rem;
-  }
-  .sl-menu-button {
-    justify-content: center;
-    align-items: center;
-    border: 1px solid var(--hp-color-border);
-    background: var(--hp-color-bg);
-    box-shadow: none;
-    color: var(--hp-color-fg);
-  }
   #starlight__sidebar :is(a, summary),
   ul.isMobile a,
   starlight-tabs a[role='tab'],
-  .sl-link-button,
-  .hp-button-small {
+  .hv-button--sm,
+  .pagefind-ui__button {
     min-block-size: 2.75rem;
     align-items: center;
   }
+  #starlight__sidebar a,
   ul.isMobile a,
   starlight-tabs a[role='tab'] {
     display: flex;
   }
-  #starlight__sidebar :is(a, .large) {
-    font-size: var(--hp-text-sm);
-  }
-  .site-title {
-    min-block-size: 2.75rem;
-  }
   starlight-tabs [role='tablist'] {
     flex-wrap: wrap;
   }
-  .crumbs a,
-  .sl-banner a {
-    display: inline-flex;
+  .hv-crumbs ol {
     align-items: center;
-    min-block-size: 2.75rem;
   }
-  .pagefind-ui__button {
-    min-block-size: 2.75rem;
-  }
-  .pagefind-ui__result-link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-  }
-  #starlight__sidebar a {
-    display: flex;
-  }
-  .meta a {
+  :is(.hv-crumbs a, .sl-banner a, .pagefind-ui__result-link, footer .meta a) {
     display: inline-flex;
     align-items: center;
     min-block-size: 2.75rem;
   }
 }
 
-/* ---- The workbench ----------------------------------------------------------
-
-   The page is open ground: no rails between the columns and no box around
-   prose. The framed things are the tools, the design system's terminal,
-   file tree, editor and callouts, which remark-workbench and rehype-callouts
-   make from the fences and asides already on each page. */
-
-/* The header stays in reach without a rule under it: the page shows through,
-   softened, as it scrolls beneath. */
-@supports (backdrop-filter: blur(1px)) {
-  :root {
-    --sl-color-bg-nav: color-mix(in oklab, var(--hp-color-bg) 86%, transparent);
-  }
-  .page > header.header {
-    backdrop-filter: saturate(1.4) blur(12px);
-  }
+/* HappyUI's focus ring, which its reset beneath Starlight no longer sets. */
+.hv-root :focus-visible {
+  outline: 2px solid var(--hv-focus);
+  outline-offset: 2px;
 }
-
-/* The sidebar's nested groups, the version switch and the table of contents
-   go without their lines, and the current
-   page is a tint with a dot in the accent, so it reads without a filled
-   block. */
-#starlight__sidebar ul ul li {
-  border-inline-start: 0;
+.hv-root ::selection {
+  background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
 }
-/* With no rule under it, the pinned version switch fades the list that
-   scrolls beneath it instead. */
-#starlight__sidebar .starlight-sidebar-topics::after {
-  block-size: var(--hp-space-4);
-  margin: 0 0 calc(-1 * var(--hp-space-4));
-  border: 0;
-  background: linear-gradient(var(--hp-color-bg), transparent);
-  position: relative;
-  pointer-events: none;
-}
-#starlight__sidebar .starlight-sidebar-topics {
-  padding-block-end: var(--hp-space-2);
-}
-.right-sidebar {
-  border-inline-start: 0;
-}
-#starlight__sidebar a[aria-current='page'],
-#starlight__sidebar a[aria-current='page']:hover,
-#starlight__sidebar a[aria-current='page']:focus {
-  position: relative;
-  background: color-mix(in oklab, var(--hp-color-accent) 8%, var(--hp-color-bg));
-  color: var(--hp-color-fg);
-  font-weight: var(--hp-weight-medium);
-}
-#starlight__sidebar a[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: calc(-1 * var(--hp-space-3));
-  inset-block-start: calc(50% - 3px);
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--hp-color-accent);
-}
-
-/* Previous and next: no cards, the title leads and the ground lifts on hover. */
-.pagination-links a {
-  border: 0;
-  background: var(--hp-color-surface);
-  box-shadow: none;
-}
-.pagination-links a:hover {
-  background: var(--hp-color-surface-raised);
-}
-
-/* Titles: larger and tighter than Starlight's, so a page announces itself
-   without a rule under it. */
-.content-panel h1#_top {
-  font-size: clamp(var(--hp-text-3xl), 4vw + 1rem, 2.75rem);
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-  text-wrap: balance;
-}
-.sl-markdown-content .sl-heading-wrapper.level-h2 {
-  font-size: 1.625rem;
-}
-.sl-markdown-content :not(h1, h2, h3, h4, h5, h6, .sl-heading-wrapper) + .sl-heading-wrapper.level-h2 {
-  margin-block-start: var(--hp-space-12);
-}
-
-/* Section links hang in the margin as a "#", quiet until the heading is
-   pointed at. Phones have no margin to hang them in, and no hover to reveal
-   them, so they go there. */
-@media (min-width: 50rem) {
-  .sl-markdown-content .sl-heading-wrapper:is(.level-h2, .level-h3) {
-    position: relative;
-  }
-  .sl-markdown-content .sl-heading-wrapper:is(.level-h2, .level-h3) > :first-child:not([hidden]) {
-    padding-inline-end: 0;
-  }
-  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link {
-    position: absolute;
-    inset-inline-end: 100%;
-    inset-block-start: 0;
-    margin: 0;
-    padding-inline-end: 0.35em;
-    color: var(--hp-color-border-strong);
-    font-family: var(--hp-font-mono);
-    font-weight: var(--hp-weight-regular);
-    text-decoration: none;
-    opacity: 1;
-  }
-  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link::before {
-    content: '#';
-  }
-  .sl-markdown-content :is(.level-h2, .level-h3) > .sl-anchor-link .sl-anchor-icon {
-    display: none;
-  }
-  .sl-markdown-content .sl-heading-wrapper:hover > .sl-anchor-link,
-  .sl-markdown-content .sl-anchor-link:focus-visible {
-    color: var(--hp-color-accent);
-  }
-}
-@media (max-width: 49.99rem) {
-  .sl-markdown-content .sl-anchor-link {
-    display: none;
-  }
-  .sl-markdown-content .sl-heading-wrapper > :first-child:not([hidden]) {
-    padding-inline-end: 0;
-  }
-}
-
-/* Asides are hp-callouts; Starlight's rule down the side goes. */
-.starlight-aside.hp-callout {
-  border-inline-start: 0;
-}
-.starlight-aside.hp-callout .starlight-aside__title {
-  font-size: inherit;
-  line-height: var(--hp-leading-snug);
-}
-
-/* The workbench pieces take the page's block rhythm. */
-.sl-markdown-content :is(.hp-term, .hp-tree, .hp-editor) {
-  margin-block: var(--hp-space-4) var(--hp-space-6);
-}
-.sl-markdown-content :is(.hp-term, .hp-tree, .hp-editor) :is(ul, li, pre, p) {
-  margin: 0;
-}
-.sl-markdown-content .hp-tree li + li {
-  margin: 0;
-}
-.sl-markdown-content .hp-term-body {
-  border: 0;
-}
-.sl-markdown-content .hp-term-body:focus-visible {
-  outline: 2px solid var(--hp-color-accent);
-  outline-offset: -2px;
-}
-
-/* A code block shades the edge a line runs past, as a terminal does, on its
-   own ground: the surface, or the page inside an editor. */
-.expressive-code pre {
-  background:
-    linear-gradient(to right, var(--ec-codeBg) 40%, transparent) left / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--ec-codeBg) 40%, transparent) right / 2rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in oklab, var(--hp-color-fg) 14%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in oklab, var(--hp-color-fg) 14%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
-  background-color: var(--ec-codeBg);
-}
-
-/* In an editor, Expressive Code draws only the code: the editor is its frame. */
-.hp-editor-body .expressive-code {
-  margin: 0;
-}
-.hp-editor-body .expressive-code .frame {
-  --ec-brdRad: 0;
-  --ec-brdWd: 0;
-  --ec-frm-frameBoxShdCssVal: none;
-  --ec-codeBg: var(--hp-color-bg);
-}
-.hp-editor-body .expressive-code .frame:not(.has-title) .header {
-  display: none;
-}
-
-/* Copied: said once for assistive technology, from the footer's live region. */
-.term-status {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-/* Code in a heading keeps the mono and drops the chip: at display size a
-   filled box is the outline the page refused. */
-.sl-markdown-content :is(h1, h2, h3, h4) code {
-  padding: 0;
-  background: none;
-  font-size: 0.92em;
-}
-
-/* The browser's own surfaces, in the palette. */
-::selection {
-  background: color-mix(in oklab, var(--hp-color-accent) 28%, transparent);
-}
-:root {
-  scrollbar-color: var(--hp-color-border-strong) transparent;
+/* The header runs the full width, its mark over the sidebar. */
+.page > .hv-site-header .hv-site-header-inner {
+  width: 100%;
+  padding-inline: var(--hv-space-4);
 }

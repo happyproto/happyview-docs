@@ -1,6 +1,6 @@
 ---
 title: "API keys"
-description: "Admin API endpoints for creating, listing and revoking your own admin API keys."
+description: "Admin API endpoints for creating, listing, and revoking your own admin API keys."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -183,7 +183,7 @@ Requires `api-keys:read` permission. Lists your own keys, newest first.
 | `q`          | string  | no       | Only keys whose name or key prefix contains this text, ignoring case |
 | `revoked`    | boolean | no       | `true` for revoked keys only, `false` for live ones only |
 | `permission` | string  | no       | Only keys holding this permission, such as `lexicons:read` |
-| `sort`       | string  | no       | `name` (ignoring case), `created_at` or `last_used_at`. With only `dir`, by name. A key never used goes last. |
+| `sort`       | string  | no       | `name` (ignoring case), `created_at`, or `last_used_at`. With only `dir`, by name. A key never used goes last. |
 | `dir`        | string  | no       | `asc` (the default) or `desc` |
 | `limit`      | number  | no       | Keys per page, at most 500 |
 | `cursor`     | string  | no       | The `cursor` from the previous page |

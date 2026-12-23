@@ -13,9 +13,9 @@ defines `handle(input, ctx)`. `input` is what the trigger passes (a query's
 parameters, a procedure's body, the record event). `ctx` carries the caller
 and the run's context. A script loads what it needs with `require`. Scripts
 are written in a language an installed [interpreter](#interpreter) runs: Lua,
-JavaScript or TypeScript.
+JavaScript, or TypeScript.
 
-v2's script globals (`db`, `Record`, `params` and 29 others) are gone in v3.
+v2's script globals (`db`, `Record`, `params`, and 29 others) are gone in v3.
 See [Migrating scripts to v3](/docs/guides/migrating-scripts).
 
 ### Trigger
@@ -23,8 +23,8 @@ See [Migrating scripts to v3](/docs/guides/migrating-scripts).
 What makes a [script](#script) run, written as an id such as
 `record.create:xyz.statusphere.status`. A script is named by what triggers it:
 a **query script** (`xrpc.query`), a **procedure script** (`xrpc.procedure`), a
-**record script** (`record.index`, `record.create`, `record.update` or
-`record.delete`), a **label script** (`labeler.apply`) or a **job script**
+**record script** (`record.index`, `record.create`, `record.update`, or
+`record.delete`), a **label script** (`labeler.apply`), or a **job script**
 (`job.run`).
 
 ### Script variable
@@ -35,14 +35,14 @@ configures the [instance](#instance).
 
 ### Language
 
-What a [script](#script) is written in: Lua, JavaScript or TypeScript. Each is
+What a [script](#script) is written in: Lua, JavaScript, or TypeScript. Each is
 run by its own [interpreter](#interpreter).
 
 ### Interpreter
 
 A [plugin](#plugin) that runs scripts in one language. HappyView ships
 without one, so until you install one, no script can be saved or run. The
-official interpreters are `happyview-lua`, `happyview-javascript` and
+official interpreters are `happyview-lua`, `happyview-javascript`, and
 `happyview-typescript`. Each claims a language ID (`lua`, `javascript`,
 `typescript`); a script runs on the interpreter that claims its language.
 
@@ -52,7 +52,7 @@ A [plugin](#plugin) that gives scripts an API, loaded with `require`:
 `require("happyview.db")` for querying records, for example. Libraries are
 installed separately from interpreters, and an interpreter declares which
 libraries it supports. The `internal.` namespace (`internal.json`,
-`internal.logging` and so on) is reserved for modules the
+`internal.logging`, and so on) is reserved for modules the
 [interpreter](#interpreter) provides itself.
 
 ### Plugin
@@ -66,7 +66,7 @@ or from a file.
 ### Capability
 
 Something a [plugin](#plugin) is allowed to do, such as `records:read`,
-`network:request` or `secrets:read`. A plugin's manifest lists the
+`network:request`, or `secrets:read`. A plugin's manifest lists the
 capabilities it needs. HappyView checks that list against what the plugin's
 code actually imports, refuses a plugin that imports more than it declares, and
 shows you the list to approve when you install it. Each capability carries a
@@ -145,11 +145,11 @@ A child API client an [app](#app) creates through
 HappyProto's command-line tool.
 
 - `hpy happyview` builds HappyView apps: `create`, `dev`, `add`, `build`,
-  `check`, `test`, `types`, then `login`, `deploy`, `logout` and `whoami` for
+  `check`, `test`, `types`, then `login`, `deploy`, `logout`, and `whoami` for
   instances.
 - `hpy registry` signs in to the registry with `login`, and manages your
   plugins there with `hpy registry plugin`: `init`, `publish`, `status`,
-  `lifecycle` and others.
+  `lifecycle`, and others.
 - `hpy update` and `hpy channel` keep hpy itself up to date.
 
 ## Access
@@ -173,7 +173,7 @@ or `scripts:manage`. An operator holds any mix of them, often starting from a
 ### Template
 
 A starting set of [permissions](#permission) for a new operator: **Viewer**,
-**Maintainer**, **Manager** or **Full Access**. Each includes everything in the
+**Maintainer**, **Manager**, or **Full Access**. Each includes everything in the
 one before it.
 
 ### Superadmin
@@ -209,15 +209,15 @@ under it are [protected events](/docs/guides/event-logs#protected-events).
 
 ### Lexicon
 
-A schema document describing a record type, a query or a procedure. A
-**record lexicon**, **query lexicon** or **procedure lexicon** is named by its
+A schema document describing a record type, a query, or a procedure. A
+**record lexicon**, **query lexicon**, or **procedure lexicon** is named by its
 `main` type.
 
 ### NSID
 
 Namespaced identifier: a reversed domain name followed by a name, such as
 `xyz.statusphere.status`. atproto uses NSIDs to name lexicons, record
-collections and XRPC methods.
+collections, and XRPC methods.
 
 ### Project lexicon
 
@@ -262,13 +262,13 @@ is Jetstream, which also runs backfills.
 ### Record storage
 
 Where the records of the collections it claims are kept, outside the instance's
-own database. HappyView still runs record scripts, serves reads and handles
+own database. HappyView still runs record scripts, serves reads, and handles
 writes for those collections. If the storage can't be reached, record reads
 answer `503` "the record store is unavailable" rather than an empty result.
 
 ### Backfill
 
-Indexing the records a collection already has on the network. A backfill is a **crawl**, a **replay** or, on
+Indexing the records a collection already has on the network. A backfill is a **crawl**, a **replay**, or, on
 HappyProto, a run of your record scripts over the network store's copy.
 
 ### Crawl

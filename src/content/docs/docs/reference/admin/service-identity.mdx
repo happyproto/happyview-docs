@@ -351,7 +351,7 @@ Body: `{"identifier": "<handle or DID>", "return_to": "<URL>"}`.
 Answers `{"url", "state"}`: send the browser to `url`.
 - When the sign-in finishes, the browser returns to `return_to` with `attach_state=<state>`, and either `attach=ok` or `attach=error&message=...`.
 - `return_to` must be on one of the instance's domains, or an origin listed in `MANAGEMENT_RETURN_ORIGINS`.
-- The state belongs to the admin who started it, lasts ten minutes and is used once.
+- The state belongs to the admin who started it, lasts ten minutes, and is used once.
 - Starting again after setup completes signs the account in again, for a session that has lapsed.
 
 ```
@@ -363,7 +363,7 @@ Body: `{"state"}`. Finishes the sign-in as the admin making the request.
 | Status | When |
 | --- | --- |
 | `204` | Done |
-| `400` | The state is unknown, used or expired, or a different account signed in |
+| `400` | The state is unknown, used, or expired, or a different account signed in |
 | `403` | Another admin started it |
 | `409` | The sign-in hasn't finished yet |
 

@@ -1,127 +1,83 @@
 ---
 // "Lexicons in, XRPC out": the sample project's files and the request it
-// answers, as a window with one tab per file. Without JavaScript every tab's
-// panel shows, one after another.
+// answers, one tab per file.
 import { Code } from 'astro:components';
+import PanelTabs from '@happyview/design-system/astro/PanelTabs.astro';
+import ScrollFade from '@happyview/design-system/astro/ScrollFade.astro';
 import type { SampleTab } from '../../content/landing/landing';
 
-interface Props { tabs: SampleTab[] }
+interface Props {
+  tabs: SampleTab[];
+}
 const { tabs } = Astro.props;
+const keyed = tabs.map((tab, i) => ({ ...tab, key: `file-${i}` }));
 ---
 
-<section class="hp-window lp-sample" data-theme="dark" aria-label="Sample project">
-  <div class="hp-window-bar lp-tabs" role="tablist" aria-label="Files">
-    {tabs.map((tab, i) => (
-      <button type="button" role="tab" id={`lp-tab-${i}`} aria-controls={`lp-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
-        {tab.label}
-      </button>
+<figure class="sample" aria-label="Sample project">
+  <PanelTabs id="sample" label="Files" tabs={keyed.map(({ key, label }) => ({ key, label }))}>
+    {keyed.map((tab) => (
+      <div slot={tab.key} class="sample-file">
+        {tab.path && <p class="sample-path">{tab.path}</p>}
+        <ScrollFade class="sample-code">
+          <Code
+            code={tab.code.trimEnd()}
+            lang={tab.lang as never}
+            themes={{ light: 'github-light-default', dark: 'github-dark-default' }}
+            defaultColor={false}
+          />
+        </ScrollFade>
+      </div>
     ))}
-  </div>
-  {tabs.map((tab, i) => (
-    <div class="lp-panel" role="tabpanel" id={`lp-panel-${i}`} aria-labelledby={`lp-tab-${i}`} data-index={i}>
-      {tab.path && <p class="lp-path">{tab.path}</p>}
-      <Code code={tab.code.trimEnd()} lang={tab.lang as never} theme="github-dark-default" />
-    </div>
-  ))}
-</section>
-
-<script>
-  for (const root of document.querySelectorAll<HTMLElement>('.lp-sample')) {
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
-    const select = (index: number) => {
-      tabs.forEach((tab, i) => {
-        tab.setAttribute('aria-selected', String(i === index));
-        tab.tabIndex = i === index ? 0 : -1;
-      });
-      panels.forEach((panel, i) => (panel.hidden = i !== index));
-    };
-    root.dataset.enhanced = '';
-    select(0);
-    tabs.forEach((tab, i) => {
-      tab.addEventListener('click', () => select(i));
-      tab.addEventListener('keydown', (event) => {
-        const targets: Record<string, number> = {
-          ArrowRight: (i + 1) % tabs.length,
-          ArrowLeft: (i - 1 + tabs.length) % tabs.length,
-          Home: 0,
-          End: tabs.length - 1,
-        };
-        const next = targets[event.key];
-        if (next === undefined) return;
-        event.preventDefault();
-        select(next);
-        tabs[next].focus();
-      });
-    });
-  }
-</script>
+  </PanelTabs>
+</figure>
 
 <style>
-  .lp-sample {
-    inline-size: min(100%, 56rem);
-    background: var(--hp-color-surface);
-    color: var(--hp-color-fg);
-    text-align: start;
+  .sample {
+    margin: 0;
+    min-inline-size: 0;
+    border: 1px solid var(--hv-border);
+    border-radius: var(--hv-radius);
+    background: var(--hv-well);
   }
-  .lp-tabs {
-    flex-wrap: nowrap;
-    gap: var(--hp-space-1);
-    overflow-x: auto;
+  .sample :global(.hv-tabs) {
+    padding-inline: var(--hv-space-2);
   }
-  .lp-tabs button {
-    appearance: none;
-    min-block-size: 2.75rem;
-    padding: 0 var(--hp-space-3);
-    border: 0;
-    border-block-end: 2px solid transparent;
-    background: none;
-    color: var(--hp-color-fg-muted);
-    font: inherit;
-    font-family: var(--hp-font-mono);
-    font-size: var(--hp-text-sm);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .lp-tabs button:hover {
-    color: var(--hp-color-fg);
-  }
-  .lp-sample:not([data-enhanced]) .lp-tabs {
-    display: none;
-  }
-  .lp-tabs button[aria-selected='true'] {
-    border-block-end-color: var(--hp-color-accent);
-    color: var(--hp-color-fg);
-  }
-  .lp-tabs button:focus-visible {
-    outline: 2px solid var(--hp-color-accent);
-    outline-offset: -2px;
+  .sample :global(.hv-tab) {
+    font-family: var(--hv-font-mono);
+    font-size: var(--hv-text-xs);
   }
   /* One height for every tab, so the page doesn't move under the pointer.
-     Only the longest file scrolls. Without JavaScript every panel shows, so
-     each takes its own height. */
-  .lp-sample[data-enhanced] .lp-panel {
+     Only the longest file scrolls. */
+  .sample :global(.hv-tab-panel) {
     block-size: 15rem;
+    padding: var(--hv-space-4);
     overflow-y: auto;
   }
-  .lp-panel {
-    padding: var(--hp-space-4);
+  .sample-file {
+    display: grid;
+    gap: var(--hv-space-2);
   }
-  .lp-path {
-    margin: 0 0 var(--hp-space-2);
-    font-family: var(--hp-font-mono);
-    font-size: var(--hp-text-xs);
-    color: var(--hp-color-fg-muted);
+  .sample-path {
+    color: var(--hv-muted);
+    font-family: var(--hv-font-mono);
+    font-size: var(--hv-text-xs);
   }
-  .lp-panel :global(pre) {
+  .sample-code :global(pre) {
     margin: 0;
-    padding: var(--hp-space-3);
-    border-radius: var(--hp-radius-md);
-    font-size: var(--hp-text-sm);
-    line-height: var(--hp-leading-normal);
-    overflow-x: auto;
+    background: none !important;
+    font-family: var(--hv-font-mono);
+    font-size: var(--hv-text-xs);
+    line-height: 1.6;
   }
-  .lp-panel :global(.astro-code) {
-    background-color: transparent !important;
+  .sample-code :global(.astro-code span) {
+    color: var(--shiki-dark);
+  }
+  :global(:root[data-theme='light']) .sample-code :global(.astro-code span) {
+    color: var(--shiki-light);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .sample-code :global(.astro-code span) {
+      color: var(--shiki-light);
+    }
   }
 </style>

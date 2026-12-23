@@ -18,7 +18,7 @@ An instance started with `HAPPYVIEW_PROJECT` takes its project from that directo
 
 A lexicon or script the deployed project defines can be changed through the [lexicon](/docs/reference/admin/lexicons#lexicons-a-project-file-defines) and [script](/docs/reference/admin/scripts#scripts-a-project-file-defines) endpoints, and so the dashboard. The change is made to the deployed bundle's own files and the result is stored as a new bundle, built and served as a deploy is. `happyview.toml` is edited in place, keeping its comments and layout.
 
-The bundle the last `PUT /admin/project` stored is the **base**. Every change made since is **drift**, listed by [`GET /admin/project`](#get-the-deployed-project). For each place drift touched, a deploy compares the base, the bundle served now and the upload:
+The bundle the last `PUT /admin/project` stored is the **base**. Every change made since is **drift**, listed by [`GET /admin/project`](#get-the-deployed-project). For each place drift touched, a deploy compares the base, the bundle served now, and the upload:
 
 | The upload's version | State | |
 | --- | --- | --- |
@@ -82,11 +82,11 @@ curl -X PUT "http://localhost:3000/admin/project" \
 | ------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `sha256`      | Hex SHA-256 of the request body                                                                                     |
 | `deployed_at` | When the project now served was deployed; `null` on a dry run. Redeploying the same bytes keeps the original time |
-| `changes`     | What the deploy changes, compared with the project being served. Each kind has `added`, `changed` and `removed`   |
+| `changes`     | What the deploy changes, compared with the project being served. Each kind has `added`, `changed`, and `removed`   |
 | `backfills`   | Collections whose backfill started, or on a dry run would start                                                   |
-| `warnings`    | Problems that did not stop the deploy, each with `path`, `message` and sometimes `line`                           |
-| `drift`       | The [drift](#dashboard-edits-and-drift) this bundle would undo, each with `kind`, `id`, `path`, `key` (inside `happyview.toml`), `state`, `at` and `by`. On a forced deploy, what it undid |
-| `plugin_drift` | Interpreters and libraries installed at another version than the base recorded, each with `id`, `deployed` and `installed`. Reported, never refused: the client installs plugins before it deploys |
+| `warnings`    | Problems that did not stop the deploy, each with `path`, `message`, and sometimes `line`                           |
+| `drift`       | The [drift](#dashboard-edits-and-drift) this bundle would undo, each with `kind`, `id`, `path`, `key` (inside `happyview.toml`), `state`, `at`, and `by`. On a forced deploy, what it undid |
+| `plugin_drift` | Interpreters and libraries installed at another version than the base recorded, each with `id`, `deployed`, and `installed`. Reported, never refused: the client installs plugins before it deploys |
 
 `changes` keys:
 
@@ -100,7 +100,7 @@ curl -X PUT "http://localhost:3000/admin/project" \
 
 A backfill starts only for a record lexicon declared with `[lexicons."<nsid>"] backfill = true`, only if it is indexed, and only if its collection has never been backfilled on this instance. `HAPPYVIEW_PROJECT` follows the same rule at boot. `project:deploy` is enough to start it.
 
-`[instance]`, `[dev]` and `[jetstream]` configure the instance rather than the project. A deploy ignores them and says so in `warnings`. For `[instance]` it warns only when a key differs from what the instance runs with, and names those keys. `[interpreters]`, `[libraries]` and `[happyview] version` are ignored without a warning: the plugins have to be installed before the deploy, and the deploying client checks the version.
+`[instance]`, `[dev]`, and `[jetstream]` configure the instance rather than the project. A deploy ignores them and says so in `warnings`. For `[instance]` it warns only when a key differs from what the instance runs with, and names those keys. `[interpreters]`, `[libraries]`, and `[happyview] version` are ignored without a warning: the plugins have to be installed before the deploy, and the deploying client checks the version.
 
 ### Errors
 
@@ -171,7 +171,7 @@ curl http://localhost:3000/admin/project -H "$AUTH"
 | `sha256`, `deployed_at`, `deployed_by` | The bundle served now |
 | `origin` | `hpy` for a bundle a deploy sent, `dashboard` for one a dashboard edit made |
 | `base` | The last deploy |
-| `drift` | Every place changed since `base`, the newest change to each. `kind` is `lexicon`, `script`, `network_lexicon` or `labeler`. `key` is set for a key of `happyview.toml`; for a network lexicon or labeler it names the list it left |
+| `drift` | Every place changed since `base`, the newest change to each. `kind` is `lexicon`, `script`, `network_lexicon`, or `labeler`. `key` is set for a key of `happyview.toml`; for a network lexicon or labeler it names the list it left |
 | `plugin_drift` | Interpreters and libraries installed at another version than `base` recorded |
 
 When the stored project did not build at boot, for example because an interpreter it needs was uninstalled, the instance still starts but serves no project, and the response carries the reason. Deploying again, after fixing what the problems name, clears it:

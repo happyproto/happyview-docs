@@ -1,9 +1,9 @@
 ---
 title: "Architecture"
-description: "How HappyView handles requests, ingest and backfill, and what its database holds, for contributors."
+description: "How HappyView handles requests, ingest, and backfill, and what its database holds, for contributors."
 ---
 
-This page describes how HappyView handles requests, ingest and backfill, and what its database holds. It's for contributors working on HappyView itself; for an overview of the product, see the [Introduction](/docs).
+This page describes how HappyView handles requests, ingest, and backfill, and what its database holds. It's for contributors working on HappyView itself; for an overview of the product, see the [Introduction](/docs).
 
 ## System overview
 
@@ -76,7 +76,7 @@ sequenceDiagram
 
 ### Writes (procedures)
 
-A procedure is authenticated, routed and validated first, and only then reaches the code that writes.
+A procedure is authenticated, routed, and validated first, and only then reaches the code that writes.
 
 ```mermaid
 sequenceDiagram
@@ -182,8 +182,8 @@ Events are split across `JETSTREAM_WORKERS` workers by account DID, so each repo
 
 An account event with `active=false` is handled by its status:
 
-- `deleted`, `takendown` and `suspended` purge the account's records and leave an account tombstone (`jetstream.account_deleted`, `jetstream.account_takendown`). A relay can still be relaying a PDS that a deleted account has left. So before purging a `deleted` account it holds records for, HappyView asks the account's current PDS (`com.atproto.sync.getRepoStatus`, 5 second timeout). If that PDS says the account is active, nothing is purged or tombstoned and `jetstream.account_status_mismatch` is logged. If the PDS cannot be asked, the purge goes ahead. `takendown` and `suspended` are purged without asking, because a relay may impose them and the account's PDS cannot see that.
-- `deactivated`, `desynchronized` and `throttled` keep the records (`jetstream.account_inactive`).
+- `deleted`, `takendown`, and `suspended` purge the account's records and leave an account tombstone (`jetstream.account_deleted`, `jetstream.account_takendown`). A relay can still be relaying a PDS that a deleted account has left. So before purging a `deleted` account it holds records for, HappyView asks the account's current PDS (`com.atproto.sync.getRepoStatus`, 5 second timeout). If that PDS says the account is active, nothing is purged or tombstoned and `jetstream.account_status_mismatch` is logged. If the PDS cannot be asked, the purge goes ahead. `takendown` and `suspended` are purged without asking, because a relay may impose them and the account's PDS cannot see that.
+- `deactivated`, `desynchronized`, and `throttled` keep the records (`jetstream.account_inactive`).
 - `active=true` lifts the account's tombstone. Records that were purged come back only through a new [backfill](/docs/guides/backfill).
 - A `#sync` removes the repo's records in registered collections, and the current ones that follow replace them. `identity` events change nothing, because HappyView caches no identities.
 
@@ -266,7 +266,7 @@ When the live consumer's cursor is older than Jetstream keeps, HappyView creates
 
 ## Database schema
 
-Tables are named `happyview_<name>`, and the headings below drop the prefix. These are the tables a contributor meets first, not all of them. The Type column says what a value holds, not its SQL type. Both backends store ids, timestamps and JSON as TEXT, because sqlx's `Any` driver has no native timestamp or JSON type, and most flags as INTEGER 0 or 1. `migrations/` holds each backend's definitions.
+Tables are named `happyview_<name>`, and the headings below drop the prefix. These are the tables a contributor meets first, not all of them. The Type column says what a value holds, not its SQL type. Both backends store ids, timestamps, and JSON as TEXT, because sqlx's `Any` driver has no native timestamp or JSON type, and most flags as INTEGER 0 or 1. `migrations/` holds each backend's definitions.
 
 ### `records`
 
@@ -282,7 +282,7 @@ Tables are named `happyview_<name>`, and the headings below drop the prefix. The
 | `cid`        | text        | Content identifier                  |
 | `indexed_at` | timestamp   | When HappyView indexed this version of the record. Redelivering an identical record (same CID and body) keeps the original value. A local write that Jetstream will echo back (an XRPC procedure, a `happyview.record` mirror, a linked-repo write) stores `NULL`, on insert and on update, until the echo stamps it. A plugin's direct local-index write gets no echo, so an update through it keeps the existing value |
 | `created_at` | timestamp   | When the row was first written      |
-| `rev`        | text        | TID of the repo commit that wrote this version, from Jetstream. `NULL` for local writes, `listRecords` backfill rows and rows written before revs were stored. A delivery with an older rev than the stored one is ignored |
+| `rev`        | text        | TID of the repo commit that wrote this version, from Jetstream. `NULL` for local writes, `listRecords` backfill rows, and rows written before revs were stored. A delivery with an older rev than the stored one is ignored |
 
 ### `record_tombstones` and `did_tombstones`
 
@@ -458,7 +458,7 @@ Recently deleted records (`uri`, `rev`, `deleted_at`) and deleted accounts (`did
 | `ikm`          | bytes       | Input keying material for deniable signatures    |
 | `sig`          | bytes       | Signature                                        |
 | `mac`          | bytes       | Message authentication code                      |
-| `host_mode`    | text        | Where the repo lives: `polyfill`, `migrating` or `native` |
+| `host_mode`    | text        | Where the repo lives: `polyfill`, `migrating`, or `native` |
 | `sync_cursor`  | text        | Last rev consumed from the PDS in `native` mode  |
 | `updated_at`   | text        |                                                  |
 
@@ -557,7 +557,7 @@ Recently deleted records (`uri`, `rev`, `deleted_at`) and deleted accounts (`did
 | Column                | Type        | Description                                      |
 | --------------------- | ----------- | ------------------------------------------------ |
 | `id`                  | integer (PK)| Always 1 (singleton)                             |
-| `mode`                | text        | `did_web`, `did_plc`, `attach_account` or `not_exposed` |
+| `mode`                | text        | `did_web`, `did_plc`, `attach_account`, or `not_exposed` |
 | `did`                 | text        | The service's DID                                |
 | `signing_key_enc`     | text        | Encrypted signing key                            |
 | `rotation_key_enc`    | text?       | Encrypted rotation key (did:plc only)            |
@@ -603,7 +603,7 @@ Recently deleted records (`uri`, `rev`, `deleted_at`) and deleted accounts (`did
 | `collection`      | text        | Target collection (null = all)                           |
 | `did`             | text        | The account, when the job targets exactly one; null otherwise |
 | `status`          | text        | pending, running, pausing, paused, cancelling, cancelled, completed, failed |
-| `stage`           | text        | `pending`; `resolving_pds` (an account backfill that has not started); `resolving_and_fetching` (a crawl at work); `replaying`, `replaying_accounts` and `retrying_blocks` (a replay); `completed`. A failed or cancelled job keeps the stage it reached. Jobs from older versions can also show `discovering_repos` or `fetching_records` |
+| `stage`           | text        | `pending`; `resolving_pds` (an account backfill that has not started); `resolving_and_fetching` (a crawl at work); `replaying`, `replaying_accounts`, and `retrying_blocks` (a replay); `completed`. A failed or cancelled job keeps the stage it reached. Jobs from older versions can also show `discovering_repos` or `fetching_records` |
 | `total_repos`     | integer     | Work units discovered (a unit is one account under one collection; one per account for account-targeted jobs) |
 | `resolved_repos`  | integer     | Units with PDS endpoint resolved                         |
 | `processed_repos` | integer     | Units with records fetched                               |

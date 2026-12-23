@@ -1,6 +1,6 @@
 ---
 title: "Backfill"
-description: "Admin API endpoints for creating, controlling and inspecting backfill jobs."
+description: "Admin API endpoints for creating, controlling, and inspecting backfill jobs."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -145,12 +145,12 @@ curl -X POST http://127.0.0.1:3000/admin/backfill \
 | `collection` | string   | no       | Limit to a single collection (backfills all if omitted)                     |
 | `dids`       | string[] | no       | Accounts to backfill, as DIDs or handles (discovers all via relay if omitted) |
 | `did`        | string   | no       | A single account; kept for compatibility and added to `dids`                |
-| `source`     | string   | no       | `crawl`, `replay` or `auto`. Defaults to `BACKFILL_SOURCE` (`crawl` unless set). A job with `dids` always crawls, and `replay` with `dids` is refused. See [Replay and crawl](/docs/guides/backfill#replay-and-crawl) |
+| `source`     | string   | no       | `crawl`, `replay`, or `auto`. Defaults to `BACKFILL_SOURCE` (`crawl` unless set). A job with `dids` always crawls, and `replay` with `dids` is refused. See [Replay and crawl](/docs/guides/backfill#replay-and-crawl) |
 | `relay_cursor` | string | no     | Start the collection's relay listing at this cursor instead of its first page. Needs `collection`; see below |
 
 Every entry in `dids` must resolve, or the request fails with `400` listing each entry that did not and no job is created. Duplicates are ignored. A request can name at most 500 accounts. Any other `source` fails with `400` and the message `source must be one of auto, replay, crawl`. `source: "replay"` with `dids` fails with `400` and the message `replay is only available for collection backfills; account backfills always crawl`. Account backfills crawl even when `BACKFILL_SOURCE` is `replay` or `auto`. A replay can only return what the archive holds: some accounts' history in Bluesky's archive starts later than their first record. See [Replay and crawl](/docs/guides/backfill#replay-and-crawl).
 
-`relay_cursor` continues a relay listing that another crawl didn't finish, such as a cursor from a job's [`discovery_unfinished`](#list-backfill-jobs). The new job is a network crawl of `collection` that discovers only the accounts after the cursor. The job it continues isn't changed. A request with `relay_cursor` fails with `409` while another network crawl of the collection is running, paused or stopping, so the same accounts aren't fetched twice. It fails with `400` and creates no job if it has no `collection`, names accounts, sets a `source` other than `crawl`, or the cursor is blank, or if the collection is backfilled by a record source.
+`relay_cursor` continues a relay listing that another crawl didn't finish, such as a cursor from a job's [`discovery_unfinished`](#list-backfill-jobs). The new job is a network crawl of `collection` that discovers only the accounts after the cursor. The job it continues isn't changed. A request with `relay_cursor` fails with `409` while another network crawl of the collection is running, paused, or stopping, so the same accounts aren't fetched twice. It fails with `400` and creates no job if it has no `collection`, names accounts, sets a `source` other than `crawl`, or the cursor is blank, or if the collection is backfilled by a record source.
 
 **Response**: `201 Created`
 
@@ -590,7 +590,7 @@ A replay job looks like this:
 
 `source` is the source the job was created with. A job created with `dids` is `crawl`, except a retry of a replay job's failed blocks. `auto` stays until the job's first request to the archive, then becomes `replay` or, for a Jetstream with no archive, `crawl`. `replay` is `null` for a crawl job and for a record source's own job. For a replay job, `after_seq` is where it started: `0`, or the last applied seq of a gap replay. `through_seq` and `tip_seq` are the running sweep's position and the tip it is working towards. `bytes` is what it has downloaded from the archive, and `blocks_failed` counts blocks that failed after retries. `through_seq` and `tip_seq` are `null` until the first plan answers.
 
-The `status` field tracks the overall job state (`running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed`, `failed`). The `stage` field tracks the current processing phase: `pending` (a new network job), `resolving_pds` (a new job for specific accounts), `resolving_and_fetching`, `replaying`, `retrying_blocks`, `replaying_accounts` or `completed`. A job that fails or is cancelled keeps the stage it was in. A record source's own job reports the record source's stages. A running job whose stage is `waiting_for_crawl` is waiting for the record source's own data to be filled, and the dashboard shows it as waiting. A job created by an older version may still show `discovering_repos`, `fetching_records` or `failed`. A replay job counts no accounts, so its `*_repos` counters stay `0` or `null`, and `total_records` counts the records it has written. The `resolved_repos` counter tracks PDS resolution progress during the pipelined phase, while `processed_repos` tracks record fetching progress.
+The `status` field tracks the overall job state (`running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed`, `failed`). The `stage` field tracks the current processing phase: `pending` (a new network job), `resolving_pds` (a new job for specific accounts), `resolving_and_fetching`, `replaying`, `retrying_blocks`, `replaying_accounts`, or `completed`. A job that fails or is cancelled keeps the stage it was in. A record source's own job reports the record source's stages. A running job whose stage is `waiting_for_crawl` is waiting for the record source's own data to be filled, and the dashboard shows it as waiting. A job created by an older version may still show `discovering_repos`, `fetching_records`, or `failed`. A replay job counts no accounts, so its `*_repos` counters stay `0` or `null`, and `total_records` counts the records it has written. The `resolved_repos` counter tracks PDS resolution progress during the pipelined phase, while `processed_repos` tracks record fetching progress.
 
 The three `*_repos` counters count work units. A unit is one account under one collection: a network backfill discovers accounts per collection, so an account found under two collections is two units and counts twice. A unit for an account-targeted job covers every collection the job targets, so there one unit is one account. `total_repos` is the number discovered so far while a network backfill is still listing accounts from the relay.
 
@@ -606,7 +606,7 @@ A record source can backfill some collections itself rather than crawl or replay
 
 ### Script stats
 
-`hooks` is what the job's records have cost in record scripts so far, while this process holds it: from the job's first record until an hour after its last, and `null` before and after. `hook_stats` is the same block kept with the job when it completed, failed or was cancelled. It's `null` until then, and for a job none of whose records reached a script decision. Neither is recorded while [metrics](/docs/reference/admin/metrics) are switched off.
+`hooks` is what the job's records have cost in record scripts so far, while this process holds it: from the job's first record until an hour after its last, and `null` before and after. `hook_stats` is the same block kept with the job when it completed, failed, or was cancelled. It's `null` until then, and for a job none of whose records reached a script decision. Neither is recorded while [metrics](/docs/reference/admin/metrics) are switched off.
 
 ```json
 {
@@ -637,11 +637,11 @@ A record source can backfill some collections itself rather than crawl or replay
 | `timeouts` | Records whose script ran out of time at least once |
 | `dead_lettered` | Records whose script was given up on. The record was still stored |
 | `skipped` | Records not stored: decisions of `skip` or `cid_mismatch` |
-| `outcomes` | Every record by what was decided: `proceed`, `replace`, `skip` or `cid_mismatch` |
+| `outcomes` | Every record by what was decided: `proceed`, `replace`, `skip`, or `cid_mismatch` |
 | `rate_per_s` | Records a second over about the last 30 seconds; the average until a second has passed |
 | `avg_rate_per_s` | Records a second since the job's first record |
 | `eta_s` | Seconds left, from the job's progress against its total. `null` for a crawl or a replay, which report no total |
-| `record_ms_p50` | A record's time: its lookup, CID check, script and its share of the write |
+| `record_ms_p50` | A record's time: its lookup, CID check, script, and its share of the write |
 | `script_ms_p50` | The script's own time: its code and the host calls it made |
 | `script_share` | Script time over record time |
 | `stages` | Each stage's records and mean, as on [`/admin/metrics/ingest`](/docs/reference/admin/metrics#ingest). A record source may add its own stages. A stage whose name ends in `_skipped` is a count, and its `ms_mean` is `null` |
@@ -669,7 +669,7 @@ How a collection's backfill stands, as the record source describes it. The summa
 }
 ```
 
-`executor` names what backfills this collection when a record source does it itself, and is `null` for a collection HappyView crawls or replays; `summary` is then `null` too. A record source that says nothing about the collection also answers `null`. In a summary, `records` and `state` are `null` when the record source doesn't know them. `state` is otherwise `queued`, `running`, `complete` or `failed`, where `queued` means filling is due but hasn't started. When the record source's last attempt to fill the collection found nothing, `retry_at` is the RFC 3339 time of its next attempt. Otherwise it's `null`.
+`executor` names what backfills this collection when a record source does it itself, and is `null` for a collection HappyView crawls or replays; `summary` is then `null` too. A record source that says nothing about the collection also answers `null`. In a summary, `records` and `state` are `null` when the record source doesn't know them. `state` is otherwise `queued`, `running`, `complete`, or `failed`, where `queued` means filling is due but hasn't started. When the record source's last attempt to fill the collection found nothing, `retry_at` is the RFC 3339 time of its next attempt. Otherwise it's `null`.
 
 ## List errors for a job
 
@@ -767,7 +767,7 @@ curl "http://127.0.0.1:3000/admin/backfill/$JOB_ID/errors?kind=replay_block" -H 
 
 For a crawl job, `did` is the account that failed and `phase` is the step (`resolve` or `fetch`). For a replay job, `did` is the archive segment's name, `collection` is `null`, and `phase` is `replay_block:<index>` for one block, or `replay_segment` for a whole segment that failed before its blocks could be listed.
 
-`kind` is one of `dns_failure`, `connection_failed`, `timeout`, `pds_server_error`, `rate_limited`, `did_doc_not_found`, `did_doc_forbidden`, `did_doc_invalid`, `repo_not_found`, `repo_deactivated`, `repo_takendown`, `other` or `replay_block`. `counts` lists each kind that has failures, with its total and whether `retry-failed` retries it. The kinds `dns_failure`, `connection_failed`, `timeout`, `pds_server_error`, `rate_limited` and `replay_block` are retryable.
+`kind` is one of `dns_failure`, `connection_failed`, `timeout`, `pds_server_error`, `rate_limited`, `did_doc_not_found`, `did_doc_forbidden`, `did_doc_invalid`, `repo_not_found`, `repo_deactivated`, `repo_takendown`, `other`, or `replay_block`. `counts` lists each kind that has failures, with its total and whether `retry-failed` retries it. The kinds `dns_failure`, `connection_failed`, `timeout`, `pds_server_error`, `rate_limited`, and `replay_block` are retryable.
 
 HappyView keeps detail for the first `cap` failures of a job. When `capped` is `true`, `counts` is still exact but `errors` holds only the first `cap`. A crawl also records every account it gave up on, for each collection that failed, without a cap. The record is kept as long as the job is: clearing a job's details and the retention sweep leave it in place, as they do the error log. [Retry failed](#retry-failed) reads that record, so it retries failures past the cap too.
 
@@ -886,7 +886,7 @@ What the new job does depends on the source of the job it retries:
 }
 ```
 
-Returns `409` while an earlier retry of the same job is running, paused or stopping. Returns `400` when there is nothing to retry: no failures of a retryable kind, `kinds` names none that the job has, or every failure was recovered. A record source's own job also answers `400`, because its failures are the record source's to retry. A replay job of specific accounts also answers `400` when its account list is gone, which happens after its details are [flushed](#flush-job-details). Start a new backfill instead. Returns `404` if the job ID is not found.
+Returns `409` while an earlier retry of the same job is running, paused, or stopping. Returns `400` when there is nothing to retry: no failures of a retryable kind, `kinds` names none that the job has, or every failure was recovered. A record source's own job also answers `400`, because its failures are the record source's to retry. A replay job of specific accounts also answers `400` when its account list is gone, which happens after its details are [flushed](#flush-job-details). Start a new backfill instead. Returns `404` if the job ID is not found.
 
 ## List accounts for a job
 
@@ -1070,9 +1070,9 @@ Events are sent with `event: event` and a JSON `data` payload. Each event has a 
 | `job_stage_changed`| The job moved to a new processing stage           |
 | `job_completed`    | The job finished (completed, failed, or cancelled) |
 | `job_note`         | The record source set the job's `note`            |
-| `replay_progress`  | A replay's `through_seq`, `tip_seq`, `bytes` and `blocks_failed` moved |
+| `replay_progress`  | A replay's `through_seq`, `tip_seq`, `bytes`, and `blocks_failed` moved |
 | `hook_stats`       | The job's [script stats](#script-stats): at most once a second while records arrive, and once more as the job ends |
-| `job_snapshot`     | The job's current status, stage, counters, error counts and `discovery_complete`, sent on connect and after the stream falls behind |
+| `job_snapshot`     | The job's current status, stage, counters, error counts, and `discovery_complete`, sent on connect and after the stream falls behind |
 
 ## Flush job details
 
@@ -1080,9 +1080,9 @@ Events are sent with `event: event` and a JSON `data` payload. Each event has a 
 DELETE /admin/backfill/{id}/details
 ```
 
-Delete the per-account detail of one backfill job: its recent completions, its PDS summary, any accounts left queued and, for jobs created before the bounded queue, its rows for every account. Requires `backfill:create`.
+Delete the per-account detail of one backfill job: its recent completions, its PDS summary, any accounts left queued, and, for jobs created before the bounded queue, its rows for every account. Requires `backfill:create`.
 
-A job on the bounded queue can be flushed only once it is `completed`, `cancelled` or `failed`, since its queue is the work it still has to do. Flushing one that is running, pausing, paused or cancelling returns `409`. A job created before the bounded queue can be flushed in any state.
+A job on the bounded queue can be flushed only once it is `completed`, `cancelled`, or `failed`, since its queue is the work it still has to do. Flushing one that is running, pausing, paused, or cancelling returns `409`. A job created before the bounded queue can be flushed in any state.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -1147,7 +1147,7 @@ curl -X DELETE "http://127.0.0.1:3000/admin/backfill/$JOB_ID/details" -H "$AUTH"
 DELETE /admin/backfill/details
 ```
 
-Delete the per-account detail and leftover queue of every completed, cancelled and failed backfill job. Requires `backfill:create`.
+Delete the per-account detail and leftover queue of every completed, cancelled, and failed backfill job. Requires `backfill:create`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">

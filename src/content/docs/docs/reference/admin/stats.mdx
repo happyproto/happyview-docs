@@ -249,7 +249,7 @@ The live Jetstream consumer's state since the process started. Requires `stats:r
 }
 ```
 
-Unknown values are an explicit `null`: `protocol`, `host`, `dictionary_id`, `applied_seq`, `applied_time_us` and `lag_ms` are all `null` before the first connection or event, `last_frame_ms` until the first event arrives, and `idle_ms` until the first connection, and the two worker arrays are empty until the worker pool starts.
+Unknown values are an explicit `null`: `protocol`, `host`, `dictionary_id`, `applied_seq`, `applied_time_us`, and `lag_ms` are all `null` before the first connection or event, `last_frame_ms` until the first event arrives, and `idle_ms` until the first connection, and the two worker arrays are empty until the worker pool starts.
 
 | Field | Meaning |
 | --- | --- |

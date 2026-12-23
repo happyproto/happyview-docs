@@ -1,6 +1,6 @@
 ---
 title: "Jobs"
-description: "Admin API endpoints for listing, cancelling, pausing and resuming background jobs, reading their logs, and scheduling recurring jobs."
+description: "Admin API endpoints for listing, cancelling, pausing, and resuming background jobs, reading their logs, and scheduling recurring jobs."
 ---
 
 Admin API endpoints for managing background jobs. For a conceptual overview, see [Background jobs](/docs/getting-started/background-jobs).
@@ -17,9 +17,9 @@ Returns a paginated list of jobs, newest first.
 
 | Parameter | Type   | Description                                                                           |
 | --------- | ------ | ------------------------------------------------------------------------------------- |
-| `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed` or `failed` |
+| `status`  | string | Filter by status: `pending`, `running`, `pausing`, `paused`, `cancelling`, `cancelled`, `completed`, or `failed` |
 | `type`    | string | Only jobs of this type, such as `happyview.delete-collection`, or `happyview.backfill` for backfills (with `include=backfills`) |
-| `q`       | string | Only jobs whose id, type or error contains this text, ignoring case |
+| `q`       | string | Only jobs whose id, type, or error contains this text, ignoring case |
 | `sort`    | string | `created_at`, the only order available |
 | `dir`     | string | `desc` (newest first, the default) or `asc` |
 | `include` | string | `backfills` lists backfills among the jobs. Needs `backfill:read`. |
@@ -59,7 +59,7 @@ Returns a paginated list of jobs, newest first.
 }
 ```
 
-`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir`, `include` or `fields` gets a `400`.
+`cursor` names the last job when there are more, and is `null` otherwise. Pass it back unchanged, URL-encoded, to get the next page in the same order. A `status` that names no status returns an empty list. An unknown `sort`, `dir`, `include`, or `fields` gets a `400`.
 
 ### Progress summary
 
@@ -90,17 +90,17 @@ Every job in the list, and `GET /admin/jobs/{id}`, also has `progress_summary`: 
 | `rate_per_s` | `unit`s per second over about the last 30 seconds. |
 | `eta_s` | Seconds left at that rate, when there's a `total`. |
 
-A script job gets a summary when its progress uses these field names, `total_is_estimate` included. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status` and `progress_summary`.
+A script job gets a summary when its progress uses these field names, `total_is_estimate` included. To poll running jobs cheaply, add `fields=progress`: each job then has only `id`, `job_type`, `status`, and `progress_summary`.
 
 ### Backfills in the list
 
-With `include=backfills`, backfills are listed among the jobs by `created_at`, and the cursor pages through both together. `status`, `type` and `q` apply to them too. Each backfill comes as a job with `job_type` `happyview.backfill`:
+With `include=backfills`, backfills are listed among the jobs by `created_at`, and the cursor pages through both together. `status`, `type`, and `q` apply to them too. Each backfill comes as a job with `job_type` `happyview.backfill`:
 
-- `input` has `collection`, `did`, `scope` and `source`.
-- `progress` has `processed`, `total`, `unit` (`"repos"`), `stage` and `records`.
+- `input` has `collection`, `did`, `scope`, and `source`.
+- `progress` has `processed`, `total`, `unit` (`"repos"`), `stage`, and `records`.
 - `backfill` is the backfill's full record, as [`GET /admin/backfill/status`](/docs/reference/admin/backfill) lists it.
 
-Pause, resume and cancel a backfill through its own [backfill routes](/docs/reference/admin/backfill), not `/admin/jobs/{id}`.
+Pause, resume, and cancel a backfill through its own [backfill routes](/docs/reference/admin/backfill), not `/admin/jobs/{id}`.
 
 ## Get job
 
@@ -137,7 +137,7 @@ Request cancellation of a job. If the job is `pending` or `paused`, it's immedia
 | Status | Condition                                      |
 | ------ | ---------------------------------------------- |
 | 404    | Job not found                                  |
-| 409    | Job is not `pending`, `running` or `paused` (it is `completed`, `failed`, `cancelled`, `cancelling` or `pausing`) |
+| 409    | Job is not `pending`, `running`, or `paused` (it is `completed`, `failed`, `cancelled`, `cancelling`, or `pausing`) |
 | 409    | The job's status changed while the request ran; reload and try again |
 
 ## Pause job
@@ -282,7 +282,7 @@ GET /admin/job-schedules/{id}
 PUT /admin/job-schedules/{id}
 ```
 
-Creates the schedule, or replaces it. `id` is a name you choose, with the same rules as a job type: 1 to 128 of `a-z`, `0-9`, `.`, `_` and `-`, starting with a letter or digit. Its next run is worked out from now, so a change takes effect at once.
+Creates the schedule, or replaces it. `id` is a name you choose, with the same rules as a job type: 1 to 128 of `a-z`, `0-9`, `.`, `_`, and `-`, starting with a letter or digit. Its next run is worked out from now, so a change takes effect at once.
 
 **Permission:** `jobs:create` and `jobs:manage`
 
@@ -303,7 +303,7 @@ Give exactly one of `cron` and `interval_secs`.
 
 **Response:** the saved [schedule object](#schedule-object).
 
-**Errors:** `400` for an invalid id, job type, cadence, input or retry policy. `409` when `happyview.toml` declares the schedule; change it there instead.
+**Errors:** `400` for an invalid id, job type, cadence, input, or retry policy. `409` when `happyview.toml` declares the schedule; change it there instead.
 
 ### Delete a schedule
 
@@ -370,11 +370,11 @@ Starts the schedule queuing runs again. Its next run is worked out from now, so 
 
 Each instance looks for due schedules every 15 seconds. An instance that finds one due moves `next_run_at` on, and only the instance whose update lands queues the run, so instances sharing a database queue each run once.
 
-A run is queued with the schedule's id as its dedupe key. If the schedule's last job is still `pending`, `running`, `pausing`, `paused` or `cancelling` when the next run comes due, no second job is queued; the schedule moves on to its next time.
+A run is queued with the schedule's id as its dedupe key. If the schedule's last job is still `pending`, `running`, `pausing`, `paused`, or `cancelling` when the next run comes due, no second job is queued; the schedule moves on to its next time.
 
 ## Leases and recovery
 
-A worker that starts a job holds it under a lease. The lease lasts 60 seconds, and the worker renews it every 20 seconds while the job runs. A lease runs out only when its worker has stopped renewing it, for example because its instance restarted, crashed or hung.
+A worker that starts a job holds it under a lease. The lease lasts 60 seconds, and the worker renews it every 20 seconds while the job runs. A lease runs out only when its worker has stopped renewing it, for example because its instance restarted, crashed, or hung.
 
 Each instance looks for jobs whose lease has run out when it starts, and again every 60 seconds. It settles each one by status:
 

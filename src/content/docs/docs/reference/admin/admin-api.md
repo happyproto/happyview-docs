@@ -21,7 +21,7 @@ In all cases the resolved DID is checked against the `happyview_users` table, an
 
 An atproto service-auth token is refused with `403 Forbidden`, whatever method it names: sign in with an app granted `dev.happyview.adminFull`, or use an API key.
 
-A hosting platform's key (`PLATFORM_API_KEY_HASH`) reaches only [Platform](/docs/reference/admin/platform), [Domains](/docs/reference/admin/domains), [Stats](/docs/reference/admin/stats) and Jetstream status.
+A hosting platform's key (`PLATFORM_API_KEY_HASH`) reaches only [Platform](/docs/reference/admin/platform), [Domains](/docs/reference/admin/domains), [Stats](/docs/reference/admin/stats), and Jetstream status.
 
 **Auto-bootstrap**: If the `happyview_users` table is empty and `SUPERADMIN_DID` isn't set, the first authenticated request makes the caller an operator with the superadmin privilege and every permission.
 
@@ -49,7 +49,7 @@ A missing permission names it, and a server error carries an id to find in the i
 | `400 Bad Request` | Invalid input (missing required fields, malformed lexicon JSON) |
 | `401 Unauthorized` | Missing or invalid credentials |
 | `403 Forbidden` | The caller isn't an operator, lacks the permission, or used a credential the route doesn't accept |
-| `404 Not Found` | The lexicon, user, job or other resource doesn't exist |
+| `404 Not Found` | The lexicon, user, job, or other resource doesn't exist |
 | `409 Conflict` | The change conflicts with the current state, such as a lexicon a project file on the instance's disk defines, or a deploy that would undo dashboard edits |
 | `412 Precondition Failed` | An `If-Match` didn't match, as on [Project](/docs/reference/admin/project) |
 | `413 Payload Too Large` | A body over its limit, such as a project bundle |
@@ -69,25 +69,25 @@ AUTH="Authorization: Bearer $TOKEN"
 | [Lexicon publishing](/docs/reference/admin/lexicon-publishing) | Publish lexicons to the network and manage publishing rules |
 | [Stats](/docs/reference/admin/stats) | Record counts by collection, operator and client counts, Jetstream status |
 | [Backfill](/docs/reference/admin/backfill) | Create and monitor historical backfill jobs |
-| [Jobs](/docs/reference/admin/jobs) | List, inspect, cancel, pause and resume background jobs, and read their logs |
-| [Event logs](/docs/reference/admin/events) | Query, count and purge the audit trail of system events |
+| [Jobs](/docs/reference/admin/jobs) | List, inspect, cancel, pause, and resume background jobs, and read their logs |
+| [Event logs](/docs/reference/admin/events) | Query, count, and purge the audit trail of system events |
 | [Metrics](/docs/reference/admin/metrics) | Script run metrics and the record ingest pipeline |
 | [API keys](/docs/reference/admin/api-keys) | Create, list, and revoke API keys |
 | [Users](/docs/reference/admin/users) | Create, list, update, and delete operators |
 | [Labelers](/docs/reference/admin/labelers) | Manage external labeler subscriptions |
-| [Records](/docs/reference/admin/records) | List, delete and reconcile indexed records |
+| [Records](/docs/reference/admin/records) | List, delete, and reconcile indexed records |
 | [Project](/docs/reference/admin/project) | Deploy a project and read what's deployed |
-| [Linked repos](/docs/reference/admin/linked-repos) | Grant, invite and revoke access to repositories an instance can write to |
+| [Linked repos](/docs/reference/admin/linked-repos) | Grant, invite, and revoke access to repositories an instance can write to |
 | [Spaces](/docs/reference/admin/spaces) | Browse atproto spaces for moderation, and read their contents under a time-limited access grant |
 | [Instance settings](/docs/reference/admin/settings) | Configure app name, logo, policy URLs, and concurrency settings |
 | [XRPC proxy](/docs/reference/admin/xrpc-proxy) | Decide whether and where unknown XRPC methods are proxied |
-| [Telemetry](/docs/reference/admin/telemetry) | Telemetry consent, previews and sending |
-| [Database](/docs/reference/admin/database) | Database status, SQLite vacuum and record compression |
+| [Telemetry](/docs/reference/admin/telemetry) | Telemetry consent, previews, and sending |
+| [Database](/docs/reference/admin/database) | Database status, SQLite vacuum, and record compression |
 | [Domains](/docs/reference/admin/domains) | Manage domains and their OAuth client identities |
 | [OAuth keys](/docs/reference/admin/oauth-keys) | Rotate and revoke the instance's OAuth client-assertion signing key |
-| [Scripts](/docs/reference/admin/scripts) | Create, list, update, delete and migrate scripts |
+| [Scripts](/docs/reference/admin/scripts) | Create, list, update, delete, and migrate scripts |
 | [Script variables](/docs/reference/admin/script-variables) | Key/value pairs for scripts' `ctx.env` |
-| [API clients](/docs/reference/admin/api-clients) | Register and manage third-party XRPC clients, their secrets and their keys |
+| [API clients](/docs/reference/admin/api-clients) | Register and manage third-party XRPC clients, their secrets, and their keys |
 | [Plugins](/docs/reference/admin/plugins) | Install, configure, and manage plugins |
 | [Dead letters](/docs/reference/admin/dead-letters) | List, inspect, dismiss, retry, and reindex dead-lettered events |
 | [Service identity](/docs/reference/admin/service-identity) | Get and update service identity configuration |

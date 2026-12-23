@@ -1,6 +1,6 @@
 ---
 title: Built-in modules
-description: "The internal.* modules every interpreter provides without a plugin: logging, time, TIDs, JSON, query caches and, in Lua, async."
+description: "The internal.* modules every interpreter provides without a plugin: logging, time, TIDs, JSON, query caches, and, in Lua, async."
 ---
 
 `require` loads installed libraries and built-in modules, and `import` loads the same two in JavaScript and TypeScript. [Libraries](/docs/reference/scripts/libraries) are plugins. Built-in modules come with every interpreter under the `internal.` prefix and need nothing installed. A plugin cannot claim a namespace starting with `internal.`.
@@ -26,9 +26,9 @@ log.warn(message[, fields])
 log.error(message[, fields])
 ```
 
-`fields` is a table stored as JSON on the event, so `log.error("save failed", { uri = uri, err = tostring(err) })` is queryable rather than a stringified blob. `info`, `warn` and `error` are recorded as `script.log` events in the [event log](/docs/guides/event-logs), carrying the trigger id and caller; `debug` writes only to the process log. In a job script, `info`, `warn` and `error` also write to that job's own log.
+`fields` is a table stored as JSON on the event, so `log.error("save failed", { uri = uri, err = tostring(err) })` is queryable rather than a stringified blob. `info`, `warn`, and `error` are recorded as `script.log` events in the [event log](/docs/guides/event-logs), carrying the trigger id and caller; `debug` writes only to the process log. In a job script, `info`, `warn`, and `error` also write to that job's own log.
 
-In JavaScript and TypeScript, `console.log`, `info`, `debug`, `warn` and `error` write through `internal.logging` at the matching level, with `console.log` at `info`.
+In JavaScript and TypeScript, `console.log`, `info`, `debug`, `warn`, and `error` write through `internal.logging` at the matching level, with `console.log` at `info`.
 
 ## `internal.time`
 

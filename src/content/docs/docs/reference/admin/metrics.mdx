@@ -5,7 +5,7 @@ description: "Admin API endpoints for script run metrics and the record ingest p
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Read how often each script runs, how long it takes, how it ends and where its time goes, and what each record costs on its way through ingest. All six endpoints need `metrics:read`. The dashboard's **Script performance** page reads four of them. On a managed instance, the [platform principal](/docs/reference/admin/platform) can also read [List scripts](#list-scripts), [Get one script](#get-one-script), [Ingest](#ingest), [Records delivered](#records-delivered) and [XRPC requests](#xrpc-requests), but not [Live](#live).
+Read how often each script runs, how long it takes, how it ends and where its time goes, and what each record costs on its way through ingest. All six endpoints need `metrics:read`. The dashboard's **Script performance** page reads four of them. On a managed instance, the [platform principal](/docs/reference/admin/platform) can also read [List scripts](#list-scripts), [Get one script](#get-one-script), [Ingest](#ingest), [Records delivered](#records-delivered), and [XRPC requests](#xrpc-requests), but not [Live](#live).
 
 Metrics are kept in memory by the process that runs the scripts, for the last hour by the minute and the last day by the half hour. Each minute that closes is written to the database once, so the `7d` and `30d` windows survive a restart. Test files run by `happyview test` are not recorded.
 
@@ -73,7 +73,7 @@ Each stored row records the instance that wrote it, named by `HAPPYVIEW_INSTANCE
 
 ### Stored rows
 
-Stored metrics live in the `happyview_script_metrics` table, one row per key, bucket and instance:
+Stored metrics live in the `happyview_script_metrics` table, one row per key, bucket, and instance:
 
 | Column | Meaning |
 | --- | --- |
@@ -126,11 +126,11 @@ A run ends in one of these outcomes:
 GET /admin/metrics/scripts
 ```
 
-One row per script that ran inside the window, busiest first. A script is keyed by its trigger, its kind and its layer: `project` for a project file, `dashboard` for a script saved in the dashboard. One trigger served by both layers in the window has two rows.
+One row per script that ran inside the window, busiest first. A script is keyed by its trigger, its kind, and its layer: `project` for a project file, `dashboard` for a script saved in the dashboard. One trigger served by both layers in the window has two rows.
 
 | Param | Type | Required | Description |
 | --- | --- | --- | --- |
-| `window` | string | no | `1h` (default), `24h`, `7d` or `30d`. Anything else is `400` |
+| `window` | string | no | `1h` (default), `24h`, `7d`, or `30d`. Anything else is `400` |
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -222,7 +222,7 @@ curl "http://127.0.0.1:3000/admin/metrics/scripts?window=24h" -H "$AUTH"
 }
 ```
 
-`overflow` counts the runs that weren't recorded because 1,024 scripts were already held, plus the ingest records dropped because 1,024 collection, action and origin keys were; the [ingest](#ingest) endpoint returns the same count. Scripts with nothing left inside the last day make room for new ones.
+`overflow` counts the runs that weren't recorded because 1,024 scripts were already held, plus the ingest records dropped because 1,024 collection, action, and origin keys were; the [ingest](#ingest) endpoint returns the same count. Scripts with nothing left inside the last day make room for new ones.
 
 ## Get one script
 
@@ -234,7 +234,7 @@ One script's totals for the window and a series of points across it, merged over
 
 | Param | Type | Required | Description |
 | --- | --- | --- | --- |
-| `window` | string | no | `1h` (default), `24h`, `7d` or `30d` |
+| `window` | string | no | `1h` (default), `24h`, `7d`, or `30d` |
 | `step` | string | no | `1m` or `30m` with `1h` or `24h`; `1h` or `1d` with `7d` or `30d`. Defaults: `1m` for `1h`, `30m` for `24h`, `1h` for `7d`, `1d` for `30d` |
 
 <Tabs syncKey="lang">
@@ -293,7 +293,7 @@ curl "http://127.0.0.1:3000/admin/metrics/scripts/xrpc.query%3Axyz.statusphere.l
 </TabItem>
 </Tabs>
 
-**Response**: `200 OK`, with the fields of a row in the list, plus `layers`, `window`, `step`, `enabled` and `points`. There is one point per step across the window, oldest first, and the newest is the step still open. Days are UTC days. A step with no runs has `runs: 0` and `null` latencies. This example leaves out the fields a list row also has, and shows two of the points:
+**Response**: `200 OK`, with the fields of a row in the list, plus `layers`, `window`, `step`, `enabled`, and `points`. There is one point per step across the window, oldest first, and the newest is the step still open. Days are UTC days. A step with no runs has `runs: 0` and `null` latencies. This example leaves out the fields a list row also has, and shows two of the points:
 
 ```json
 {
@@ -345,11 +345,11 @@ curl "http://127.0.0.1:3000/admin/metrics/scripts/xrpc.query%3Axyz.statusphere.l
 GET /admin/metrics/ingest
 ```
 
-What each record of a collection costs on its way through ingest, around and inside its record script, so you can tell whether a slow backfill is the script or the platform. One row per collection and action that saw records inside the window, busiest first. Every source is counted: the live stream, backfills, replays and dead-letter retries.
+What each record of a collection costs on its way through ingest, around and inside its record script, so you can tell whether a slow backfill is the script or the platform. One row per collection and action that saw records inside the window, busiest first. Every source is counted: the live stream, backfills, replays, and dead-letter retries.
 
 | Param | Type | Required | Description |
 | --- | --- | --- | --- |
-| `window` | string | no | `1h` (default), `24h`, `7d` or `30d` |
+| `window` | string | no | `1h` (default), `24h`, `7d`, or `30d` |
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -456,7 +456,7 @@ curl "http://127.0.0.1:3000/admin/metrics/ingest?window=24h" -H "$AUTH"
 | --- | --- |
 | `records_per_s` | Over the part of the window that saw records |
 | `record_ms` | A record's own time: its stages up to its decision plus its share of the write, not the time it waited for the rest of its batch |
-| `outcomes` | What was decided: `proceed`, `replace`, `skip` or `cid_mismatch` |
+| `outcomes` | What was decided: `proceed`, `replace`, `skip`, or `cid_mismatch` |
 | `failed`, `timeouts`, `dead_lettered` | Records whose script failed at least once, timed out at least once, and was given up on |
 | `script_ms_mean` | The script's own time (its code and the host calls it made), over the records a script ran for |
 | `script_share` | Script time over record time, across every record |
@@ -573,7 +573,7 @@ curl "http://127.0.0.1:3000/admin/metrics/delivered?from=2026-11-01T00:00:00Z&st
 GET /admin/metrics/xrpc
 ```
 
-How many requests the instance's `/xrpc/` routes were sent, per UTC hour or day, by method kind: `query` (a GET), `procedure` (a POST) and `other`. It takes the same parameters as [Records delivered](#records-delivered), with the same range rules and `400`s, and reads the same way: every instance's stored rows plus this instance's unwritten minutes. Requests are counted whatever the instance's settings, and kept at least 35 days.
+How many requests the instance's `/xrpc/` routes were sent, per UTC hour or day, by method kind: `query` (a GET), `procedure` (a POST), and `other`. It takes the same parameters as [Records delivered](#records-delivered), with the same range rules and `400`s, and reads the same way: every instance's stored rows plus this instance's unwritten minutes. Requests are counted whatever the instance's settings, and kept at least 35 days.
 
 ```sh
 curl "http://127.0.0.1:3000/admin/metrics/xrpc?from=2026-11-01T00:00:00Z&step=1h" -H "$AUTH"

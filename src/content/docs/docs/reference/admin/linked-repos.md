@@ -17,9 +17,9 @@ Returns every grant, newest first. Never includes session data or tokens.
 
 | Param    | Description |
 | -------- | ----------- |
-| `q`      | Only grants whose handle, DID or reason contains this text, ignoring case |
-| `status` | `pending`, `active` or `needs_reauth` |
-| `sort`   | `handle`, `status`, `created_at`, `authorized_at` or `last_refreshed_at`. With only `dir`, by handle. A grant without a handle or time goes last. |
+| `q`      | Only grants whose handle, DID, or reason contains this text, ignoring case |
+| `status` | `pending`, `active`, or `needs_reauth` |
+| `sort`   | `handle`, `status`, `created_at`, `authorized_at`, or `last_refreshed_at`. With only `dir`, by handle. A grant without a handle or time goes last. |
 | `dir`    | `asc` (the default) or `desc` |
 | `limit`  | Grants per page, at most 500 |
 | `cursor` | The `cursor` from the previous page |
@@ -182,7 +182,7 @@ Returns `404` if no matching invite exists for that grant, which includes an inv
 DELETE /admin/linked-repos/{id}
 ```
 
-Deletes the grant, its stored OAuth session and its outstanding invites together. Returns `404` for an unknown grant.
+Deletes the grant, its stored OAuth session, and its outstanding invites together. Returns `404` for an unknown grant.
 
 **Permission:** `linked-repos:delete`
 

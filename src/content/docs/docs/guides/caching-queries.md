@@ -41,7 +41,7 @@ Each set of parameters has its own answer. Parameters are checked against the le
 
 Only a `200` whose body is a JSON object is stored, and only one within `max_body_bytes`. Anything else is returned to the caller and not stored. Past `max_keys` answers, the one read least recently is dropped. `max_keys` defaults to 1 for a query with no parameters and 100 for one with them.
 
-Every answer carries `HappyView-Cache: hit`, `stale` or `miss`. A stored answer also carries `Last-Modified` and `Cache-Control: public, max-age=<seconds left>`, so a CDN in front of HappyView can cache it too; a stale one says `max-age=0`.
+Every answer carries `HappyView-Cache: hit`, `stale`, or `miss`. A stored answer also carries `Last-Modified` and `Cache-Control: public, max-age=<seconds left>`, so a CDN in front of HappyView can cache it too; a stale one says `max-age=0`.
 
 ## Keep it warm
 

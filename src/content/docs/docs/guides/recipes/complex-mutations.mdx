@@ -1,6 +1,6 @@
 ---
 title: Complex mutations
-description: A procedure script that loads a record, applies several changes and saves it back, in Lua, JavaScript and TypeScript.
+description: A procedure script that loads a record, applies several changes, and saves it back, in Lua, JavaScript, and TypeScript.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -277,6 +277,6 @@ curl -X POST http://127.0.0.1:3000/xrpc/xyz.statusphere.updatePost \
 
 ## Use case
 
-Use this pattern when an update does more than replace fields: counters, bounded lists, string normalization or computed fields. All changes happen in memory before the single `record.put` call, so either all of them are written or none are.
+Use this pattern when an update does more than replace fields: counters, bounded lists, string normalization, or computed fields. All changes happen in memory before the single `record.put` call, so either all of them are written or none are.
 
 The body is validated against the collection's lexicon before the write; pass `{ validate = false }` (Lua) or `{ validate: false }` (JavaScript and TypeScript) as a third argument to skip that check.

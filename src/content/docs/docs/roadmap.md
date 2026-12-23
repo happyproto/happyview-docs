@@ -7,7 +7,7 @@ These items are planned but not yet available. None has a release date.
 
 ## Planned
 
-- Interpreters for Rust, Go and Zig, so scripts can be written in those languages. Scripts are written in Lua, JavaScript or TypeScript today; see [Languages](/docs/reference/scripts/languages).
+- Interpreters for Rust, Go, and Zig, so scripts can be written in those languages. Scripts are written in Lua, JavaScript, or TypeScript today; see [Languages](/docs/reference/scripts/languages).
 - Rust modules: handlers written in Rust and compiled to WebAssembly, which run in place of a script.
 - Scheduled jobs: a job that runs at a later time, a failed job that is retried with backoff, and a job type that runs on a recurring schedule. Today a job runs as soon as a worker claims it; see [Background jobs](/docs/getting-started/background-jobs).
 - Subscription lexicons. Today HappyView accepts a `subscription` lexicon but serves no endpoint for it.

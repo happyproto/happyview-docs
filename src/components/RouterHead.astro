@@ -1,0 +1,40 @@
+---
+// What every page's head holds, on both kinds of page: the stored theme,
+// painted before anything else, the client router, and what has to follow
+// every swap.
+import '@happyview/design-system/happyui/fonts.css';
+import { ClientRouter } from 'astro:transitions';
+import ThemeScript from '@happyview/design-system/astro/ThemeScript.astro';
+import { THEME_KEY } from '../site';
+---
+
+<ThemeScript storageKey={THEME_KEY} />
+{/* The search shortcut names the key the reader's keyboard has. A swap
+    replaces <html>'s attributes, so it's set again after each one. */}
+<script is:inline>
+  (() => {
+    if (window.__site) return;
+    const apple = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform);
+    const site = (window.__site = {
+      keys: () => apple && (document.documentElement.dataset.keys = 'apple'),
+    });
+    site.keys();
+    document.addEventListener('astro:after-swap', site.keys);
+  })();
+</script>
+<ClientRouter />
+
+<script>
+  import '../scripts/sidebar-state';
+  import '../scripts/starlight-tabs';
+</script>
+
+<style is:global>
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+</style>

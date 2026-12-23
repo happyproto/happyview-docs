@@ -5,7 +5,7 @@ description: "Admin API endpoints for the P-256 verification methods the instanc
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Manage the instance's extra DID verification methods: P-256 keypairs HappyView generates, stores and publishes in its DID document. They appear in the `did:web` document HappyView serves, and a [PLC sync](/docs/reference/admin/service-entries#sync-to-plc-directory) adds them to a `did:plc` document. HappyView creates the `#atproto_space` method itself the first time an atproto space is created.
+Manage the instance's extra DID verification methods: P-256 keypairs HappyView generates, stores, and publishes in its DID document. They appear in the `did:web` document HappyView serves, and a [PLC sync](/docs/reference/admin/service-entries#sync-to-plc-directory) adds them to a `did:plc` document. HappyView creates the `#atproto_space` method itself the first time an atproto space is created.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -222,7 +222,7 @@ curl -X POST http://127.0.0.1:3000/admin/verification-methods \
 | ------------- | ------ | -------- | --------------------------------------------------------------------------------- |
 | `fragment_id` | string | yes      | DID document fragment identifier, must start with `#` followed by alphanumerics or underscores |
 
-Returns `400 Bad Request` for a malformed `fragment_id`: it must start with `#`, followed only by letters, digits and underscores. Returns `500 Internal Server Error` if `TOKEN_ENCRYPTION_KEY` isn't set, or if a method with that `fragment_id` already exists.
+Returns `400 Bad Request` for a malformed `fragment_id`: it must start with `#`, followed only by letters, digits, and underscores. Returns `500 Internal Server Error` if `TOKEN_ENCRYPTION_KEY` isn't set, or if a method with that `fragment_id` already exists.
 
 **Response**: `201 Created`
 

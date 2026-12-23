@@ -5,7 +5,7 @@ description: The events HappyView records, what each one's detail holds, and how
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-HappyView keeps an event log of system activity: lexicon changes, record operations, script runs and errors, operator actions, API key events, backfills and Jetstream connectivity. Events are stored in the database and read from **System > Event Logs** or the [admin API](/docs/reference/admin/events).
+HappyView keeps an event log of system activity: lexicon changes, record operations, script runs and errors, operator actions, API key events, backfills, and Jetstream connectivity. Events are stored in the database and read from **System > Event Logs** or the [admin API](/docs/reference/admin/events).
 
 ## Event types
 
@@ -110,7 +110,7 @@ These record access to private atproto space contents through the [space inspect
 `space.moderator_read` is logged when an operator reads space records or blobs through the [admin spaces API](/docs/reference/admin/spaces). `grant_id` is the [access grant](/docs/reference/admin/spaces#access-grants) the read was made under, and `scope` is its scope, `space` or `account`. `action` is one of these:
 
 - `list_records`: includes `space_id`, the `repo` and `collection` filters, and the `uris` returned.
-- `get_blob`: includes `space_id`, the blob `cid` and the `repo` that references it.
+- `get_blob`: includes `space_id`, the blob `cid`, and the `repo` that references it.
 - `list_account_records`: its subject is the account's DID. It includes that `repo`, the `space_id` and `collection` filters, and the `uris` returned.
 
 Listing spaces and viewing their metadata or members is not logged. In the dashboard, a `space.access_granted` event lists the reads made under that grant.
@@ -133,7 +133,7 @@ Listing spaces and viewing their metadata or members is not logged. In the dashb
 
 | Event Type                 | Severity | Subject         | Detail                                          |
 | -------------------------- | -------- | --------------- | ----------------------------------------------- |
-| `backfill.started`         | info     | Collection NSID | `job_id`, `scope`, `account_count`, `source`; a crawl started from a cursor adds `relay_cursor_prefix`, the cursor's first 12 characters; a gap replay has no subject and adds `reason`, `after_seq` and `tip_seq` |
+| `backfill.started`         | info     | Collection NSID | `job_id`, `scope`, `account_count`, `source`; a crawl started from a cursor adds `relay_cursor_prefix`, the cursor's first 12 characters; a gap replay has no subject and adds `reason`, `after_seq`, and `tip_seq` |
 | `backfill.completed`       | info     | Collection NSID | `job_id`, `total_records`, and `total_repos` for a crawl or `source` otherwise (a replay adds `bytes_downloaded`) |
 | `backfill.cancelling`, `.cancelled`, `.pausing`, `.resumed` | info | none | `job_id` |
 | `backfill.retry_started`   | info     | Collection NSID | `job_id`, `source_job_id`, and `retried_repos` or `blocks` |
@@ -166,7 +166,7 @@ A backfill that fails writes no event of its own: its `error` is on the backfill
 | `jetstream.invalid_request`         | error    | none        | `message`, `retry_in_secs`                                            |
 | `jetstream.account_deleted`         | info     | Account DID | `purged`, `seq`                                                       |
 | `jetstream.account_takendown`       | info     | Account DID | `purged`, `seq`, `status` (`takendown` or `suspended`)                |
-| `jetstream.account_inactive`        | info     | Account DID | `status` (`deactivated`, `desynchronized` or `throttled`)             |
+| `jetstream.account_inactive`        | info     | Account DID | `status` (`deactivated`, `desynchronized`, or `throttled`)            |
 | `jetstream.account_status_mismatch` | warn     | Account DID | `status`, `pds`, `seq`                                                |
 | `jetstream.sync_purged`             | info     | Account DID | `purged`, `rev`                                                       |
 | `jetstream.record_invalid`          | warn     | Account DID | `uri`, `seq`, `error`                                                 |
@@ -188,17 +188,17 @@ A backfill that fails writes no event of its own: its `error` is on the backfill
 
 `jetstream.account_deleted` is logged when an account this instance holds records for is deleted: its records (other than local writes not yet echoed back) are removed. `jetstream.account_takendown` is logged the same way for an account that is taken down or suspended.
 
-A tombstone is written for every deleted, taken-down or suspended account, but the event is logged only when this instance held, and purged, records for it. The tombstone means a late or replayed copy of the account's records is refused.
+A tombstone is written for every deleted, taken-down, or suspended account, but the event is logged only when this instance held, and purged, records for it. The tombstone means a late or replayed copy of the account's records is refused.
 
 `jetstream.account_status_mismatch` is logged instead when the relay reports an account deleted (`status`) but the account's current PDS (`pds`) says it is active: HappyView keeps its records and writes no tombstone. This happens when the relay is still relaying a PDS the account moved away from. Takedowns and suspensions are never checked this way, because a relay may impose them without the account's PDS knowing.
 
-`jetstream.account_inactive` is logged when such an account is deactivated, desynchronized or throttled; its records are kept. When an account becomes active again, its tombstone is lifted, but removed records come back only through a new [backfill](/docs/guides/backfill).
+`jetstream.account_inactive` is logged when such an account is deactivated, desynchronized, or throttled; its records are kept. When an account becomes active again, its tombstone is lifted, but removed records come back only through a new [backfill](/docs/guides/backfill).
 
 `jetstream.sync_purged` is logged when an account's repo is resynced: its records in registered collections are removed, and the current ones that follow in the stream replace them. Events for accounts this instance holds nothing for are not logged.
 
 `jetstream.record_invalid` is logged once for an event HappyView skips immediately because retrying cannot help. That is a create or update with no record body, an unknown operation, data the database rejects, or a network lexicon schema that cannot be applied.
 
-`jetstream.apply_failed` is logged when an event keeps failing for a reason that is not a database outage. HappyView retries it for about 31 seconds, logs this event and skips it, so one bad event does not stall the stream. Database outages are never skipped: see [Real-time indexing](/docs/architecture#real-time-indexing).
+`jetstream.apply_failed` is logged when an event keeps failing for a reason that is not a database outage. HappyView retries it for about 31 seconds, logs this event, and skips it, so one bad event does not stall the stream. Database outages are never skipped: see [Real-time indexing](/docs/architecture#real-time-indexing).
 
 ### Other events
 

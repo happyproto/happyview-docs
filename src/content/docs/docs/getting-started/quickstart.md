@@ -1,9 +1,9 @@
 ---
 title: "Quickstart"
-description: "Install hpy, create a project and call its starter query on a local instance."
+description: "Install hpy, create a project, and call its starter query on a local instance."
 ---
 
-Let's install `hpy`, create a project and call its starter query on a local instance. [Installation](/docs/getting-started/installation) and [Running locally](/docs/getting-started/running-locally) explain steps 1 to 3 in more detail.
+Let's install `hpy`, create a project, and call its starter query on a local instance. [Installation](/docs/getting-started/installation) and [Running locally](/docs/getting-started/running-locally) explain steps 1 to 3 in more detail.
 
 You need macOS or Linux (on Windows, use WSL), and the DID of an atproto account to develop with. Use a test account, because the local instance writes to that account's real PDS, and you probably don't want test records piling up in your main account. [pds.rip](https://pds.rip) issues sandbox accounts.
 
@@ -22,7 +22,7 @@ You need macOS or Linux (on Windows, use WSL), and the DID of an atproto account
    hpy happyview create --name my-app
    ```
 
-   `create` asks for a **Superadmin DID** (your test account's DID), **Interpreters** (keep the default, Lua), **Libraries** (none are needed here) and an **App name** (it defaults to `my-app`). It then prints:
+   `create` asks for a **Superadmin DID** (your test account's DID), **Interpreters** (keep the default, Lua), **Libraries** (none are needed here), and an **App name** (it defaults to `my-app`). It then prints:
 
    ```text
    created /home/you/my-app

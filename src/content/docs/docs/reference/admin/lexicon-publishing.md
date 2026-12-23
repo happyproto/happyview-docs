@@ -3,9 +3,9 @@ title: Lexicon publishing
 description: "Admin API endpoints for publishing lexicons as schema records and managing the rules that decide where they go."
 ---
 
-Admin API endpoints for publishing lexicons as `com.atproto.lexicon.schema` records and managing the rules that decide where they go. For the concepts, DNS requirements and dashboard, see [Publishing lexicons](/docs/guides/publishing-lexicons).
+Admin API endpoints for publishing lexicons as `com.atproto.lexicon.schema` records and managing the rules that decide where they go. For the concepts, DNS requirements, and dashboard, see [Publishing lexicons](/docs/guides/publishing-lexicons).
 
-All endpoints are under `/admin/lexicon-publishing`. Reads need `lexicons:read` and writes need `lexicons:publish`. Choosing a linked repo as a rule's target also needs `linked-repos:read`. For a caller without it, every linked-repo target in a response keeps `kind`, `available` and `can_unpublish`, and has `linked_repo_id`, `did`, `handle` and `unavailable_reason` set to `null`; a linked-repo rule's own `linked_repo_id` is `null` too. Errors use the usual body, `{"error": "<message>"}`.
+All endpoints are under `/admin/lexicon-publishing`. Reads need `lexicons:read` and writes need `lexicons:publish`. Choosing a linked repo as a rule's target also needs `linked-repos:read`. For a caller without it, every linked-repo target in a response keeps `kind`, `available`, and `can_unpublish`, and has `linked_repo_id`, `did`, `handle`, and `unavailable_reason` set to `null`; a linked-repo rule's own `linked_repo_id` is `null` too. Errors use the usual body, `{"error": "<message>"}`.
 
 ```sh
 # All examples assume $TOKEN is an API key (hv_...)
@@ -96,7 +96,7 @@ GET /admin/lexicon-publishing
 - `usable`: whether any target can publish, or can remove a record HappyView put there. While it's `false`, the dashboard's publishing page shows what to set up instead of its rules.
 - `targets`: the instance first, then one per linked repo.
 - `rules`: most specific first.
-- `lexicons`: every publishable lexicon, sorted by NSID. `layer` is `manual` or `project`; network lexicons never appear. `rule_id`, `rule_pattern` and `target` are `null` when no rule matches, and `auto_publish` is then `false`. `status` is one of `no_rule`, `target_unavailable`, `unpublished`, `withdrawn`, `moved`, `outdated` or `current`. `publication` is `null` until HappyView has tried to publish the lexicon; it carries only the error columns when every attempt has failed. `withdrawn_at` is set when the lexicon was unpublished and has not been published since; such a lexicon reports `withdrawn` (unless no rule matches or its target is unavailable) and auto-publish skips it.
+- `lexicons`: every publishable lexicon, sorted by NSID. `layer` is `manual` or `project`; network lexicons never appear. `rule_id`, `rule_pattern`, and `target` are `null` when no rule matches, and `auto_publish` is then `false`. `status` is one of `no_rule`, `target_unavailable`, `unpublished`, `withdrawn`, `moved`, `outdated`, or `current`. `publication` is `null` until HappyView has tried to publish the lexicon; it carries only the error columns when every attempt has failed. `withdrawn_at` is set when the lexicon was unpublished and has not been published since; such a lexicon reports `withdrawn` (unless no rule matches or its target is unavailable) and auto-publish skips it.
 
 - `orphans`: publication rows, in the same shape as `publication`, for records still in a repo whose lexicon is no longer publishable, such as one deleted after it was published. [Unpublish](#unpublish) works on them as on any other.
 
@@ -194,7 +194,7 @@ PATCH /admin/lexicon-publishing/rules/{id}
 
 **Permission:** `lexicons:publish`
 
-The body takes any of `target_kind`, `linked_repo_id` and `auto_publish`. The pattern can't change; delete the rule and add another. The target is re-validated only when it changes, so you can still turn off auto-publish on a rule whose linked repo has gone away. Switching to `instance` clears `linked_repo_id`.
+The body takes any of `target_kind`, `linked_repo_id`, and `auto_publish`. The pattern can't change; delete the rule and add another. The target is re-validated only when it changes, so you can still turn off auto-publish on a rule whose linked repo has gone away. Switching to `instance` clears `linked_repo_id`.
 
 Returns `200` with the rule and its target, or `404` for an unknown ID. A changed target is checked as on [create](#create-a-rule): `400` when it is malformed or unavailable, and `403` when it is a linked repo and the caller lacks `linked-repos:read`.
 
@@ -251,7 +251,7 @@ POST /admin/lexicon-publishing/unpublish
 
 **Body:** `{ "nsid": "com.example.notes.getNote" }`
 
-Deletes the record from the account it was published to, clears the stored `did`, `uri`, `cid`, `published_at` and `last_error`, and sets `withdrawn_at`. Auto-publish then leaves the lexicon alone until a [publish](#publish) succeeds for it. Returns `204`.
+Deletes the record from the account it was published to, clears the stored `did`, `uri`, `cid`, `published_at`, and `last_error`, and sets `withdrawn_at`. Auto-publish then leaves the lexicon alone until a [publish](#publish) succeeds for it. Returns `204`.
 
 | Status | Cause                                                                                  |
 | ------ | -------------------------------------------------------------------------------------- |
@@ -264,4 +264,4 @@ Deletes the record from the account it was published to, clears the stored `did`
 
 ## Events
 
-These actions are written to the event log: `lexicon_publishing.rule_created`, `lexicon_publishing.rule_updated`, `lexicon_publishing.rule_deleted`, `lexicon.published`, `lexicon.publish_failed` and `lexicon.unpublished`. A failed publish whose error matches the last one recorded for that lexicon updates `last_attempt_at` without logging another `lexicon.publish_failed`.
+These actions are written to the event log: `lexicon_publishing.rule_created`, `lexicon_publishing.rule_updated`, `lexicon_publishing.rule_deleted`, `lexicon.published`, `lexicon.publish_failed`, and `lexicon.unpublished`. A failed publish whose error matches the last one recorded for that lexicon updates `last_attempt_at` without logging another `lexicon.publish_failed`.

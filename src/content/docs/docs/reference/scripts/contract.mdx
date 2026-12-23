@@ -1,13 +1,13 @@
 ---
 title: The script contract
-description: The handle(input, ctx) function every script defines, in Lua, JavaScript and TypeScript, and what input and ctx carry for each script type.
+description: The handle(input, ctx) function every script defines, in Lua, JavaScript, and TypeScript, and what input and ctx carry for each script type.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Every script defines one function, `handle(input, ctx)`. HappyView calls it each time the script's trigger fires. `input` is the trigger's payload. `ctx` is what HappyView knows about this invocation. What `handle` returns decides what happens next.
 
-Code at file scope runs while the script loads, before `handle` is called, so neither argument exists there. Put imports, constants and helper functions at file scope, and read `input` and `ctx` inside `handle` or in functions it calls.
+Code at file scope runs while the script loads, before `handle` is called, so neither argument exists there. Put imports, constants, and helper functions at file scope, and read `input` and `ctx` inside `handle` or in functions it calls.
 
 ## The function in each language
 
@@ -113,14 +113,14 @@ export default async function handle(input: Input, ctx: { caller_did?: string })
 | --- | --- |
 | `xrpc.query:<nsid>` | The query-string parameters |
 | `xrpc.procedure:<nsid>` | The request body |
-| `record.index:<nsid>`, `record.create:<nsid>`, `record.update:<nsid>`, `record.delete:<nsid>` | `{ action, uri, did, collection, rkey, record }`. `action` is `"create"`, `"update"` or `"delete"`. `record` is `null` on a delete |
+| `record.index:<nsid>`, `record.create:<nsid>`, `record.update:<nsid>`, `record.delete:<nsid>` | `{ action, uri, did, collection, rkey, record }`. `action` is `"create"`, `"update"`, or `"delete"`. `record` is `null` on a delete |
 | `labeler.apply:<nsid>`, `labeler.apply:_actor` | `{ src, uri, val, neg, cts, exp }`. `exp` is absent when the label doesn't expire |
 | `job.run:<type>` | The input the job was created with |
 | `identity:update` | `{ did, handle, previous_handle, time }` |
 | `account:update`, `account:activate`, `account:deactivate`, `account:suspend`, `account:delete` | `{ did, active, status, previous_active, previous_status, time }` |
 | `repo:sync` | `{ did, rev, time }` |
 
-The fields of the identity, account and repo inputs are described in [Account scripts](/docs/reference/scripts/types-and-triggers#account-scripts).
+The fields of the identity, account, and repo inputs are described in [Account scripts](/docs/reference/scripts/types-and-triggers#account-scripts).
 
 In Lua, a JSON `null` in `input` arrives as a sentinel value rather than `nil`, and the sentinel is truthy. Test `input.action`, not `input.record`, to tell a delete apart.
 
@@ -131,8 +131,8 @@ Every invocation carries these four fields:
 | Field | Value |
 | --- | --- |
 | `trigger` | The script's trigger string, such as `xrpc.query:com.example.getThing` |
-| `caller_did` | Query: the caller, or absent when anonymous. Procedure: the authenticated caller. Record event: the DID of the repo the event came from. Job: the DID that created the job. Label, identity, account or repo event: absent |
-| `has_pds_auth` | `true` when the script can write to a PDS as `caller_did`: a procedure whose caller has a session, or a job created with `{ auth: true }`. `false` for queries, record events, account events and labels |
+| `caller_did` | Query: the caller, or absent when anonymous. Procedure: the authenticated caller. Record event: the DID of the repo the event came from. Job: the DID that created the job. Label, identity, account, or repo event: absent |
+| `has_pds_auth` | `true` when the script can write to a PDS as `caller_did`: a procedure whose caller has a session, or a job created with `{ auth: true }`. `false` for queries, record events, account events, and labels |
 | `env` | The instance's script variables, keyed by name |
 
 Some script types carry more:
@@ -142,7 +142,7 @@ Some script types carry more:
 | Query | `method` |
 | Procedure | `method`, `params`, `delegate_did` |
 | Record event | `collection` |
-| Identity, account or repo event | none |
+| Identity, account, or repo event | none |
 | Label | none |
 | Job | `job` |
 
@@ -166,7 +166,7 @@ if not assertion then
 end
 ```
 
-It returns the token, or `nil`, the reason and the error code. The instance must have [`CALLER_ASSERTION_*`](/docs/reference/configuration#management-tickets-and-caller-assertions) set, and the audience must be in `CALLER_ASSERTION_AUDIENCES`.
+It returns the token, or `nil`, the reason, and the error code. The instance must have [`CALLER_ASSERTION_*`](/docs/reference/configuration#management-tickets-and-caller-assertions) set, and the audience must be in `CALLER_ASSERTION_AUDIENCES`.
 
 The assertion is a 30-second ES256 JWS (`typ: hv-caller+jwt`, with `kid`), signed with `CALLER_ASSERTION_KEY`. The instance fills in every claim about the caller, never the script:
 
@@ -181,9 +181,9 @@ The assertion is a 30-second ES256 JWS (`typ: hv-caller+jwt`, with `kid`), signe
 | `lxm` | The running script's method |
 | `iat`, `exp`, `jti` | When, until when, and a random id |
 
-- Only a procedure whose caller signed in with DPoP gets one. A cookie session, a query, a job, a record script and a test run get none.
+- Only a procedure whose caller signed in with DPoP gets one. A cookie session, a query, a job, a record script, and a test run get none.
 - A run may ask for at most four.
-- **With a key proof**, the assertion names a key of the caller's own instead of their DPoP key. The caller passes the proof, and the script forwards it untouched: a JWS (`typ: hv-key-proof+jwt`, public JWK in the header) with `aud` this instance's `PUBLIC_URL` without a trailing slash, `lxm` the script's method, `dpop_jkt` the thumbprint of the caller's DPoP key, `iat` within 5 minutes and `jti`. The key must be the one the sign-in pinned with [`ticket_key_proof`](/docs/reference/authentication#3-register-the-session) when its session was registered. Another key's proof is refused with `BAD_INPUT`, and a sign-in that pinned none gets `NO_SESSION`: sign in again.
+- **With a key proof**, the assertion names a key of the caller's own instead of their DPoP key. The caller passes the proof, and the script forwards it untouched: a JWS (`typ: hv-key-proof+jwt`, public JWK in the header) with `aud` this instance's `PUBLIC_URL` without a trailing slash, `lxm` the script's method, `dpop_jkt` the thumbprint of the caller's DPoP key, `iat` within 5 minutes, and `jti`. The key must be the one the sign-in pinned with [`ticket_key_proof`](/docs/reference/authentication#3-register-the-session) when its session was registered. Another key's proof is refused with `BAD_INPUT`, and a sign-in that pinned none gets `NO_SESSION`: sign in again.
 - Each assertion is recorded in the event log as `caller_assertion.issued`, without the token.
 
 The service verifies the assertion against the instance's public key, which the instance's operator gives it to pin.
@@ -220,7 +220,7 @@ An uncaught error fails the invocation. For a query or procedure the caller gets
 }
 ```
 
-`errorType` is one of `syntax`, `runtime`, `timeout`, `memory` or `missing_handle`. The status is `408` for `timeout` and `500` for the rest. `line` is the script line that raised the error. For TypeScript it is the line in your TypeScript source. `file` is the project file the error is in, and `null` for a script saved from the dashboard. A `timeout` carries HappyView's own message, `script exceeded execution time limit`.
+`errorType` is one of `syntax`, `runtime`, `timeout`, `memory`, or `missing_handle`. The status is `408` for `timeout` and `500` for the rest. `line` is the script line that raised the error. For TypeScript it is the line in your TypeScript source. `file` is the project file the error is in, and `null` for a script saved from the dashboard. A `timeout` carries HappyView's own message, `script exceeded execution time limit`.
 
 A message containing `AUTH_ERROR:` is answered as `401`, and a library's refusal of the caller's cursor as `400` with `InvalidRequest`. A `STORAGE_UNAVAILABLE` failure from [record storage](/docs/guides/record-providers) is answered as `503` with `ServiceUnavailable`. Because `message` reaches the caller, never put a secret or a caller's data in an error. For an expected condition, such as a missing record, return an error the lexicon declares instead: `{ error: "NotFound", message: "no such record" }`.
 
@@ -232,11 +232,11 @@ Record and label scripts are retried on failure and then dead-lettered. A failed
 
 ## Built-in modules
 
-Every interpreter comes with the `internal.*` modules, which need nothing installed: `internal.logging`, `internal.time`, `internal.tids`, `internal.json` and, in Lua, `internal.async`. A published plugin can't take a name under `internal.`. [Built-in modules](/docs/reference/scripts/built-in-modules) lists their functions.
+Every interpreter comes with the `internal.*` modules, which need nothing installed: `internal.logging`, `internal.time`, `internal.tids`, `internal.json`, and, in Lua, `internal.async`. A published plugin can't take a name under `internal.`. [Built-in modules](/docs/reference/scripts/built-in-modules) lists their functions.
 
 ## Sandbox
 
-Each interpreter runs scripts with a reduced standard library and no file, process or network access of its own. What each language keeps is on [Languages](/docs/reference/scripts/languages): see [Lua specifics](/docs/reference/scripts/languages#lua-specifics) and [JavaScript specifics](/docs/reference/scripts/languages#javascript-specifics).
+Each interpreter runs scripts with a reduced standard library and no file, process, or network access of its own. What each language keeps is on [Languages](/docs/reference/scripts/languages): see [Lua specifics](/docs/reference/scripts/languages#lua-specifics) and [JavaScript specifics](/docs/reference/scripts/languages#javascript-specifics).
 
 In every language, a script has no timezone, so dates are read and written as UTC.
 

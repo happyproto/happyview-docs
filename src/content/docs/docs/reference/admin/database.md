@@ -35,7 +35,7 @@ GET /admin/database/status
 | `journal_size_limit`, `checkpoint_interval_secs`, `wal_checkpoint_bytes` | The write-ahead log settings in effect; see [Configuration](/docs/reference/configuration#database) |
 | `checkpoint` | The last write-ahead log checkpoint since the process started, or `null` before the first and always on Postgres |
 
-`checkpoint_interval_secs` is the `SQLITE_CHECKPOINT_INTERVAL_SECS` in effect, `0` when disabled. `wal_checkpoint_bytes` is the `SQLITE_WAL_CHECKPOINT_BYTES` in effect, `0` when disabled and always on Postgres. A `checkpoint` run has `at` (RFC 3339), `busy` (`true` when a reader or writer kept it from finishing), `wal_frames` (frames in the WAL when it ran) and `checkpointed_frames` (frames copied back into the database file).
+`checkpoint_interval_secs` is the `SQLITE_CHECKPOINT_INTERVAL_SECS` in effect, `0` when disabled. `wal_checkpoint_bytes` is the `SQLITE_WAL_CHECKPOINT_BYTES` in effect, `0` when disabled and always on Postgres. A `checkpoint` run has `at` (RFC 3339), `busy` (`true` when a reader or writer kept it from finishing), `wal_frames` (frames in the WAL when it ran), and `checkpointed_frames` (frames copied back into the database file).
 
 ## Schedule a vacuum
 

@@ -1,11 +1,11 @@
 ---
 title: Event logs
-description: "Admin API endpoints for listing, counting and purging the instance's event log."
+description: "Admin API endpoints for listing, counting, and purging the instance's event log."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-List, count and purge the events HappyView logs: lexicon changes, record operations, script errors, user actions, and more. See the [Event logs guide](/docs/guides/event-logs) for details on event types and retention.
+List, count, and purge the events HappyView logs: lexicon changes, record operations, script errors, user actions, and more. See the [Event logs guide](/docs/guides/event-logs) for details on event types and retention.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -175,7 +175,7 @@ Events are returned in reverse chronological order (newest first). `actor_did` a
 GET /admin/events/count
 ```
 
-Counts the events that match the same filters as [List event logs](#list-event-logs): `event_type`, `category`, `severity`, `subject`, `after` and `before`. `cursor` and `limit` are ignored. It is the purge preview, so it never counts [protected events](/docs/guides/event-logs#protected-events), which a purge skips.
+Counts the events that match the same filters as [List event logs](#list-event-logs): `event_type`, `category`, `severity`, `subject`, `after`, and `before`. `cursor` and `limit` are ignored. It is the purge preview, so it never counts [protected events](/docs/guides/event-logs#protected-events), which a purge skips.
 
 **Permission:** `events:read`
 

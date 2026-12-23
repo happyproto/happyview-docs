@@ -3,7 +3,7 @@ title: "Community and support"
 description: "Where to report a problem with HappyView, ask for a feature or a question, and raise a conduct concern."
 ---
 
-Bug reports, feature requests and contributions go through HappyView's GitHub repository, [gamesgamesgamesgamesgames/happyview](https://github.com/gamesgamesgamesgamesgames/happyview). Questions and discussion go to the HappyView [Discord](https://discord.gg/Cbt6EVthyQ).
+Bug reports, feature requests, and contributions go through HappyView's GitHub repository, [gamesgamesgamesgamesgames/happyview](https://github.com/gamesgamesgamesgamesgames/happyview). Questions and discussion go to the HappyView [Discord](https://discord.gg/Cbt6EVthyQ).
 
 ## Report a problem or ask for a feature
 

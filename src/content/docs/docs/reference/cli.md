@@ -1,11 +1,11 @@
 ---
 title: "CLI"
-description: "Every command, flag, environment variable and exit code of hpy and of the happyview binary."
+description: "Every command, flag, environment variable, and exit code of hpy and of the happyview binary."
 ---
 
 Two command-line tools work with HappyView:
 
-- **`hpy`**, HappyProto's CLI, creates projects, runs them locally, tests them and deploys them. Its `happyview` commands download and run the `happyview` binary a project names.
+- **`hpy`**, HappyProto's CLI, creates projects, runs them locally, tests them, and deploys them. Its `happyview` commands download and run the `happyview` binary a project names.
 - **`happyview`** is HappyView itself, the program that serves an instance. A self-hosted instance runs it directly.
 
 ## hpy
@@ -22,7 +22,7 @@ hpy [--json] [--no-input] [-C <dir>] <command>
 
 | Command | What it does |
 | --- | --- |
-| `hpy happyview <command>` (also `hpy hv`) | Build HappyView apps: create, run, test and deploy a project. |
+| `hpy happyview <command>` (also `hpy hv`) | Build HappyView apps: create, run, test, and deploy a project. |
 | `hpy registry <command>` | Sign in to and publish to the HappyProto plugin registry. See [hpy registry](#hpy-registry). |
 | `hpy update` | Update `hpy` to the newest release on its channel. |
 | `hpy channel [stable\|beta\|alpha] [--yes]` | Show or change the release channel `hpy` updates from. `main` means `stable`. |
@@ -39,7 +39,7 @@ Scaffold a new project in a new directory. Prompts for what the flags don't give
 | --- | --- | --- |
 | `--name <dir>` | required | Directory to create, relative to the current one. |
 | `--superadmin <did>` | the account `hpy registry login` holds | The DID given the superadmin privilege on the local instance. |
-| `--interpreter <language>` | `lua` | An interpreter to add: `lua`, `javascript` or `typescript`. Repeatable. |
+| `--interpreter <language>` | `lua` | An interpreter to add: `lua`, `javascript`, or `typescript`. Repeatable. |
 | `--library <library>` | none | A library to add, by namespace or project name. Repeatable. |
 | `--project <at-uri>` | none | The registry project to take a plugin from, when more than one answers to the same name. Repeatable. |
 | `--app-name <name>` | the directory's name | `[instance] app_name`. |
@@ -57,7 +57,7 @@ Run the project with its pinned HappyView at `http://127.0.0.1:3000`, rebuilding
 | --- | --- | --- |
 | `--locked` | off | Fail rather than update `happyview.lock` when it no longer matches `happyview.toml`. |
 | `--network <real\|local>` | `real` | `real`: the real atproto network, where writes reach your real PDS. `local`: a private network on this computer (Atmosphere in a Box), which needs Docker and Deno 2.8 on macOS or Linux. |
-| `--reset` | off | With `--network local`: discard the local network's accounts, records and database, and start fresh. |
+| `--reset` | off | With `--network local`: discard the local network's accounts, records, and database, and start fresh. |
 | `--subnet <cidr>` | derived from the project's path | With `--network local`: the private IPv4 network to create it on, a /16 to /28. Kept until another is given. |
 | `-y`, `--yes` | off | Don't ask before starting the local network. |
 
@@ -77,7 +77,7 @@ Add plugins to `happyview.toml` and `happyview.lock` and download them. With no 
 | `--version <version>` | none | Pin this exact version instead of following a channel. Needs a `[plugin]`. |
 | `--project <at-uri>` | none | The registry project to take it from, when more than one answers to the name. Needs a `[plugin]`. |
 
-### hpy happyview check, test, types and build
+### hpy happyview check, test, types, and build
 
 | Command | What it does |
 | --- | --- |
@@ -87,7 +87,7 @@ Add plugins to `happyview.toml` and `happyview.lock` and download them. With no 
 
 Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 
-### hpy happyview login, logout, whoami, deploy and sync
+### hpy happyview login, logout, whoami, deploy, and sync
 
 | Command | What it does |
 | --- | --- |
@@ -95,7 +95,7 @@ Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 | `hpy happyview login --key-stdin [--url <url>]` | Sign in with an API key from the instance's dashboard, read from standard input. |
 | `hpy happyview logout [--url <url>]` | Sign out of an instance. |
 | `hpy happyview whoami` | Show the instances you're signed in to. |
-| `hpy happyview deploy [--url <url>] [--dry-run] [--force] [--prune-plugins] [--yes]` | Make an instance match the project: its plugins from `happyview.lock`, then its lexicons, scripts and modules. Stops when the deploy would undo changes made on the instance since the last deploy. See [Deploying](/docs/getting-started/deploying). |
+| `hpy happyview deploy [--url <url>] [--dry-run] [--force] [--prune-plugins] [--yes]` | Make an instance match the project: its plugins from `happyview.lock`, then its lexicons, scripts, and modules. Stops when the deploy would undo changes made on the instance since the last deploy. See [Deploying](/docs/getting-started/deploying). |
 | `hpy happyview sync [--url <url>] [--dry-run] [--theirs]` | Bring changes made on the instance since the last deploy into the project. See [Changes made in the dashboard](/docs/getting-started/deploying#changes-made-in-the-dashboard). |
 
 | Flag | Default | What it does |
@@ -118,7 +118,7 @@ Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 | `hpy registry whoami` | Show who you're signed in as. |
 | `hpy registry plugin init` | Write `hpy.toml`'s `[project]` and create the plugin's project in the registry. |
 | `hpy registry plugin show [--name <name>]` | Show the project as the registry has it. |
-| `hpy registry plugin edit` | Change the project in the registry. Fields you give replace the stored ones, and authors, security contacts and keywords you give are added. |
+| `hpy registry plugin edit` | Change the project in the registry. Fields you give replace the stored ones, and authors, security contacts, and keywords you give are added. |
 | `hpy registry plugin pull [--name <name>]` | Copy the project from the registry into `hpy.toml`'s `[project]`. |
 | `hpy registry plugin publish` | Publish the plugin in the current directory as a new version. |
 | `hpy registry plugin status [version] [--name <name>]` | Show what the registry knows about this plugin's versions. |
@@ -153,7 +153,7 @@ Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 | `--wait` | off | Wait until the registry has copied the version's blobs. |
 | `-y`, `--yes` | off | Don't ask for confirmation. |
 
-`lifecycle` takes `[version] [event]`, or only `[event]` with `--project`. `event` is `endOfDevelopment`, `endOfSupport`, `supersededBy`, `endOfDistribution` or `endOfLife`.
+`lifecycle` takes `[version] [event]`, or only `[event]` with `--project`. `event` is `endOfDevelopment`, `endOfSupport`, `supersededBy`, `endOfDistribution`, or `endOfLife`.
 
 | Flag | What it does |
 | --- | --- |
@@ -162,7 +162,7 @@ Their exit codes are under [hpy exit codes](#hpy-exit-codes).
 | `--kind <kind>` | What kind of event it is, in your own words, such as `security`. |
 | `--reason <text>` | Why, for the people running it. |
 | `--superseded-by <version>` | The version to move to, with `supersededBy`. |
-| `--withdraw <status-uri>` | Withdraw a status recorded in error, by its `at://` URI. Can't go with `--project`, `--superseded-by` or `--kind`. |
+| `--withdraw <status-uri>` | Withdraw a status recorded in error, by its `at://` URI. Can't go with `--project`, `--superseded-by`, or `--kind`. |
 | `-y`, `--yes` | Don't ask for confirmation. |
 
 ### hpy configuration
@@ -208,7 +208,7 @@ These are read from the environment only.
 | `2` | A usage or validation error. |
 | `3` | Not signed in. |
 
-`check`, `test`, `types` and `dev` exit with the code of the `happyview` they run; a run stopped by a signal exits `128` plus the signal's number.
+`check`, `test`, `types`, and `dev` exit with the code of the `happyview` they run; a run stopped by a signal exits `128` plus the signal's number.
 
 ## happyview
 
@@ -224,7 +224,7 @@ usage:
                                               write editor declarations for the project
 ```
 
-`happyview help`, `-h` or `--help` prints this usage. A usage error prints the message and the usage, and exits `2`. There's no per-command help.
+`happyview help`, `-h`, or `--help` prints this usage. A usage error prints the message and the usage, and exits `2`. There's no per-command help.
 
 ### Serving
 
@@ -280,7 +280,7 @@ happyview test <root> [--watch] [--plugin <dir>]... [filter]
 
 Run every `*.test.<ext>` file in the project. `--watch` reruns the affected files on every change; `[filter]` runs only test files whose path contains it; `--plugin` is as for `check`. It never reads `.env`: scripts get `ctx.env` from `<root>/.env.test`.
 
-Exits `0` when every test passed; `1` when any failed or no test file ran; `2` when it can't run, such as a failed build, a plugin that won't load or a bad `HAPPYVIEW_WATCH_POLL_MS`.
+Exits `0` when every test passed; `1` when any failed or no test file ran; `2` when it can't run, such as a failed build, a plugin that won't load, or a bad `HAPPYVIEW_WATCH_POLL_MS`.
 
 ### happyview types
 
@@ -288,7 +288,7 @@ Exits `0` when every test passed; `1` when any failed or no test file ran; `2` w
 happyview types <root> [--plugin <dir>]... [--out <dir>]
 ```
 
-Write editor types for each language the project's interpreters offer, into `--out` (default `<root>/.happyview/types`). Exits `0` when every interpreter wrote, was up to date or had none to offer; `1` when the build or an interpreter failed; `2` when it can't run.
+Write editor types for each language the project's interpreters offer, into `--out` (default `<root>/.happyview/types`). Exits `0` when every interpreter wrote, was up to date, or had none to offer; `1` when the build or an interpreter failed; `2` when it can't run.
 
 ## Other binaries
 
@@ -296,6 +296,6 @@ Releases also ship these maintenance tools:
 
 | Binary | What it does |
 | --- | --- |
-| `happyview-codemod` | Rewrites v2 Lua scripts for v3. `--file <path> --kind <kind> [--collection <nsid>]`, `--stdin --kind <kind> [--collection <nsid>]`, or `--database-url <url> [--script <id>] [--apply] [--allow-markers]`, where `<kind>` is `procedure`, `query`, `record`, `label` or `job`. `--collection` is the NSID a v2 query or procedure's `target_collection` named; database mode looks it up per script. Exits `0` when clean, `1` on an error, `2` when a script has notes to finish by hand. See [Migrating scripts to v3](/docs/guides/migrating-scripts). |
+| `happyview-codemod` | Rewrites v2 Lua scripts for v3. `--file <path> --kind <kind> [--collection <nsid>]`, `--stdin --kind <kind> [--collection <nsid>]`, or `--database-url <url> [--script <id>] [--apply] [--allow-markers]`, where `<kind>` is `procedure`, `query`, `record`, `label`, or `job`. `--collection` is the NSID a v2 query or procedure's `target_collection` named; database mode looks it up per script. Exits `0` when clean, `1` on an error, `2` when a script has notes to finish by hand. See [Migrating scripts to v3](/docs/guides/migrating-scripts). |
 | `migrate-space-cids [--dry-run]` | Repairs atproto space record CIDs written by older releases. It runs automatically at startup; run it by hand only to inspect. Needs `DATABASE_URL` and `TOKEN_ENCRYPTION_KEY`. |
 | `migrate-lua-sql [--dry-run] [--report] [directory]` | Converts Postgres SQL strings in `.lua` files to SQLite syntax, for moving a v2 instance between databases. |

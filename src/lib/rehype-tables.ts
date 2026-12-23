@@ -1,6 +1,6 @@
-// Wraps each Markdown table in the design system's table scroller, which
-// names itself after the heading above it, and labels each cell with its column so that CSS can stack a table
-// when its column is narrow. Stacking changes the display of every
+// Wraps each Markdown table in HappyUI's table wrap, a scroller that names
+// itself after the heading above it, and labels each cell with its column so
+// that CSS can stack a table when its column is narrow. Stacking changes the display of every
 // table part, which drops their table semantics, so those tables state their
 // roles outright.
 import type { Element, ElementContent, Root } from 'hast';
@@ -31,7 +31,7 @@ function labelCells(table: Element) {
   const columns = headRow ? elements(headRow, 'th', 'td').map((cell) => text(cell).trim()) : [];
   if (columns.length < 2) return;
 
-  table.properties.className = ['hp-table', 'stack'];
+  table.properties.className = ['hv-table', 'hv-table--stack-container'];
   table.properties.role = 'table';
   for (const section of elements(table, 'thead', 'tbody')) {
     section.properties.role = 'rowgroup';
@@ -52,13 +52,13 @@ export function rehypeTables() {
     visit(tree, 'element', (node, index, parent) => {
       if (/^h[1-6]$/.test(node.tagName)) heading = text(node).trim();
       if (node.tagName !== 'table' || !parent || index === undefined) return;
-      node.properties.className = ['hp-table'];
+      node.properties.className = ['hv-table'];
       labelCells(node);
       parent.children[index] = {
         type: 'element',
         tagName: 'div',
         properties: {
-          className: ['table-scroll', 'hp-table-scroll'],
+          className: ['table-scroll', 'hv-table-wrap'],
           role: 'region',
           tabIndex: 0,
           ariaLabel: heading ? `Table: ${heading}` : 'Table',

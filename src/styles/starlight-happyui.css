@@ -1,0 +1,8 @@
+/* HappyUI for Starlight's pages. Its element reset goes beneath Starlight's
+   layers, so Starlight keeps the spacing it gives prose; the tokens and the
+   components stay on top. Starlight loads this before its own layers, which
+   fixes the order. The fonts come from RouterHead, on every page. */
+@layer happyui-base, starlight;
+@import '@happyview/design-system/happyui/base.css' layer(happyui-base);
+@import '@happyview/design-system/happyui/dist/tokens.css';
+@import '@happyview/design-system/happyui/components.css';

@@ -1,12 +1,12 @@
-// Turns the fences the pages already use into the design system's workbench
+// Turns the fences the pages already use into the site's workbench
 // pieces, so no page needs new markup:
-// - a ```text fence that draws a tree (├── and └──) becomes an hp-tree;
-// - a ```sh or ```bash fence becomes an hp-term, and a ```text or ```json
+// - a ```text fence that draws a tree (├── and └──) becomes a wb-tree;
+// - a ```sh or ```bash fence becomes a wb-term, and a ```text or ```json
 //   fence straight after it becomes that terminal's result; a ```text fence
 //   one paragraph after a terminal is what it printed, in a terminal of its
 //   own;
-// - a code fence whose first line is a comment naming a file becomes an
-//   hp-editor holding the rest of the code, which Expressive Code still
+// - a code fence whose first line is a comment naming a file becomes a
+//   wb-editor holding the rest of the code, which Expressive Code still
 //   highlights.
 // Every other fence is left to Expressive Code.
 //
@@ -32,7 +32,7 @@ const node = (tagName: string, properties: Properties, children: Child[] | RootC
 
 // ---- Files -------------------------------------------------------------------
 
-/** What a file is, for its mark's ink: the design system's data-type. */
+/** What a file is, for its mark's ink. */
 export function fileType(name: string): string | undefined {
   if (/\.(lua|[cm]?[jt]s)$/.test(name)) return 'script';
   if (/\.(toml|lock)$/.test(name) || /^\.env/.test(name)) return 'config';
@@ -97,16 +97,16 @@ function treeItems(nodes: TreeNode[]): Element {
     'ul',
     {},
     nodes.map((item) => {
-      const note = item.note ? [h('span', { className: ['hp-tree-note'] }, [t(item.note)])] : [];
+      const note = item.note ? [h('span', { className: ['wb-tree-note'] }, [t(item.note)])] : [];
       if (!item.dir) {
-        const label = item.name.startsWith('.') ? h('span', { className: ['hp-tree-dim'] }, [t(item.name)]) : t(item.name);
-        return h('li', { className: ['hp-tree-row'], dataType: fileType(item.name.replace(/^.*\//, '')) }, [label, ...note]);
+        const label = item.name.startsWith('.') ? h('span', { className: ['wb-tree-dim'] }, [t(item.name)]) : t(item.name);
+        return h('li', { className: ['wb-tree-row'], dataType: fileType(item.name.replace(/^.*\//, '')) }, [label, ...note]);
       }
       const { name, tail, node: last } = fold(item);
-      const row = [t(name), ...(tail ? [h('span', { className: ['hp-tree-fold'] }, [t(tail)])] : []), ...note];
-      if (!last.children.length) return h('li', { className: ['hp-tree-row'], dataKind: 'dir' }, row);
+      const row = [t(name), ...(tail ? [h('span', { className: ['wb-tree-fold'] }, [t(tail)])] : []), ...note];
+      if (!last.children.length) return h('li', { className: ['wb-tree-row'], dataKind: 'dir' }, row);
       return h('li', {}, [
-        h('details', { open: true }, [h('summary', { className: ['hp-tree-row'], dataKind: 'dir' }, row), treeItems(last.children)]),
+        h('details', { open: true }, [h('summary', { className: ['wb-tree-row'], dataKind: 'dir' }, row), treeItems(last.children)]),
       ]);
     }),
   );
@@ -115,7 +115,7 @@ function treeItems(nodes: TreeNode[]): Element {
 export function tree(code: Code): RootContent {
   const roots = parseTree(code.value);
   const label = roots.length === 1 && roots[0]!.dir ? `Files in ${roots[0]!.name.replace(/\/$/, '')}` : 'Files';
-  return node('figure', { className: ['hp-tree', 'not-content'], role: 'group', ariaLabel: label }, [treeItems(roots)]);
+  return node('figure', { className: ['wb-tree', 'not-content'], role: 'group', ariaLabel: label }, [treeItems(roots)]);
 }
 
 // ---- Terminals ---------------------------------------------------------------
@@ -131,12 +131,12 @@ function words(line: string, program: boolean): Child[] {
   for (const m of line.matchAll(re)) {
     const [whole, quoted, space, word] = m;
     if (space) out.push(t(space));
-    else if (quoted) out.push(h('span', { className: ['hp-term-string'] }, [t(quoted)]));
+    else if (quoted) out.push(h('span', { className: ['wb-term-string'] }, [t(quoted)]));
     else if (word) {
       if (first && !/^[A-Z_][A-Z0-9_]*=/.test(word)) {
-        out.push(h('span', { className: ['hp-term-program'] }, [t(word)]));
+        out.push(h('span', { className: ['wb-term-program'] }, [t(word)]));
         first = false;
-      } else if (/^--?[A-Za-z]/.test(word)) out.push(h('span', { className: ['hp-term-flag'] }, [t(word)]));
+      } else if (/^--?[A-Za-z]/.test(word)) out.push(h('span', { className: ['wb-term-flag'] }, [t(word)]));
       else out.push(t(word));
       // A pipe or a chain starts another command.
       if (/^(\||&&|\|\||;)$/.test(word)) first = true;
@@ -151,16 +151,16 @@ export function commandLines(text: string): { lines: Element[]; copy: string } {
   let continued = false;
   for (const line of text.replace(/\n+$/, '').split('\n')) {
     if (!continued && /^\s*#/.test(line)) {
-      lines.push(h('span', { className: ['hp-term-line', 'hp-term-comment'] }, [t(line)]));
+      lines.push(h('span', { className: ['wb-term-line', 'wb-term-comment'] }, [t(line)]));
       continued = false;
       continue;
     }
     if (!line.trim()) {
-      lines.push(h('span', { className: ['hp-term-line'] }, []));
+      lines.push(h('span', { className: ['wb-term-line'] }, []));
       continued = false;
       continue;
     }
-    lines.push(h('span', { className: continued ? ['hp-term-line'] : ['hp-term-line', 'hp-term-cmd'] }, words(line, !continued)));
+    lines.push(h('span', { className: continued ? ['wb-term-line'] : ['wb-term-line', 'wb-term-cmd'] }, words(line, !continued)));
     copy.push(line);
     continued = /\\$/.test(line);
   }
@@ -182,8 +182,8 @@ export function outputLines(text: string): Element[] {
     .map((line) => {
       const state = lineState(line);
       return state
-        ? h('span', { className: ['hp-term-line'], dataState: state }, [h('span', {}, [t(line)])])
-        : h('span', { className: ['hp-term-line', 'hp-term-out'] }, [t(line)]);
+        ? h('span', { className: ['wb-term-line'], dataState: state }, [h('span', {}, [t(line)])])
+        : h('span', { className: ['wb-term-line', 'wb-term-out'] }, [t(line)]);
     });
 }
 
@@ -202,32 +202,36 @@ export function terminalTitle(text: string): string {
 export function terminal(command: Code, output?: Code): RootContent {
   const { lines, copy } = commandLines(command.value);
   const children: Child[] = [
-    h('figcaption', { className: ['hp-term-bar'] }, [
-      h('span', { className: ['hp-term-title'] }, [t(terminalTitle(command.value))]),
+    h('figcaption', { className: ['wb-term-bar'] }, [
+      h('span', { className: ['wb-term-title'] }, [t(terminalTitle(command.value))]),
       ...(copy
-        ? [h('button', { className: ['hp-term-copy'], type: 'button', dataCopy: copy, hidden: true }, [t('Copy')])]
+        ? [
+            h('button', { className: ['hv-button', 'hv-button--sm', 'hv-button--ghost', 'wb-term-copy'], type: 'button', dataCopy: copy, hidden: true }, [
+              h('span', { className: ['hv-button-body'] }, [t('Copy')]),
+            ]),
+          ]
         : []),
     ]),
-    h('pre', { className: ['hp-term-body'], tabIndex: 0 }, lines),
+    h('pre', { className: ['wb-term-body'], tabIndex: 0 }, lines),
   ];
   if (output) {
     children.push(
-      h('div', { className: ['hp-term-result'] }, [
-        h('p', { className: ['hp-term-result-label'] }, [t('Output')]),
-        h('pre', { className: ['hp-term-body'], tabIndex: 0 }, outputLines(output.value)),
+      h('div', { className: ['wb-term-result'] }, [
+        h('p', { className: ['wb-term-result-label'] }, [t('Output')]),
+        h('pre', { className: ['wb-term-body'], tabIndex: 0 }, outputLines(output.value)),
       ]),
     );
   }
-  return marked(node('figure', { className: ['hp-term', 'not-content'] }, children));
+  return marked(node('figure', { className: ['wb-term', 'not-content'] }, children));
 }
 
 /** What a command printed, when the page explains it between the two. */
 export function output(code: Code): RootContent {
   return marked(
-    node('figure', { className: ['hp-term', 'not-content'] }, [
-      h('div', { className: ['hp-term-result'] }, [
-        h('p', { className: ['hp-term-result-label'] }, [t('Output')]),
-        h('pre', { className: ['hp-term-body'], tabIndex: 0 }, outputLines(code.value)),
+    node('figure', { className: ['wb-term', 'not-content'] }, [
+      h('div', { className: ['wb-term-result'] }, [
+        h('p', { className: ['wb-term-result-label'] }, [t('Output')]),
+        h('pre', { className: ['wb-term-body'], tabIndex: 0 }, outputLines(code.value)),
       ]),
     ]),
   );
@@ -256,17 +260,17 @@ export function editor(code: Code, path: string): RootContent {
   const body: Code = { ...code, value: code.value.split('\n').slice(1).join('\n').replace(/^\n+/, '') };
   return node(
     'figure',
-    { className: ['hp-editor', 'not-content'], role: 'group', ariaLabel: path },
+    { className: ['wb-editor', 'not-content'], role: 'group', ariaLabel: path },
     [
       node(
         'div',
-        { className: ['hp-editor-pane'] },
+        { className: ['wb-editor-pane'] },
         [
-          node('div', { className: ['hp-editor-tabs'] }, [
-            h('span', { className: ['hp-editor-tab'], dataType: fileType(file) }, [t(file)]),
+          node('div', { className: ['wb-editor-tabs'] }, [
+            h('span', { className: ['wb-editor-tab'], dataType: fileType(file) }, [t(file)]),
           ]),
-          ...(parts.length ? [node('p', { className: ['hp-editor-path'] }, [...crumbs, h('b', {}, [t(file)])])] : []),
-          node('div', { className: ['hp-editor-body'] }, [body], false),
+          ...(parts.length ? [node('p', { className: ['wb-editor-path'] }, [...crumbs, h('b', {}, [t(file)])])] : []),
+          node('div', { className: ['wb-editor-body'] }, [body], false),
         ],
         false,
       ),

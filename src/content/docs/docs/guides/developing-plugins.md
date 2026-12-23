@@ -3,7 +3,7 @@ title: Developing plugins
 description: "Build a HappyView plugin: its manifest, the exports each plugin type provides, and the host functions it imports."
 ---
 
-A HappyView plugin is a WebAssembly module with a `manifest.json`. For installing and configuring plugins, see the [Plugins guide](/docs/guides/plugins). [Plugin SDK](/docs/reference/plugin-sdk) in the reference has every manifest field, capability, host function and limit, and how to publish to the registry.
+A HappyView plugin is a WebAssembly module with a `manifest.json`. For installing and configuring plugins, see the [Plugins guide](/docs/guides/plugins). [Plugin SDK](/docs/reference/plugin-sdk) in the reference has every manifest field, capability, host function, and limit, and how to publish to the registry.
 
 The [plugins](https://github.com/happyproto/plugins) repository has worked examples of every plugin type.
 
@@ -43,7 +43,7 @@ Each plugin has a `manifest.json` that describes its metadata:
 | `api_version`      | Plugin API version. Must be `"2"`; the loader refuses anything older (see [Plugin types](#plugin-types)) |
 | `description`      | Brief description shown during install                |
 | `icon_url`         | Optional icon URL                                     |
-| `plugin_type`      | `auth`, `library` or `interpreter`; see [Plugin types](#plugin-types) |
+| `plugin_type`      | `auth`, `library`, or `interpreter`; see [Plugin types](#plugin-types) |
 | `namespace`        | A library's name in `require`; see [Library plugins](#library-plugins) |
 | `wasm_file`        | WASM binary filename (default: `plugin.wasm`)         |
 | `capabilities`     | Every capability the module's imports need; see [Capabilities](#capabilities) |
@@ -60,7 +60,7 @@ Each `required_secrets` key is a full environment variable name: `PLUGIN_`, then
 
 ### Settings
 
-A plugin that needs configuration beyond secrets declares `settings`. Each one has a `key`, a `name` the dashboard shows, an optional `description`, a `type` and an optional `default`:
+A plugin that needs configuration beyond secrets declares `settings`. Each one has a `key`, a `name` the dashboard shows, an optional `description`, a `type`, and an optional `default`:
 
 ```json
 "settings": [
@@ -80,7 +80,7 @@ A plugin that needs configuration beyond secrets declares `settings`. Each one h
 | `list`   | A list of strings, up to 1000 |                              |
 | `enum`   | One of `options`              | `options`, required          |
 
-A key is lowercase letters, digits and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 64 settings. The loader refuses a manifest with a repeated key, an `enum` without options, a `min` above its `max`, or a default its own type doesn't allow.
+A key is lowercase letters, digits, and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 64 settings. The loader refuses a manifest with a repeated key, an `enum` without options, a `min` above its `max`, or a default its own type doesn't allow.
 
 The operator sets values on the plugin's page in the dashboard, or with [`PUT /admin/plugins/{id}/settings`](/docs/reference/admin/plugins#update-plugin-settings). The plugin reads them with `host::settings()` (the `host_settings_get` import), which needs no capability. It answers one entry for every declared setting: the operator's value, or the default, or `null` for a setting with neither. It reads on every call, so a change reaches a running plugin the next time it asks.
 
@@ -98,7 +98,7 @@ When a setting isn't flexible enough, a plugin can declare a plugin hook: a trig
 ]
 ```
 
-A name is lowercase letters, digits and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 32 plugin hooks, none twice.
+A name is lowercase letters, digits, and `_`, starts with a letter, and is at most 64 characters. A plugin declares at most 32 plugin hooks, none twice.
 
 The operator writes an ordinary script whose trigger is `hook:<plugin id>/<name>`, which in a project is the file `src/hooks/<plugin id>/<name>.<ext>`. The plugin runs it with `host::hook_call(name, input)` (the `host_hook_call` import), which needs no capability. It answers `Ok(Some(value))` with what the script's `handle` returned, or `Ok(None)` when no script has that trigger, so the plugin should fall back to sensible behaviour. A plugin can call only the plugin hooks its own manifest declares.
 
@@ -108,7 +108,7 @@ Renaming or removing a plugin hook leaves the operator's scripts on it behind. T
 
 ### Lexicons and record scripts
 
-A plugin can ship the lexicons it works with. List each document under `lexicons`, and HappyView stores it when the plugin is installed, updated or reloaded, and again at boot. A record lexicon is indexed, and when the installer may start a backfill, its backfill starts too. A plugin ships at most 64 lexicons, each with an `id` and none twice.
+A plugin can ship the lexicons it works with. List each document under `lexicons`, and HappyView stores it when the plugin is installed, updated, or reloaded, and again at boot. A record lexicon is indexed, and when the installer may start a backfill, its backfill starts too. A plugin ships at most 64 lexicons, each with an `id` and none twice.
 
 ```json
 "lexicons": [
@@ -136,9 +136,9 @@ When a new version stops shipping a lexicon, HappyView doesn't hand it to the op
 
 `record_scripts:named` also covers the plugin's shipped entries, so a plugin declaring it needs no `record_scripts:shipped`.
 
-The operator consents to each capability, to the collections listed under the first two, to the hosts in `allowed_hosts`, and to each lexicon the plugin ships. An update, reload or channel switch that adds any of these asks again. Hosts are compared as written, after lowercasing, so any change other than case asks again. A plugin installed from a URL is fetched from it again at boot, and if its manifest there asks for more, the plugin runs with only what was accepted until the operator reloads it and accepts the rest. One that can't start with only that isn't loaded until then. A lexicon a new version stops shipping is no longer covered as a shipped one. The script keeps running on it only if the new version still lists it, which makes it a named entry, or uses `"*"`.
+The operator consents to each capability, to the collections listed under the first two, to the hosts in `allowed_hosts`, and to each lexicon the plugin ships. An update, reload, or channel switch that adds any of these asks again. Hosts are compared as written, after lowercasing, so any change other than case asks again. A plugin installed from a URL is fetched from it again at boot, and if its manifest there asks for more, the plugin runs with only what was accepted until the operator reloads it and accepts the rest. One that can't start with only that isn't loaded until then. A lexicon a new version stops shipping is no longer covered as a shipped one. The script keeps running on it only if the new version still lists it, which makes it a named entry, or uses `"*"`.
 
-On each create, update and delete in a covered collection, HappyView runs the plugin's script before the operator's `record.*` script. That includes a collection whose lexicon the operator owns. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}` or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order.
+On each create, update, and delete in a covered collection, HappyView runs the plugin's script before the operator's `record.*` script. That includes a collection whose lexicon the operator owns. The script answers `{"decision": "proceed"}`, `{"decision": "skip"}`, or `{"decision": "replace", "record": {...}}`. A skip ends there: the operator's script doesn't run, and the record isn't stored or, for a delete, isn't deleted. A replaced record is what the operator's script receives and what's stored unless that script changes it again. A replace on a delete counts as proceed. When several plugins handle one collection, they run in plugin id order.
 
 A script that fails is retried like an operator's record script. If it fails every time, the event is stored as a [dead letter](/docs/guides/event-logs#dead-letters) naming the plugin, and the event goes on as if that script hadn't run. That's true for deletes as well. Retrying the dead letter runs the scripts again from that plugin's on, then the operator's, with the record as that plugin received it. Scripts after the failed one ran on the first attempt and run again on the retry, so keep any side effects they have safe to repeat. If the retry skips a record that was stored, the record is removed only while it's still what that plugin received; one a later script changed stays.
 
@@ -182,7 +182,7 @@ An `interpreter` manifest names its language and the file extensions it runs:
 
 | Field | Description |
 | --- | --- |
-| `language_id` | The language's name, stored as each script's `script_type`. Lowercase letters, digits, `-` and `_`, starting with a letter. Two installed interpreters cannot share one |
+| `language_id` | The language's name, stored as each script's `script_type`. Lowercase letters, digits, `-`, and `_`, starting with a letter. Two installed interpreters cannot share one |
 | `extensions` | The file extensions this interpreter runs in a project's `src/`, without the dot. Each is 1 to 16 lowercase letters or digits, none may be `json` (lexicons use it), and none may be listed twice |
 
 A file in a project's `src/` with one of these extensions belongs to this interpreter, which checks it when the project builds and runs it when it is a script. Two installed interpreters cannot claim the same extension: installing the second is refused with `files ending in .<ext> are already run by interpreter '<id>'`. A manifest with no `extensions` claims its older `file_extension` field instead, if it has one.
@@ -197,7 +197,7 @@ An interpreter can hand HappyView a prepared form of a script, typically bytecod
 | --- | --- |
 | `prepare` | `true` asks for an `artifact` beside the verdict. Absent means a plain check |
 | `chunk_name` | The name to give the chunk. For a project file it is the path from the project root, such as `src/lib/format.lua`. Absent means `script` |
-| `role` | `handler`, `module` or `test`. Only a `handler` must define `handle`. Absent means `handler` |
+| `role` | `handler`, `module`, or `test`. Only a `handler` must define `handle`. Absent means `handler` |
 
 `validate` answers with `valid` and `errors`, and may add `artifact` and `imports`:
 
@@ -237,7 +237,7 @@ Keep a script-facing `load` text-only. Bytecode reaches the interpreter only fro
 
 `happyview test` hands each `*.test.<ext>` file to the interpreter that claims `<ext>`, as a run of kind `test`. The project-author side is in the [testing guide](/docs/getting-started/testing).
 
-An interpreter that runs test files declares `script:test` beside `script:host`. The imports below need it, and a module that imports any of them without declaring it is refused at load. A host that predates test runs has no such imports, so a plugin built against them loads only on a host that has them. The SDK wrappers are `host::test_trigger`, `host::test_mock`, `host::test_calls`, `host::test_pds_writes` and `host::test_report`, and the request and response types are in `happyview_plugin_sdk::wire`.
+An interpreter that runs test files declares `script:test` beside `script:host`. The imports below need it, and a module that imports any of them without declaring it is refused at load. A host that predates test runs has no such imports, so a plugin built against them loads only on a host that has them. The SDK wrappers are `host::test_trigger`, `host::test_mock`, `host::test_calls`, `host::test_pds_writes`, and `host::test_report`, and the request and response types are in `happyview_plugin_sdk::wire`.
 
 ##### What `execute` receives
 
@@ -250,7 +250,7 @@ A test file's `ExecuteInput` differs from a handler's in these fields:
 | `chunk_name` | The file's path from the project root, such as `src/lib/format.test.lua` |
 | `input` | `null` |
 | `context.trigger` | `test:<path>`, the same path |
-| `context` | No `caller_did`, `has_pds_auth` is `false`, and there is no `job`, `method`, `collection`, `params` or `space`. `env` is the project's `.env.test` |
+| `context` | No `caller_did`, `has_pds_auth` is `false`, and there is no `job`, `method`, `collection`, `params`, or `space`. `env` is the project's `.env.test` |
 | `limits.instructions` | `null`. A test file has no instruction budget; HappyView stops a file whose own code runs past 60 seconds of guest time, and time spent inside an import is not counted |
 | `libraries` | As for any run |
 
@@ -268,9 +268,9 @@ Each of the five test imports takes a JSON request and answers the usual `{"ok":
 | `host_test_pds_writes` | `{}` | `[TestPdsWrite]`: `[{action, repo, collection, rkey, record?, cid?}]`, `record` and `cid` absent for a delete |
 | `host_test_report` | `TestReport`: `{path, name, status, message?, file?, line?, duration_ms}` | `null` |
 
-`TestTrigger.kind` is one of `query`, `procedure`, `record_create`, `record_update`, `record_delete`, `job` and `label`. `target` is the method's NSID, the record's collection, the job type or the label's subject URI. `input` is the query's parameters, the procedure's body, the record, the job's input, or the label's `{val, src?, neg?, cts?, exp?}`. `did` is a record's author and `rkey` its record key. `as` is the DID the trigger is forged as.
+`TestTrigger.kind` is one of `query`, `procedure`, `record_create`, `record_update`, `record_delete`, `job`, and `label`. `target` is the method's NSID, the record's collection, the job type, or the label's subject URI. `input` is the query's parameters, the procedure's body, the record, the job's input, or the label's `{val, src?, neg?, cts?, exp?}`. `did` is a record's author and `rkey` its record key. `as` is the DID the trigger is forged as.
 
-`TestReport.status` is `pass`, `fail` or `skip`. `name` is the test's full name with its `describe` blocks joined by ` > `. `file` and `line` place a failing assertion, which may be in a module the test file required, and `message` says what failed. HappyView sets `path` to the file being run whatever you send, so `""` is fine.
+`TestReport.status` is `pass`, `fail`, or `skip`. `name` is the test's full name with its `describe` blocks joined by ` > `. `file` and `line` place a failing assertion, which may be in a module the test file required, and `message` says what failed. HappyView sets `path` to the file being run whatever you send, so `""` is fine.
 
 ##### What a trigger answers
 
@@ -279,11 +279,11 @@ Every kind answers `{status, body}`. A handler that fails is not an import error
 | Kind | `status` | `body` |
 | --- | --- | --- |
 | `query`, `procedure` | The HTTP status of the response | The response's JSON. A body that is not JSON is a string, and an empty one is `null` |
-| `record_create`, `record_update`, `record_delete` | `200`, or `500` when a script failed or the outcome is `errored`, `unavailable` or `invalid` | `{outcome, uri, cid, errors}`. `outcome` is `matched`, `skipped`, `schema_event`, `errored`, `unavailable` or `invalid`; `cid` is `null` for a delete; `errors` lists each failed script's message |
+| `record_create`, `record_update`, `record_delete` | `200`, or `500` when a script failed or the outcome is `errored`, `unavailable`, or `invalid` | `{outcome, uri, cid, errors}`. `outcome` is `matched`, `skipped`, `schema_event`, `errored`, `unavailable`, or `invalid`; `cid` is `null` for a delete; `errors` lists each failed script's message |
 | `job` | `200` when the job completed, `500` otherwise | `{id, status, result, error, progress}`, the job's row after its one run |
 | `label` | `200`, or `500` when the label script failed or the label could not be stored | `{applied, errors}`. `applied` is the label as stored, or `null` |
 
-**What clears and what persists.** Each test file gets its own database and its own record of calls, writes, mocks and reports. Within a file, `host_test_report` clears the recorded library calls and PDS writes, so each test starts with none. Mocks are not cleared: one lasts for the rest of the file, until the same namespace is mocked again, which replaces it and restarts its lists.
+**What clears and what persists.** Each test file gets its own database and its own record of calls, writes, mocks, and reports. Within a file, `host_test_report` clears the recorded library calls and PDS writes, so each test starts with none. Mocks are not cleared: one lasts for the rest of the file, until the same namespace is mocked again, which replaces it and restarts its lists.
 
 `responses` maps each method name to the answer for its calls:
 
@@ -329,13 +329,13 @@ The input is already parsed, so an interpreter only renders:
 | Field | Holds |
 | --- | --- |
 | `libraries` | Each installed library's `namespace` and its surface as a `TypedSurface` |
-| `lexicons` | Each project lexicon's `nsid`, `kind`, and its `main` def (`params`, `input`, `output` or `record`) plus every other def by name |
+| `lexicons` | Each project lexicon's `nsid`, `kind`, and its `main` def (`params`, `input`, `output`, or `record`) plus every other def by name |
 | `ctx` | The `ctx` object per script kind: `query`, `procedure`, `record`, `label`, `job`, `test` |
 | `events` | The `input` of a record-event script (its `record` is a type variable for the record lexicon) and of a label script |
 
 Every type is a `TypeExpr`. A `ref` names a library's named type, or a lexicon def as `nsid#name`; one that names nothing in the input should render as unknown. `ctx` holds the data HappyView sets; functions the interpreter adds itself, such as `ctx.job.progress`, are yours to declare.
 
-Return paths relative to your output directory, with `/`. A path that is absolute, uses `\` or `:`, has an empty, `.` or `..` segment, or is `manifest.json` fails the run. HappyView calls the export outside any script run and gives it 30 seconds. An interpreter without it is skipped.
+Return paths relative to your output directory, with `/`. A path that is absolute, uses `\` or `:`, has an empty, `.`, or `..` segment, or is `manifest.json` fails the run. HappyView calls the export outside any script run and gives it 30 seconds. An interpreter without it is skipped.
 
 ### Dependencies
 
@@ -382,7 +382,7 @@ A `library` plugin exports a callable API surface. Other plugins reach it throug
 | `call`              | `(ptr: u32, len: u32) -> i64` | Dispatches one function call                                             |
 | `handle_record`     | `(ptr: u32, len: u32) -> i64` | Required when `record_scripts` isn't empty. Answers one record event; see [Lexicons and record scripts](#lexicons-and-record-scripts) |
 
-`handle_record`'s input is the event: `action` (`create`, `update` or `delete`), `uri`, `did`, `collection`, `rkey`, and `record`, which a delete leaves out. It runs with no caller.
+`handle_record`'s input is the event: `action` (`create`, `update`, or `delete`), `uri`, `did`, `collection`, `rkey`, and `record`, which a delete leaves out. It runs with no caller.
 
 `call`'s input is a JSON envelope:
 
@@ -474,7 +474,7 @@ ApiSurface::new("happyview.db")
     .export(ApiExport::function("get").param("uri", "string", "AT URI").returns(json!("RecordEnvelope?")))
 ```
 
-A method on a constructor's object takes the same `description`, `params` and `returns` as an export, through `ApiMethod::lazy("where").param(...).returns(...)` and `ApiExport::method`. A lazy method that gives no `returns` returns the object it was called on.
+A method on a constructor's object takes the same `description`, `params`, and `returns` as an export, through `ApiMethod::lazy("where").param(...).returns(...)` and `ApiExport::method`. A lazy method that gives no `returns` returns the object it was called on.
 
 HappyView refuses to install a library whose surface does not parse, naming the export and the string: `library happyview-db describes itself wrongly: export 'get', returns: 'Recrd' names no type in this surface's types`. Check yours in the plugin's own tests:
 
@@ -489,7 +489,7 @@ Leaving something out is never an error: an export with no `returns` is typed as
 
 #### Naming
 
-A library's names reach a script as the surface spells them, in every language: `namespace`, export `name` and method names are all snake_case, so `save_local` is `record.save_local` in Lua, JavaScript and TypeScript alike. A namespace resolves by exact match, so a library published as `happyview.linked_repos` is loaded as `require("happyview.linked_repos")` or `import linkedRepos from "happyview.linked_repos"`.
+A library's names reach a script as the surface spells them, in every language: `namespace`, export `name`, and method names are all snake_case, so `save_local` is `record.save_local` in Lua, JavaScript, and TypeScript alike. A namespace resolves by exact match, so a library published as `happyview.linked_repos` is loaded as `require("happyview.linked_repos")` or `import linkedRepos from "happyview.linked_repos"`.
 
 #### Kinds and objects
 
@@ -594,11 +594,11 @@ With the SDK, these are `host::call_library_start` and `host::call_library_wait_
 
 - `database:read` permits `host_db_query` only, and only read-only statements: every statement must be a query whose body and every CTE are `SELECT`s. `WITH … INSERT/UPDATE/DELETE` and a data-modifying CTE (`WITH x AS (DELETE FROM t RETURNING uri) SELECT * FROM x`) count as writes and are rejected before they run.
 - `database:write` permits both imports for `INSERT`, `UPDATE`, `DELETE`, and, depending on the mode below, managing a plugin's own tables.
-- Both share the same protected-table guard as `happyview.sql`. It blocks `happyview_*` tables (and `_sqlx_migrations`) by default, except an allowlist of tables holding public indexed data: `happyview_records`, `happyview_record_refs`, `happyview_records_by_collection`, `happyview_labels`, `happyview_lexicons` and `happyview_jobs`. Space tables are blocked: a plugin reaches spaces through `happyview.spaces`, which applies each space's access rules for its caller. Secrets, tokens, auth/privilege state, trust config, and cryptographic key material stay blocked regardless of which database capability is declared.
+- Both share the same protected-table guard as `happyview.sql`. It blocks `happyview_*` tables (and `_sqlx_migrations`) by default, except an allowlist of tables holding public indexed data: `happyview_records`, `happyview_record_refs`, `happyview_records_by_collection`, `happyview_labels`, `happyview_lexicons`, and `happyview_jobs`. Space tables are blocked: a plugin reaches spaces through `happyview.spaces`, which applies each space's access rules for its caller. Secrets, tokens, auth/privilege state, trust config, and cryptographic key material stay blocked regardless of which database capability is declared.
 
 **How Postgres isolates plugin SQL.** On Postgres, plugin raw SQL runs under one of three modes (SQLite keeps the guard above). `GET /admin/database/status` reports which, as `plugin_sql_mode`, chosen at boot:
 
-- **`login-pool`** (strongest): plugin SQL runs on its own connection pool, logged in as an unprivileged `happyview_plugin` role, so its session user has no access to HappyView's own tables and no privileged role to switch back to. Set `PLUGIN_SQL_DATABASE_URL` to that role's connection string (same database) to enable it. In this mode a plugin may also create and manage **its own tables, functions, triggers, views, sequences and types in its own `happyview_plugin` schema**. Its objects are never on HappyView's search path, so they cannot affect HappyView's own queries. `SECURITY DEFINER`, untrusted procedural languages, operators, casts, aggregates, rules, extensions and event triggers stay refused, as do objects in any other schema and triggers on HappyView's tables.
+- **`login-pool`** (strongest): plugin SQL runs on its own connection pool, logged in as an unprivileged `happyview_plugin` role, so its session user has no access to HappyView's own tables and no privileged role to switch back to. Set `PLUGIN_SQL_DATABASE_URL` to that role's connection string (same database) to enable it. In this mode a plugin may also create and manage **its own tables, functions, triggers, views, sequences, and types in its own `happyview_plugin` schema**. Its objects are never on HappyView's search path, so they cannot affect HappyView's own queries. `SECURITY DEFINER`, untrusted procedural languages, operators, casts, aggregates, rules, extensions, and event triggers stay refused, as do objects in any other schema and triggers on HappyView's tables.
 - **`role`**: plugin SQL runs on the main connection, restricted per statement with `SET LOCAL ROLE` to a least-privileged role, plus a function allowlist. A plugin may use and manage its own tables, but not define functions or triggers (that needs the login pool). Enabled automatically when the HappyView database role can create the roles, or they are pre-provisioned.
 - **`parser-only`**: a fallback when neither of the above could be set up. The parser is the whole boundary: data statements only (no table DDL), a fixed function allowlist, and relations restricted to the `public` schema.
 
@@ -616,9 +616,9 @@ In every mode the parser refuses the `SET`/`RESET`-equivalent and session-state 
 Two things to know about these rules:
 
 - The function deny-list applies to the **statement text** only. A function body is a string the parser does not look inside, so in the login pool the database role, not the deny-list, is the boundary for whatever a plugin's own function does. That is by design (the role has no access to the protected tables), but don't rely on the deny-list reaching into function bodies.
-- All `database:write` plugins share one write role and the one `happyview_plugin` schema. There is no per-plugin isolation there: one plugin can read, change or drop another plugin's tables, functions and triggers. Keep anything sensitive out of plugin-owned tables.
+- All `database:write` plugins share one write role and the one `happyview_plugin` schema. There is no per-plugin isolation there: one plugin can read, change, or drop another plugin's tables, functions, and triggers. Keep anything sensitive out of plugin-owned tables.
 
-`happyview_records` and `happyview_record_refs` are views over HappyView's compact record tables. Reads work as they do on a table, including `json_extract(record, '$.field')` on SQLite and `record::jsonb->>'field'` on Postgres. Writes differ from a table's: upserts with `INSERT … ON CONFLICT` don't work, `RETURNING` gives back the values you supplied rather than the stored row, and writes on SQLite report 0 rows changed. Filtering on `uri` reads every row, so filter by `did`, `collection` and `rkey` instead. [Raw SQL on the record views](/docs/guides/database/database-setup#raw-sql-on-the-record-views) lists them all.
+`happyview_records` and `happyview_record_refs` are views over HappyView's compact record tables. Reads work as they do on a table, including `json_extract(record, '$.field')` on SQLite and `record::jsonb->>'field'` on Postgres. Writes differ from a table's: upserts with `INSERT … ON CONFLICT` don't work, `RETURNING` gives back the values you supplied rather than the stored row, and writes on SQLite report 0 rows changed. Filtering on `uri` reads every row, so filter by `did`, `collection`, and `rkey` instead. [Raw SQL on the record views](/docs/guides/database/database-setup#raw-sql-on-the-record-views) lists them all.
 
 **When record storage offers a raw read route.** An instance can keep some collections in external [record storage](/docs/guides/record-providers). When that storage offers a raw read route, reads of `happyview_records` and `happyview_record_refs` run there, not on the instance's own database:
 
@@ -631,9 +631,9 @@ Two things to know about these rules:
 
 ### Capabilities
 
-Every host function except `host_log`, `host_lexicon_get`, `host_allowed_hosts`, `host_settings_get`, `host_hook_call` and `host_script_panic` is gated by a capability. The loader reads the compiled module's import section and refuses to install a plugin whose imports are not all covered by declared capabilities, whatever its `plugin_type`. [Plugin SDK](/docs/reference/plugin-sdk#capabilities) lists every capability, its risk, what the operator is told and the host functions it unlocks.
+Every host function except `host_log`, `host_lexicon_get`, `host_allowed_hosts`, `host_settings_get`, `host_hook_call`, and `host_script_panic` is gated by a capability. The loader reads the compiled module's import section and refuses to install a plugin whose imports are not all covered by declared capabilities, whatever its `plugin_type`. [Plugin SDK](/docs/reference/plugin-sdk#capabilities) lists every capability, its risk, what the operator is told, and the host functions it unlocks.
 
-`network:request`, `network:request:defined`, and `network:request:unrestricted` are mutually exclusive, so declare exactly one. `network:request` requires a non-empty `allowed_hosts`; `network:request:unrestricted` requires `allowed_hosts` to be empty; `network:request:defined` also requires `allowed_hosts` to be empty, because its hosts come from the operator's plugin settings instead of the manifest. `allowed_hosts` entries, wherever they come from, are bare hostnames, optionally prefixed `*.` to allow subdomains, with no scheme, path, port or whitespace:
+`network:request`, `network:request:defined`, and `network:request:unrestricted` are mutually exclusive, so declare exactly one. `network:request` requires a non-empty `allowed_hosts`; `network:request:unrestricted` requires `allowed_hosts` to be empty; `network:request:defined` also requires `allowed_hosts` to be empty, because its hosts come from the operator's plugin settings instead of the manifest. `allowed_hosts` entries, wherever they come from, are bare hostnames, optionally prefixed `*.` to allow subdomains, with no scheme, path, port, or whitespace:
 
 ```json
 {
@@ -671,7 +671,7 @@ The app the caller signed in with must request an `rpc:` scope for each method, 
 
 `host_records_index_put`'s `did` is optional on the wire but required to succeed: the host has no default author for a row and rejects a spec without one.
 
-A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, a job created with `{ auth = true }`, or a query from a signed-in caller. That caller has to be the one who made the request, through an app's session or a sign-in to this instance; a service-auth caller's query gets no session. A query's session is read-only. `host_caller_get_session` and `host_caller_get_email` work from it, and every write (`host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob`, `host_caller_xrpc_procedure`, and `host_caller_pds_procedure`) fails with `NO_SESSION`. So does a job created with `{ auth = true }` or a caller assertion from a query. An anonymous query, a record script and a label script have no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
+A library receives the script's session only when the script runner that made the call holds the user's PDS session: a procedure script running with PDS auth, a job created with `{ auth = true }`, or a query from a signed-in caller. That caller has to be the one who made the request, through an app's session or a sign-in to this instance; a service-auth caller's query gets no session. A query's session is read-only. `host_caller_get_session` and `host_caller_get_email` work from it, and every write (`host_caller_create_record`, `host_caller_put_record`, `host_caller_delete_record`, `host_caller_upload_blob`, `host_caller_xrpc_procedure`, and `host_caller_pds_procedure`) fails with `NO_SESSION`. So does a job created with `{ auth = true }` or a caller assertion from a query. An anonymous query, a record script, and a label script have no session, and a declared-capability call from one fails with `NO_SESSION`. The exception is `host_caller_xrpc_query`, which needs no session at all, the same as `happyview.xrpc`'s `query`, which it backs. The [AT Protocol reads and attestation](#at-protocol-reads-and-attestation) imports below also need no session, since each acts on a DID, blob, URI, or record named in its own spec rather than on the caller's repo.
 
 A record write, put, or delete targets the caller's own repo, or the repo of the account the script is delegated to act for. Any other repo fails with `WRITABLE_REPO`, since a caller-acting write can never succeed against a repo the instance holds no credentials for.
 
@@ -707,7 +707,7 @@ A plugin declaring `atproto:read` or `attest:sign` can import the matching funct
 
 ### Linked repos and jobs
 
-A plugin declaring `linked_repos:use`, `jobs:create`, `jobs:read` or `jobs:read_any` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
+A plugin declaring `linked_repos:use`, `jobs:create`, `jobs:read`, or `jobs:read_any` can import the matching function below. Each takes one JSON spec and returns the usual `{ok}`/`{error}` envelope:
 
 | Import | Capability | Spec → result |
 | --------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
@@ -722,13 +722,13 @@ A plugin declaring `linked_repos:use`, `jobs:create`, `jobs:read` or `jobs:read_
 | `host_jobs_get_any`               | `jobs:read_any`     | `{id}` → the job or `null` |
 | `host_jobs_list_any`              | `jobs:read_any`     | `{status?: [string], job_type?, limit?}` → jobs, newest first; `limit` defaults to 50, maximum 200, minimum 1 (0 is `BAD_INPUT`) |
 
-The plugin capability `jobs:read` is distinct from the operator permission of the same name (see [Permissions](/docs/guides/permissions)): it controls what a plugin can read, not what an operator can see in the dashboard. Job views never include `inherit_auth`, `api_client_id` or `dpop_key_id`.
+The plugin capability `jobs:read` is distinct from the operator permission of the same name (see [Permissions](/docs/guides/permissions)): it controls what a plugin can read, not what an operator can see in the dashboard. Job views never include `inherit_auth`, `api_client_id`, or `dpop_key_id`.
 
 No import needs a caller session, except `host_jobs_create` with `auth` set, which requires the runner to hold a DPoP session. `host_jobs_create` and `host_jobs_get` do need a caller DID, and answer `BAD_INPUT` without one.
 
 `host_jobs_create` can delay and retry the job. `delay_ms` holds the first run back by up to 30 days (2,592,000,000 ms). `max_retries`, from 0 to 25, retries a failed run that many times, and `backoff_ms`, from 1,000 to 21,600,000 (6 hours), sets the first retry's delay. Each later retry doubles the delay, up to 6 hours. Without `backoff_ms`, the first retry waits 30 seconds. Leave the fields out to run the job once, as soon as a worker is free.
 
-Errors reaching the guest: linked repos imports use `NOT_LINKED` (no grant for that DID), `SCOPE` (the grant's scopes don't cover the write), `NEEDS_REAUTH` (the grant needs re-authorization), `PDS_ERROR`, `FORBIDDEN`, `BAD_INPUT`, and `HOST_ERROR`. The jobs imports use `BAD_INPUT` (an invalid or reserved job type, a delay or retry setting out of range, a `limit` of 0, or a create or get with no caller DID), `FORBIDDEN` and `HOST_ERROR`. `host_jobs_create` also uses `NO_SESSION`, for `auth` set on a runner with no DPoP session.
+Errors reaching the guest: linked repos imports use `NOT_LINKED` (no grant for that DID), `SCOPE` (the grant's scopes don't cover the write), `NEEDS_REAUTH` (the grant needs re-authorization), `PDS_ERROR`, `FORBIDDEN`, `BAD_INPUT`, and `HOST_ERROR`. The jobs imports use `BAD_INPUT` (an invalid or reserved job type, a delay or retry setting out of range, a `limit` of 0, or a create or get with no caller DID), `FORBIDDEN`, and `HOST_ERROR`. `host_jobs_create` also uses `NO_SESSION`, for `auth` set on a runner with no DPoP session.
 
 `host_linked_repo_call` has no scope pre-check; the PDS enforces the token's actual scope.
 
@@ -848,20 +848,20 @@ In Lua, an empty table argument (`{}`) is encoded as a JSON object, the same con
 
 ### Using the SDK
 
-The `happyview-plugin-sdk` crate (`crates/happyview-plugin-sdk` in the HappyView repo) provides the allocator, the packed-`i64` calling convention, the JSON envelope and the `env` host imports, so a plugin doesn't implement them behind `extern "C"`. It is the plugin crate's only dependency.
+The `happyview-plugin-sdk` crate (`crates/happyview-plugin-sdk` in the HappyView repo) provides the allocator, the packed-`i64` calling convention, the JSON envelope, and the `env` host imports, so a plugin doesn't implement them behind `extern "C"`. It is the plugin crate's only dependency.
 
 - `library_plugin! { info: ..., surface: ..., call: ... }` generates the five ABI exports (`alloc`, `dealloc`, `plugin_info`, `get_api_surface`, `call`) from a `PluginInfo`, an `ApiSurface`-returning function, and a dispatch function. The `export_abi!` macro it builds on is also available directly for lower-level cases. [Plugin SDK](/docs/reference/plugin-sdk#macros) lists the macros for the other plugin types.
 - `host::*` gives typed, `Result`-returning wrappers over every host import, such as `host::http_request`, `host::allowed_hosts`, `host::settings`, `host::hook_call`, `host::kv_get`/`kv_set`/`kv_delete`, `host::get_secret`, `host::call_library`, `host::call_library_start`/`call_library_wait_any`, `host::library_surface`, `host::db_query`/`db_execute`, `host::lookup_record`, and `host::log`/`debug`/`info`/`warn`/`error`. A native (non-wasm32) build compiles the whole SDK, so a plugin's own logic is testable with `cargo test`; the host wrappers report `host::HostError::NotWasm` there instead of calling anything.
 - Only the imports a plugin actually calls end up in its compiled module; an unused `host::*` wrapper is dropped at link time, so the loader's import check sees exactly what the plugin uses.
-- `happyview_plugin_sdk::wire` holds every type that crosses the WASM boundary (`PluginInfo`, `ApiSurface`, `CallInput`, `HttpRequest`/`HttpResponse`, `TokenSet` and the rest). The host re-exports these rather than redefining them, so the two sides cannot drift. Plugins import them from `happyview_plugin_sdk::{PluginInfo, ...}` or `host::HttpRequest`.
+- `happyview_plugin_sdk::wire` holds every type that crosses the WASM boundary (`PluginInfo`, `ApiSurface`, `CallInput`, `HttpRequest`/`HttpResponse`, `TokenSet`, and the rest). The host re-exports these rather than redefining them, so the two sides cannot drift. Plugins import them from `happyview_plugin_sdk::{PluginInfo, ...}` or `host::HttpRequest`.
 
-The `happyview-http` plugin (outbound `get`/`post`/`put`/`patch`/`delete`/`head` through `host::http_request`) is the worked example. HappyView's test fixture at `tests/fixtures/sdk_http` is a close copy of it under its own id and namespace, with extra `allowed_hosts`, `settings` and `hook` exports for the SDK's own tests.
+The `happyview-http` plugin (outbound `get`/`post`/`put`/`patch`/`delete`/`head` through `host::http_request`) is the worked example. HappyView's test fixture at `tests/fixtures/sdk_http` is a close copy of it under its own id and namespace, with extra `allowed_hosts`, `settings`, and `hook` exports for the SDK's own tests.
 
 All plugins, including the standard libraries, live in the [plugins repository](https://github.com/happyproto/plugins) and consume `happyview-plugin-sdk` as an ordinary dependency. HappyView itself ships no plugins, only the SDK crate and, for its own tests, some small fixtures.
 
 ## Auth plugins
 
-An `auth` plugin links a user's account on another platform through OAuth, OpenID or an API key, and looks up its profile.
+An `auth` plugin links a user's account on another platform through OAuth, OpenID, or an API key, and looks up its profile.
 
 ### API endpoints
 
@@ -877,7 +877,7 @@ Apps reach an auth plugin through these public endpoints:
 | `POST /external-auth/{plugin}/connect`  | Connect with API key (for `api_key` auth type) |
 | `POST /external-auth/{plugin}/refresh`  | Refresh the caller's tokens if they have expired |
 
-`GET /external-auth/{plugin}/authorize?redirect_uri=...` returns `{"authorize_url", "state"}`. After the provider's callback, HappyView sends the user to `redirect_uri` with `auth=success`, or with `auth=error` and a `message`. The `redirect_uri` must be on the instance's own origin, or on an origin the calling app's API client registered: its client URI, a redirect URI or an allowed origin. A registered loopback origin (`localhost`, `127.0.0.1` or `[::1]`) matches on any port. Anything else gets a `400`.
+`GET /external-auth/{plugin}/authorize?redirect_uri=...` returns `{"authorize_url", "state"}`. After the provider's callback, HappyView sends the user to `redirect_uri` with `auth=success`, or with `auth=error` and a `message`. The `redirect_uri` must be on the instance's own origin, or on an origin the calling app's API client registered: its client URI, a redirect URI, or an allowed origin. A registered loopback origin (`localhost`, `127.0.0.1`, or `[::1]`) matches on any port. Anything else gets a `400`.
 
 `GET /external-auth/accounts` includes each link's `expires_at` (RFC 3339, or `null` for a token that never expires).
 
@@ -903,7 +903,7 @@ The host calls `refresh_tokens` on demand, when a stored token is within 60 seco
 
 ## Next steps
 
-- [Plugin SDK](/docs/reference/plugin-sdk): the manifest, capabilities, limits and publishing
+- [Plugin SDK](/docs/reference/plugin-sdk): the manifest, capabilities, limits, and publishing
 - [Official plugins repository](https://github.com/happyproto/plugins): ready-to-use plugins
 - [Plugins guide](/docs/guides/plugins): install and configure plugins
 - [API keys](/docs/guides/api-keys): authenticate programmatic access to admin endpoints

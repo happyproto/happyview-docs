@@ -17,11 +17,11 @@ Yes, by default. A record lexicon is indexed unless you set `indexed = false` fo
 
 ## Which languages can I write scripts in?
 
-Lua, JavaScript and TypeScript. Each runs in an interpreter plugin that you add to your project or instance; see [Languages](/docs/reference/scripts/languages).
+Lua, JavaScript, and TypeScript. Each runs in an interpreter plugin that you add to your project or instance; see [Languages](/docs/reference/scripts/languages).
 
 ## Can I write scripts in Rust?
 
-Not yet. Rust, Go and Zig are planned; see the [Roadmap](/docs/roadmap).
+Not yet. Rust, Go, and Zig are planned; see the [Roadmap](/docs/roadmap).
 
 ## What can a script do?
 

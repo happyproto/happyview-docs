@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "Admin API endpoints for previewing, installing, reloading and removing plugins, listing what the registry offers, and configuring plugin secrets and hosts."
+description: "Admin API endpoints for previewing, installing, reloading, and removing plugins, listing what the registry offers, and configuring plugin secrets and hosts."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -278,7 +278,7 @@ curl http://127.0.0.1:3000/admin/plugins -H "$AUTH"
 }
 ```
 
-`secrets_configured` is `true` if the plugin has no required secrets, or if a row exists for it in `happyview_plugin_configs`. `update_available`, `latest_version`, `latest_version_installable`, `latest_state` and `pending_releases` come from the cached registry listing; call `POST /admin/plugins/{id}/check-update` to refresh them. For a registry plugin, an update is offered when the channel it follows points at a version other than the installed one and that version may be installed. A plugin pinned to a version shows where its channel stands but is offered nothing. A plugin installed from a URL is offered nothing until it is attached to a registry project (see [Installing from a URL](/docs/guides/plugins#from-a-url)). Once attached, it follows its channel, but until its first install from the registry it is offered only a newer version. A version may be installed when its state is `active` or `deprecated`, the registry holds its files, and it isn't flagged suspect. When the channel moves to a version that may not be installed, `latest_version_installable` is `false` and `latest_state` says why; nothing is offered. `pending_releases` lists the installable releases on the channel's track (`latest` carries releases, `beta` and `alpha` their own prereleases) newer than the installed version, up to the channel's. The cache keeps every project an installed registry plugin follows, so a plugin whose project shares its name with another publisher's in the registry is still judged by its own.
+`secrets_configured` is `true` if the plugin has no required secrets, or if a row exists for it in `happyview_plugin_configs`. `update_available`, `latest_version`, `latest_version_installable`, `latest_state`, and `pending_releases` come from the cached registry listing; call `POST /admin/plugins/{id}/check-update` to refresh them. For a registry plugin, an update is offered when the channel it follows points at a version other than the installed one and that version may be installed. A plugin pinned to a version shows where its channel stands but is offered nothing. A plugin installed from a URL is offered nothing until it is attached to a registry project (see [Installing from a URL](/docs/guides/plugins#from-a-url)). Once attached, it follows its channel, but until its first install from the registry it is offered only a newer version. A version may be installed when its state is `active` or `deprecated`, the registry holds its files, and it isn't flagged suspect. When the channel moves to a version that may not be installed, `latest_version_installable` is `false` and `latest_state` says why; nothing is offered. `pending_releases` lists the installable releases on the channel's track (`latest` carries releases, `beta` and `alpha` their own prereleases) newer than the installed version, up to the channel's. The cache keeps every project an installed registry plugin follows, so a plugin whose project shares its name with another publisher's in the registry is still judged by its own.
 
 `loaded` is `false` for a plugin that's installed but not running, because it failed to load at boot or couldn't start with only what was accepted. Its summary comes from the manifest it was last installed or reloaded with: `capabilities` lists what that manifest declares, with no `required_by_imports`, and `beyond_consent` lists anything its source now asks for beyond that. Reload it to load it again, or remove it.
 
@@ -300,7 +300,7 @@ The body names the plugin by `url`, or by registry project:
 { "registry": { "did": "did:plc:mo7vq4jbioxwafy5zkcc3eux", "name": "happyview-lua", "channel": "latest" } }
 ```
 
-`channel` is `latest`, `beta` or `alpha` and defaults to `latest`; pass `version` instead to name one version. HappyView resolves the version and refuses one that may not be installed with `400 Bad Request`, naming its state and the publisher's reason. It then fetches the manifest and module from the registry and checks each against the CID the version names. Bytes that don't match are refused with a message naming both CIDs. A registry preview also returns `registry: { did, name, channel, version, version_uri, state }`.
+`channel` is `latest`, `beta`, or `alpha` and defaults to `latest`; pass `version` instead to name one version. HappyView resolves the version and refuses one that may not be installed with `400 Bad Request`, naming its state and the publisher's reason. It then fetches the manifest and module from the registry and checks each against the CID the version names. Bytes that don't match are refused with a message naming both CIDs. A registry preview also returns `registry: { did, name, channel, version, version_uri, state }`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -566,7 +566,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 
 - The manifest can't be fetched/parsed, the WASM can't be downloaded, `sha256` doesn't match, or `api_version` is unsupported.
 - Both or neither of `url` and `registry` were given, or `sha256` was given with `registry` (a registry plugin is checked against its CIDs).
-- `registry` names both a channel and a version, or a channel other than `latest`, `beta` or `alpha`.
+- `registry` names both a channel and a version, or a channel other than `latest`, `beta`, or `alpha`.
 - The registry version may not be installed, its files don't match their CIDs, or its manifest names a plugin other than the project.
 - The plugin's `dependencies` aren't satisfied: a dependency isn't installed, an installed dependency's version doesn't satisfy the requirement, installing would create a dependency cycle, or the manifest depends on itself. The error names the specific dependency graph problem.
 - The manifest doesn't declare a capability its compiled imports require, the same check `preview` surfaces as `capabilities.undeclared`.
@@ -761,7 +761,7 @@ A plugin that's installed but failed to load can still be removed, along with it
 
 ### Lexicons a plugin installed
 
-A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Keeping any needs `lexicons:create` as well, and removing any needs `lexicons:delete`, `records:delete-collection` and `records:delete`.
+A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Keeping any needs `lexicons:create` as well, and removing any needs `lexicons:delete`, `records:delete-collection`, and `records:delete`.
 
 ```sh
 curl -X DELETE "http://127.0.0.1:3000/admin/plugins/example-things?keep_lexicons=com.example.listThings&remove_lexicons=com.example.thing" -H "$AUTH"
@@ -840,7 +840,7 @@ When a new URL is provided, the stored `sha256` is cleared (the new version has 
 
 A plugin that recorded a publisher stays with it, and no URL can be checked against a publisher. A reload of such a plugin to a new URL is therefore refused with `409 Conflict`, and the installed version keeps running. Update it from the registry, or remove it and add it again from the URL. A plugin installed from a URL records no publisher and may be pointed at a new one.
 
-A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, a host for `network:request`, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections`, `accepted_hosts` and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
+A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, a host for `network:request`, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections`, `accepted_hosts`, and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
 
 A reload whose manifest now names another plugin id is refused with `400 Bad Request`. Add that plugin as a new one instead.
 
@@ -1016,7 +1016,7 @@ Requires `plugins:read`. Returns the hosts an operator has listed for a plugin d
 PUT /admin/plugins/{id}/allowed-hosts
 ```
 
-Requires `plugins:create`. Replaces the plugin's allowed hosts list. Entries are bare hostnames, optionally prefixed `*.` to allow subdomains, with no scheme, path, port or whitespace.
+Requires `plugins:create`. Replaces the plugin's allowed hosts list. Entries are bare hostnames, optionally prefixed `*.` to allow subdomains, with no scheme, path, port, or whitespace.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">

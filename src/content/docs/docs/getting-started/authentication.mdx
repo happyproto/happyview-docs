@@ -14,7 +14,7 @@ Your app's users call your XRPC endpoints under `/xrpc/`, and operators and auto
 | Anyone | XRPC queries | Nothing. The request is anonymous |
 | A signed-in user, through your app | XRPC queries and procedures | A DPoP session and an API client key |
 | You, in the dashboard | The admin API | The session cookie from signing in |
-| Scripts, CI and cron jobs | The admin API | An admin API key |
+| Scripts, CI, and cron jobs | The admin API | An admin API key |
 | hpy, or another app you allow | The admin API | A DPoP session granted `dev.happyview.adminFull` |
 
 ## Sign in to the dashboard
@@ -36,7 +36,7 @@ Your users sign in to your app, not to HappyView. Your app runs an atproto OAuth
 Every app that signs users in needs an API client. Open **API Clients** in the dashboard, under **Access**, and click **Create API Client**, or call `POST /admin/api-clients`. We give it:
 
 - a `name`;
-- your app's `client_id_url` (where its OAuth client metadata lives), `client_uri` and `redirect_uris`;
+- your app's `client_id_url` (where its OAuth client metadata lives), `client_uri`, and `redirect_uris`;
 - the `scopes` it may ask for. The default is `atproto`;
 - a `client_type`: `confidential` (the default) for a server that can keep a secret, or `public` for a browser app;
 - for a public client, its `allowed_origins`.
@@ -79,7 +79,7 @@ You only need this if you aren't using the SDK. The full protocol is in [OAuth](
 1. Your app asks HappyView for a DPoP key with `POST /oauth/dpop-keys`. A confidential client sends `X-Client-Key` and `X-Client-Secret`. A public client sends `X-Client-Key`, a matching `Origin`, and a PKCE `pkce_challenge` in the body. HappyView returns a `provision_id` and the private key.
 2. Your app runs OAuth with the user's PDS, signing its DPoP proofs with that key.
 3. Your app hands the tokens back with `POST /oauth/sessions`. The scope must include `atproto`, and every scope in it must be one the API client registered and the user's authorization server granted. HappyView confirms the grant by refreshing the session once, so send the `refresh_token` too and stop using your own copy afterwards. A public client also sends its `pkce_verifier`.
-4. From then on, each XRPC call carries `Authorization: DPoP <access token>`, a `DPoP` proof header and `X-Client-Key`.
+4. From then on, each XRPC call carries `Authorization: DPoP <access token>`, a `DPoP` proof header, and `X-Client-Key`.
 
 Because HappyView and your app hold the same key, HappyView can sign its own proofs and write to the user's PDS for them. Each device gets its own key and its own session.
 

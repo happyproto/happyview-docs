@@ -25,7 +25,7 @@ Only these three functions are available from the `os` library:
 - [`date`](https://lua.org/manual/5.4/manual.html#pdf-os.date)
 - [`difftime`](https://lua.org/manual/5.4/manual.html#pdf-os.difftime)
 
-Every other `os` function is absent, including `os.execute`, `os.remove`, `os.rename`, `os.exit`, `os.getenv` and `os.clock`.
+Every other `os` function is absent, including `os.execute`, `os.remove`, `os.rename`, `os.exit`, `os.getenv`, and `os.clock`.
 
 ## coroutine
 

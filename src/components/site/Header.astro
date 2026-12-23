@@ -1,0 +1,25 @@
+---
+// The site bar on every page: HappyView's logotype, the links, then search,
+// the theme, and on the docs the menu.
+import Logotype from '@happyview/design-system/astro/Logotype.astro';
+import SiteHeader from '@happyview/design-system/astro/SiteHeader.astro';
+import ThemeSwitch from '@happyview/design-system/astro/ThemeSwitch.astro';
+import logotype from '../../assets/logotype.svg?raw';
+import { THEME_KEY, currentLink, nav } from '../../site';
+
+interface Props {
+  path: string;
+  skipTo?: string;
+}
+
+const { path, skipTo } = Astro.props;
+---
+
+<SiteHeader links={[...nav]} current={currentLink(path)} skipTo={skipTo} wrapAt="50rem">
+  <Logotype slot="brand" svg={logotype} alt="HappyView" />
+  <Fragment slot="actions">
+    <slot name="search" />
+    <ThemeSwitch storageKey={THEME_KEY} />
+    <slot name="menu" />
+  </Fragment>
+</SiteHeader>

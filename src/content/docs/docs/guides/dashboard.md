@@ -35,7 +35,7 @@ Deleting a lexicon stops indexing its collection. For a record lexicon, the conf
 
 #### JSON editor
 
-The JSON editor validates against the atproto Lexicon v1 schema as you type, and requires the top-level `lexicon`, `id` and `defs.main`. It completes definition types (`record`, `query`, `procedure`, `subscription`), property types (`string`, `integer`, `boolean`, `ref`, `union`, `blob`, `cid-link`, etc.) and schema structure (`defs`, `main`, `properties`, `required`).
+The JSON editor validates against the atproto Lexicon v1 schema as you type, and requires the top-level `lexicon`, `id`, and `defs.main`. It completes definition types (`record`, `query`, `procedure`, `subscription`), property types (`string`, `integer`, `boolean`, `ref`, `union`, `blob`, `cid-link`, etc.), and schema structure (`defs`, `main`, `properties`, `required`).
 
 ### Records
 
@@ -43,29 +43,29 @@ Navigate to **Records** to browse all indexed atproto records. Pick a collection
 
 ### Spaces
 
-Navigate to **Spaces** to view the instance's [atproto spaces](/docs/guides/spaces). The page needs `spaces:read`, and appears only while the [space inspector](/docs/guides/spaces#moderating-spaces) is on. It lists each space's **Name**, **Type**, **Creator** and **Created** date. To open one account, enter its DID and click **Open account**.
+Navigate to **Spaces** to view the instance's [atproto spaces](/docs/guides/spaces). The page needs `spaces:read`, and appears only while the [space inspector](/docs/guides/spaces#moderating-spaces) is on. It lists each space's **Name**, **Type**, **Creator**, and **Created** date. To open one account, enter its DID and click **Open account**.
 
-A space's page shows its details, **Members** and **Collections**. With `spaces:inspect`, its **Records** card offers **Request access**. The **Request access** dialog asks for **Access to**, a **Reason** and a **Duration**, and **Grant access** opens the records. A banner then shows the reason and the time left, with **End access** to end it early.
+A space's page shows its details, **Members**, and **Collections**. With `spaces:inspect`, its **Records** card offers **Request access**. The **Request access** dialog asks for **Access to**, a **Reason**, and a **Duration**, and **Grant access** opens the records. A banner then shows the reason and the time left, with **End access** to end it early.
 
 An account's page lists the spaces it is a member of or writes to. Its **Records** card works the same way, for that account's records in every space. Every grant and every read under it is written to the [event log](/docs/guides/event-logs#space-events).
 
 ### Backfills
 
-Navigate to **Backfills** to view and manage backfills. Click **New backfill** to start one for any record lexicon's collection. The table shows each backfill's collection, accounts, status and start time. Click a row to open **Backfill details**, with its **Source** (such as **Crawl**, **Replay** or **Network store**), its progress, and how its **Record scripts** ran. Progress updates in real time. A running backfill can be cancelled or paused from there: it shows "cancelling" while the worker finishes its current batch, then "cancelled". See [Backfill](/docs/guides/backfill) for how the process works.
+Navigate to **Backfills** to view and manage backfills. Click **New backfill** to start one for any record lexicon's collection. The table shows each backfill's collection, accounts, status, and start time. Click a row to open **Backfill details**, with its **Source** (such as **Crawl**, **Replay**, or **Network store**), its progress, and how its **Record scripts** ran. Progress updates in real time. A running backfill can be cancelled or paused from there: it shows "cancelling" while the worker finishes its current batch, then "cancelled". See [Backfill](/docs/guides/backfill) for how the process works.
 
 ### Jobs
 
-Navigate to **Jobs** to view [background jobs](/docs/getting-started/background-jobs), with their status, input, progress and result. The page needs `jobs:read`.
+Navigate to **Jobs** to view [background jobs](/docs/getting-started/background-jobs), with their status, input, progress, and result. The page needs `jobs:read`.
 
 ### Dead Letters
 
-Navigate to **Dead Letters** to view record and label events whose script failed every attempt. Each entry shows the URI, the action, the error, the number of attempts and the record. You can **Retry**, **Re-index** or **Dismiss** selected entries or everything matching the filter. The sidebar badge shows the count of unresolved dead letters. See [Dead letters](/docs/guides/event-logs#dead-letters).
+Navigate to **Dead Letters** to view record and label events whose script failed every attempt. Each entry shows the URI, the action, the error, the number of attempts, and the record. You can **Retry**, **Re-index**, or **Dismiss** selected entries or everything matching the filter. The sidebar badge shows the count of unresolved dead letters. See [Dead letters](/docs/guides/event-logs#dead-letters).
 
 ## Access
 
 ### Users
 
-Navigate to **Users** to manage who can access the admin API and dashboard. You can add operators by DID, assign permissions individually or via a template (**Viewer**, **Maintainer**, **Manager** or **Full Access**), and remove them. The operator with superadmin is marked **Owner** and has every permission; **Transfer Ownership** moves it to another operator. See [Permissions](/docs/guides/permissions) for what each permission grants.
+Navigate to **Users** to manage who can access the admin API and dashboard. You can add operators by DID, assign permissions individually or via a template (**Viewer**, **Maintainer**, **Manager**, or **Full Access**), and remove them. The operator with superadmin is marked **Owner** and has every permission; **Transfer Ownership** moves it to another operator. See [Permissions](/docs/guides/permissions) for what each permission grants.
 
 ### Linked Repos
 
@@ -83,19 +83,19 @@ Register and manage API clients. Each client gets an `hvc_…` client key and `h
 
 ### Scripts
 
-Navigate to **Scripts** to list, create and edit the instance's scripts. A row is marked when no installed interpreter can run it. A script that still reads v2 globals offers **Migrate**; see [Migrating scripts to v3](/docs/guides/migrating-scripts). A script's own page shows one line about its last hour, such as "Last hour: 12,400 runs · p95 3.1 ms · 0 errors", which links to its graphs on [Script performance](#script-performance). The line also counts timeouts when there were any. It's hidden when the script hasn't run in the last hour, and needs `metrics:read`.
+Navigate to **Scripts** to list, create, and edit the instance's scripts. A row is marked when no installed interpreter can run it. A script that still reads v2 globals offers **Migrate**; see [Migrating scripts to v3](/docs/guides/migrating-scripts). A script's own page shows one line about its last hour, such as "Last hour: 12,400 runs · p95 3.1 ms · 0 errors", which links to its graphs on [Script performance](#script-performance). The line also counts timeouts when there were any. It's hidden when the script hasn't run in the last hour, and needs `metrics:read`.
 
-The Lua editor offers completion, hover and signature help from the declarations the interpreter provides, so it covers the libraries installed on the instance. See [Scripts](/docs/getting-started/scripts) for how a script is written.
+The Lua editor offers completion, hover, and signature help from the declarations the interpreter provides, so it covers the libraries installed on the instance. See [Scripts](/docs/getting-started/scripts) for how a script is written.
 
 ### Script performance
 
 Navigate to **Script performance** to see how often each script runs, how long it takes, and how much of that time is the script's own. The page needs `metrics:read`, which every template holds.
 
-The **1h**, **24h**, **7d** and **30d** buttons pick the window. The first two are held in memory and cover this instance's runs alone. They're saved once a minute, so a restart reloads the last day. The other two are read from the database and summed over every instance sharing it. Stored metrics are kept for as long as event logs (`event_log_retention_days`, 30 days by default), and the page says so when that is shorter than the window.
+The **1h**, **24h**, **7d**, and **30d** buttons pick the window. The first two are held in memory and cover this instance's runs alone. They're saved once a minute, so a restart reloads the last day. The other two are read from the database and summed over every instance sharing it. Stored metrics are kept for as long as event logs (`event_log_retention_days`, 30 days by default), and the page says so when that is shorter than the window.
 
 - **Scripts** lists each script with its **Kind** and **Source** (**Project file** or **Dashboard**), **Runs**, **p50**, **p95**, **Max**, **Errors**, **Timeouts**, **Memory peak**, and **Code · host**. **Code · host** is the mean time in the script's own code, then waiting on the host calls it made. It holds up to 1,024 scripts, and the page counts any more that weren't recorded.
 - Clicking a script opens its detail: the same figures, **Instructions per run**, graphs over the window, and **Where a run’s time goes**.
-- **Record pipeline** lists what each record costs on its way in, by collection: **Records**, **Rate**, **p50**, **p95**, **Script vs platform**, **Stage means**, **Failed**, **Timeouts** and **Dead-lettered**.
+- **Record pipeline** lists what each record costs on its way in, by collection: **Records**, **Rate**, **p50**, **p95**, **Script vs platform**, **Stage means**, **Failed**, **Timeouts**, and **Dead-lettered**.
 
 Setting `script_metrics_enabled` to `false` stops recording new runs, and the page shows a warning. What was recorded stays until it leaves its window.
 
@@ -113,7 +113,7 @@ Configure labeler subscriptions for content labeling. See [Labelers](/docs/guide
 
 Configure instance-level settings:
 
-- **Instance Identity**: the instance's name, URI, logo, terms of service and privacy policy, shown on OAuth authorization screens.
+- **Instance Identity**: the instance's name, URI, logo, terms of service, and privacy policy, shown on OAuth authorization screens.
 - **Data Retention**: how long a finished backfill's details are kept.
 - **Backfill Performance**: the concurrency of a backfill.
 - **Scripts**: **Instruction limit** and **Script wall clock (seconds)**.
@@ -140,7 +140,7 @@ Set the rules that publish your lexicons to the network. See [Publishing lexicon
 
 ### OAuth Keys
 
-List, rotate and revoke the keys the instance signs OAuth requests with. See [OAuth keys](/docs/reference/admin/oauth-keys).
+List, rotate, and revoke the keys the instance signs OAuth requests with. See [OAuth keys](/docs/reference/admin/oauth-keys).
 
 ### XRPC Proxy
 
@@ -162,7 +162,7 @@ Turn feature flags on or off for your instance, such as `feature.spaces_enabled`
 
 ## About
 
-The **About** page shows the current HappyView version and instance configuration: public URL, database backend, Jetstream URL, relay URL, and PLC directory URL. It also shows the Jetstream connection's protocol, host, compression and lag.
+The **About** page shows the current HappyView version and instance configuration: public URL, database backend, Jetstream URL, relay URL, and PLC directory URL. It also shows the Jetstream connection's protocol, host, compression, and lag.
 
 ## Next steps
 

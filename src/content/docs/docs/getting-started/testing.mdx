@@ -17,7 +17,7 @@ Test files run in the same interpreter plugins as your scripts. An interpreter b
 
 A test file is any file under `src/` named `*.test.<ext>`, where `<ext>` is an extension an installed interpreter claims. For example, `src/lib/format.test.lua` tests `src/lib/format.lua`. A test file can sit anywhere under `src/`, next to the code it tests.
 
-A test file defines no `handle`. It declares tests, and each test passes, fails or is skipped. Lua uses busted-style globals: `describe`, `it`, `pending`, `before_each`, `after_each` and `assert`. JavaScript and TypeScript use Vitest-style functions imported from `internal.test`: `describe`, `it`, `it.skip`, `beforeEach`, `afterEach` and `expect`.
+A test file defines no `handle`. It declares tests, and each test passes, fails, or is skipped. Lua uses busted-style globals: `describe`, `it`, `pending`, `before_each`, `after_each`, and `assert`. JavaScript and TypeScript use Vitest-style functions imported from `internal.test`: `describe`, `it`, `it.skip`, `beforeEach`, `afterEach`, and `expect`.
 
 Let's start with a module. This test assumes `src/lib/format.lua` (or `.js`, `.ts`) exports a `shout` function, and checks it directly, without firing anything:
 
@@ -79,7 +79,7 @@ describe("format.shout", () => {
 
 A test file imports the project's own modules by a path relative to itself, as a script does.
 
-The Lua assertions are `assert(value, message)`, `assert.are.equal`, `assert.are.same` (deep), `assert.is_true`, `assert.is_false`, `assert.is_nil` and `assert.has_error`. The JavaScript and TypeScript matchers are `toBe`, `toEqual`, `toBeTruthy`, `toBeNull`, `toContain`, `toMatchObject` and `toThrow`, plus `.resolves` and `.rejects` for a promise.
+The Lua assertions are `assert(value, message)`, `assert.are.equal`, `assert.are.same` (deep), `assert.is_true`, `assert.is_false`, `assert.is_nil`, and `assert.has_error`. The JavaScript and TypeScript matchers are `toBe`, `toEqual`, `toBeTruthy`, `toBeNull`, `toContain`, `toMatchObject`, and `toThrow`, plus `.resolves` and `.rejects` for a promise.
 
 ## Run the tests
 
@@ -216,11 +216,11 @@ The triggers are named in snake case in Lua and camel case in JavaScript and Typ
 | `record_update(collection, opts)` | `recordUpdate` | The same, for an update. Needs `opts.rkey` | As above |
 | `record_delete(collection, opts)` | `recordDelete` | The same, for a delete. Needs `opts.rkey` | As above |
 | `job(type, input, opts)` | `job` | Creates a job of that type and runs its script once, to the end | `id`, `status`, `result`, `error`, `progress` |
-| `label(uri, label)` | `label` | Applies a label to `uri` and runs the label script. `label` is `val`, with optional `src`, `neg`, `cts` and `exp` | `applied`, `errors` |
+| `label(uri, label)` | `label` | Applies a label to `uri` and runs the label script. `label` is `val`, with optional `src`, `neg`, `cts`, and `exp` | `applied`, `errors` |
 
 A few details:
 
-- The record triggers take `record`, `did`, `rkey` and `as` in `opts`. The author is `did`, else `as`, else `did:plc:test`. The collection needs an indexed record lexicon in the project, or the call raises an error.
+- The record triggers take `record`, `did`, `rkey`, and `as` in `opts`. The author is `did`, else `as`, else `did:plc:test`. The collection needs an indexed record lexicon in the project, or the call raises an error.
 - A record or label script that fails sets `status` to `500`, with the error in `errors`. A test run tries a failed script once. It doesn't retry.
 - A job trigger's `status` is `200` when the job completed and `500` otherwise.
 - No job worker runs during a test, so a job that a script queues stays pending. `job` doesn't run that queued job: it creates a new job of the type you name and runs it. To test a job script, fire `job` with the type and input the script would have queued.
@@ -231,7 +231,7 @@ A few details:
 
 ## Act as a user
 
-`as` sets the caller a trigger runs as: `{ as = "did:plc:alice" }` in Lua, `{ as: "did:plc:alice" }` in JavaScript and TypeScript. `as` takes a DID. `query`, `procedure`, the record triggers and `job` accept it. `label` doesn't.
+`as` sets the caller a trigger runs as: `{ as = "did:plc:alice" }` in Lua, `{ as: "did:plc:alice" }` in JavaScript and TypeScript. `as` takes a DID. `query`, `procedure`, the record triggers, and `job` accept it. `label` doesn't.
 
 A forged caller only exists in a test run. HappyView honors it only when the request comes from the test harness, and nothing arriving over the network can claim one.
 
@@ -343,12 +343,12 @@ How mocks behave:
 
 ## What stands in for the outside world
 
-HappyView itself reaches no real network during a test run: no PLC directory, relay, Jetstream or telemetry collector.
+HappyView itself reaches no real network during a test run: no PLC directory, relay, Jetstream, or telemetry collector.
 
 - Each test file gets its own database. HappyView migrates one database at the start of the run, and each file starts from a fresh copy. Nothing one file writes is seen by another. The tests in one file share theirs and run in order.
 - Test files run in parallel, as many at a time as the machine has cores.
 - `ctx.env` comes from `.env.test` in the project root. `happyview test` never loads the project's `.env`, since that file holds a real instance's secrets. Setting `HAPPYVIEW_SCRIPT_ENV_FILE` in the environment overrides `.env.test`.
-- The PDS is in process. Writes made as the caller go to a PDS inside the test run. It answers `createRecord`, `putRecord`, `deleteRecord` and `uploadBlob` with real CIDs, and `501` to anything else. It refuses writes to another account's repo and doesn't check `swapRecord`. `pds_writes()` (`pdsWrites()`) returns the record writes the current test made.
+- The PDS is in process. Writes made as the caller go to a PDS inside the test run. It answers `createRecord`, `putRecord`, `deleteRecord`, and `uploadBlob` with real CIDs, and `501` to anything else. It refuses writes to another account's repo and doesn't check `swapRecord`. `pds_writes()` (`pdsWrites()`) returns the record writes the current test made.
 
 ## Time limits
 
@@ -362,7 +362,7 @@ HappyView itself reaches no real network during a test run: no PLC directory, re
 `--watch` runs the tests, then waits for changes and reruns:
 
 - A change to test files only reruns those files.
-- Any other change, to a script, a module, a lexicon or `happyview.toml`, reruns every test file.
+- Any other change, to a script, a module, a lexicon, or `happyview.toml`, reruns every test file.
 - A change to `happyview.toml` or `.env.test` is loaded before the rerun.
 - A save that breaks the build prints the error and keeps watching. The next save that builds reruns everything the broken saves touched.
 - A save made while tests are running waits for the run to finish.

@@ -771,7 +771,7 @@ curl -X POST http://127.0.0.1:3000/admin/service-entries/sync-plc -H "$AUTH"
 </TabItem>
 </Tabs>
 
-The operation keeps the DID's existing rotation keys, handles and services, and adds the instance's verification methods. Each service entry is written with `PUBLIC_URL` as its endpoint, and a service pointing at `PUBLIC_URL` that no longer has an entry is removed.
+The operation keeps the DID's existing rotation keys, handles, and services, and adds the instance's verification methods. Each service entry is written with `PUBLIC_URL` as its endpoint, and a service pointing at `PUBLIC_URL` that no longer has an entry is removed.
 
 Returns `400 Bad Request` if no identity is configured, the identity mode is not `did_plc`, or no DID is registered yet. Returns `500 Internal Server Error` if `TOKEN_ENCRYPTION_KEY` is not set.
 

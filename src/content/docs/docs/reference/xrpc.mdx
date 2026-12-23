@@ -5,7 +5,7 @@ description: "The XRPC endpoints an instance serves: fixed ones, and the queries
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-[XRPC](https://atproto.com/specs/xrpc) is the HTTP-based RPC protocol atproto uses. HappyView registers XRPC endpoints from your [lexicons](/docs/getting-started/lexicons), whether they come from a project, an upload or the network: query lexicons become `GET /xrpc/{method}` routes, procedure lexicons become `POST /xrpc/{method}` routes.
+[XRPC](https://atproto.com/specs/xrpc) is the HTTP-based RPC protocol atproto uses. HappyView registers XRPC endpoints from your [lexicons](/docs/getting-started/lexicons), whether they come from a project, an upload, or the network: query lexicons become `GET /xrpc/{method}` routes, procedure lexicons become `POST /xrpc/{method}` routes.
 
 A query or procedure is served by the [script](/docs/getting-started/scripts) attached to it. Without one, a query answers only a single-record lookup by `uri`, and every other call answers [`501`](#method-has-no-script).
 
@@ -219,7 +219,7 @@ curl http://127.0.0.1:3000/xrpc/app.bsky.actor.getProfile \
 </TabItem>
 </Tabs>
 
-**Response**: `200 OK`. `displayName`, `description`, `avatarURL` and `avatar` are left out when the profile doesn't have them. `avatar` is the avatar's blob reference, and `avatarURL` is a URL that fetches it from the user's PDS.
+**Response**: `200 OK`. `displayName`, `description`, `avatarURL`, and `avatar` are left out when the profile doesn't have them. `avatar` is the avatar's blob reference, and `avatarURL` is a URL that fetches it from the user's PDS.
 
 ```json
 {
@@ -668,7 +668,7 @@ When a script fails, the response is a `script_error` body:
 { "error": "script_error", "errorType": "runtime", "message": "attempt to index a nil value (local 't')", "method": "xyz.statusphere.getStatus", "line": 3, "file": "src/lib/format.lua" }
 ```
 
-`errorType` is `syntax`, `runtime`, `memory` or `missing_handle` with status `500`. It is `timeout` with status `408` when the script hit the instruction limit or the wall clock, both set in **System > General**.
+`errorType` is `syntax`, `runtime`, `memory`, or `missing_handle` with status `500`. It is `timeout` with status `408` when the script hit the instruction limit or the wall clock, both set in **System > General**.
 
 `line` is the script line that raised, or `null`. `file` is the project file `line` is in, relative to the project root: the script itself, or a local module it imported. It is `null` for a script saved through the dashboard, which has no file.
 

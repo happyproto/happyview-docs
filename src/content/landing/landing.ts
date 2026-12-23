@@ -14,7 +14,7 @@ export const hero = {
 	title: 'Write the lexicon. HappyView serves the API.',
 	// 25 words.
 	subline:
-		'An open-source AppView for atproto. Each query or procedure lexicon becomes an XRPC endpoint, a short Lua, JavaScript or TypeScript script answers it, and HappyView indexes your records.',
+		'An open-source AppView for atproto. Each query or procedure lexicon becomes an XRPC endpoint, a short Lua, JavaScript, or TypeScript script answers it, and HappyView indexes your records.',
 	ctas: {
 		primary: { label: 'Get started', href: '/docs/getting-started/installation' },
 		secondary: { label: 'View on GitHub', href: 'https://github.com/gamesgamesgamesgamesgames/happyview' },
@@ -42,7 +42,7 @@ export const sample = {
 		{ label: 'Script', path: 'src/lexicons/com/example/hello.lua', lang: 'lua', code: script },
 		{ label: 'happyview.toml', path: 'happyview.toml', lang: 'toml', code: toml },
 	] satisfies SampleTab[],
-	after: 'Change the script, save it and call it again: the new version answers, with no restart.',
+	after: 'Change the script, save it, and call it again: the new version answers, with no restart.',
 	// The sample runs `hpy`, which a visitor won't have yet.
 	needs: { label: 'Needs hpy, HappyProto’s CLI (beta)', href: '/docs/getting-started/installation' } satisfies Link,
 	// Not in the tabbed design. Here in case the page wants a fifth tab.
@@ -72,13 +72,13 @@ export const capabilities: Tile[] = [
 		href: '/docs/getting-started/queries-and-procedures',
 	},
 	{
-		title: 'Lua, JavaScript or TypeScript',
+		title: 'Lua, JavaScript, or TypeScript',
 		blurb: 'Each language is an interpreter plugin from the registry. Install the ones your scripts are written in.',
 		href: '/docs/getting-started/scripts',
 	},
 	{
 		title: 'React to the network',
-		blurb: 'Run a script when a record is created, updated, deleted or labeled, and backfill what came before.',
+		blurb: 'Run a script when a record is created, updated, deleted, or labeled, and backfill what came before.',
 		href: '/docs/getting-started/reacting-to-records',
 	},
 	{
@@ -93,7 +93,7 @@ export const capabilities: Tile[] = [
 	},
 	{
 		title: 'Tests run in process',
-		blurb: '`hpy happyview test` fires queries, procedures, record events and jobs at a test PDS and its own database.',
+		blurb: '`hpy happyview test` fires queries, procedures, record events, and jobs at a test PDS and its own database.',
 		href: '/docs/getting-started/testing',
 	},
 ]
@@ -117,10 +117,10 @@ export const hosting = {
 	selfHost: {
 		title: 'Self-host',
 		points: [
-			'MIT licensed. The source, issues and releases are on GitHub.',
+			'MIT licensed. The source, issues, and releases are on GitHub.',
 			'A single binary for macOS and Linux, or a Docker image.',
 			'SQLite or Postgres.',
-			'You run the server, TLS, upgrades and backups, and install the interpreters you need.',
+			'You run the server, TLS, upgrades, and backups, and install the interpreters you need.',
 		],
 		cta: { label: 'Self-host HappyView', href: '/docs/guides/self-hosting/docker' } satisfies Link,
 	},

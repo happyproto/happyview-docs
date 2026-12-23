@@ -1,12 +1,14 @@
 ---
 // The page shell for everything that isn't a docs page: the landing page and
-// the blog. Docs pages use Starlight's shell with the same tokens.
-import '@happyview/design-system/tokens.css';
-import '@happyview/design-system/components.css';
-import '../styles/focus.css';
-import '../styles/marketing.css';
-import SiteHeader from '../components/site/SiteHeader.astro';
-import SiteFooter from '../components/site/SiteFooter.astro';
+// the blog. Docs pages use Starlight's shell with the same header and footer.
+import '@happyview/design-system/happyui/dist/tokens.css';
+import '@happyview/design-system/happyui/base.css';
+import '@happyview/design-system/happyui/components.css';
+import '../styles/site.css';
+import RouterHead from '../components/RouterHead.astro';
+import Footer from '../components/site/Footer.astro';
+import Header from '../components/site/Header.astro';
+import SearchLink from '../components/site/SearchLink.astro';
 
 interface Props {
   title: string;
@@ -34,20 +36,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:image" content={new URL('/img/og.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
-    {/* The docs' theme picker stores its choice under this key; honour it
-        here too, so the site doesn't change theme between pages. */}
-    <script is:inline>
-      try {
-        const theme = localStorage.getItem('starlight-theme');
-        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-      } catch {}
-    </script>
+    <RouterHead />
   </head>
-  <body class="mk-page">
-    <SiteHeader />
-    <main class="mk-main" id="main" tabindex="-1">
+  <body class="hv-root hv-site">
+    <Header path={Astro.url.pathname}>
+      <SearchLink slot="search" />
+    </Header>
+    <main class="hv-site-main" id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter />
+    <Footer />
   </body>
 </html>

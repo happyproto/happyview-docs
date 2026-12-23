@@ -4,7 +4,7 @@ description: What a v3 error means and how to fix it, starting from the message 
 ---
 
 The quoted text in each entry is what HappyView sends, in an HTTP response, a
-dashboard message or a log line. Where it names something you
+dashboard message, or a log line. Where it names something you
 chose (a language, a plugin type, a global), that part is shown as `<…>`.
 
 ## Scripts
@@ -35,7 +35,7 @@ interpreter plugin, and a fresh instance has none. The record or label is
 still indexed; only the script didn't run.
 
 **Fix.** Install the interpreter for the script's language from **Integrations >
-Plugins > Add plugin** (`happyview-lua`, `happyview-javascript` or `happyview-typescript`),
+Plugins > Add plugin** (`happyview-lua`, `happyview-javascript`, or `happyview-typescript`),
 then retry. Retry the dead letters from **Dead Letters** once the interpreter is installed.
 
 ### A script uses a removed v2 global
@@ -62,7 +62,7 @@ then retry. Retry the dead letters from **Dead Letters** once the interpreter is
   `"errorType": "runtime"`.
 
 **Why.** v3 removed v2's script globals: `db`, `Record`, `params`, `input`,
-`event`, `now()`, `json`, `http` and 24 others. A script is now
+`event`, `now()`, `json`, `http`, and 24 others. A script is now
 `handle(input, ctx)` and loads what it needs with `require`.
 
 **Fix.** Run the codemod: **Migrate** on the script's page,
@@ -94,7 +94,7 @@ See [Migrating scripts to v3](/docs/guides/migrating-scripts).
 A record or label script that hits a limit lands in **Dead Letters** with the
 same failure as its error.
 
-**Why.** v3 runs every script under an instruction limit, a wall clock and a memory ceiling. [Limits](/docs/reference/scripts/limits) has the defaults. Jobs have no instruction limit or wall clock; `ctx.job.should_stop()` is how a job stops.
+**Why.** v3 runs every script under an instruction limit, a wall clock, and a memory ceiling. [Limits](/docs/reference/scripts/limits) has the defaults. Jobs have no instruction limit or wall clock; `ctx.job.should_stop()` is how a job stops.
 
 **Fix.** Make the script do less per run: page through results, or move bulk
 work into a job. If the work is legitimate, raise the instruction or wall-clock

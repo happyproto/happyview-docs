@@ -1,6 +1,6 @@
 ---
 title: "Spaces"
-description: "Admin API endpoints for the space inspector and its access grants, for browsing atproto spaces, accounts, records and blobs for moderation, and for space migration status."
+description: "Admin API endpoints for the space inspector and its access grants, for browsing atproto spaces, accounts, records, and blobs for moderation, and for space migration status."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -14,16 +14,16 @@ The space inspector is off by default. An operator with `settings:manage` turns 
 While it's off, every route on this page answers `403 SpaceInspectorDisabled`, except these:
 
 - [Space inspector status](#space-inspector-status)
-- [List access grants](#list-access-grants), [Revoke an access grant](#revoke-an-access-grant) and [List a grant's reads](#list-a-grants-reads), so access can still be ended and audited
+- [List access grants](#list-access-grants), [Revoke an access grant](#revoke-an-access-grant), and [List a grant's reads](#list-a-grants-reads), so access can still be ended and audited
 - [Space migration status](#space-migration-status)
 
 Listing spaces and reading their metadata and members needs `spaces:read`. Reading a space's records or blobs needs `spaces:inspect` and an active [access grant](#access-grants) that covers the request.
 
-Every grant, every revocation and every read made under a grant is written to the [event log](/docs/guides/event-logs#space-events) as a [protected event](/docs/guides/event-logs#protected-events). The grant or revocation is saved together with its event. Content is returned only after its read event is written. If the event can't be written, the request fails with `500` and nothing changes or is returned.
+Every grant, every revocation, and every read made under a grant is written to the [event log](/docs/guides/event-logs#space-events) as a [protected event](/docs/guides/event-logs#protected-events). The grant or revocation is saved together with its event. Content is returned only after its read event is written. If the event can't be written, the request fails with `500` and nothing changes or is returned.
 
 ### Cookie reads come from the instance's own pages
 
-Each content read is recorded against the operator making it. So [List records in a space](#list-records-in-a-space), [Get a blob in a space](#get-a-blob-in-a-space) and [List an account's records](#list-an-accounts-records) accept the dashboard's session cookie only from the instance's own pages. The browser has to send `Sec-Fetch-Site: same-origin`, or an `Origin` that is one of the instance's [domains](/docs/reference/admin/domains). Any other request with the cookie gets `403 Forbidden`.
+Each content read is recorded against the operator making it. So [List records in a space](#list-records-in-a-space), [Get a blob in a space](#get-a-blob-in-a-space), and [List an account's records](#list-an-accounts-records) accept the dashboard's session cookie only from the instance's own pages. The browser has to send `Sec-Fetch-Site: same-origin`, or an `Origin` that is one of the instance's [domains](/docs/reference/admin/domains). Any other request with the cookie gets `403 Forbidden`.
 
 API keys and other `Authorization` credentials are not affected. A browser that sends neither `Sec-Fetch-Site` nor `Origin`, such as Safari before 16.4, can't load blobs with the session cookie.
 
@@ -1190,7 +1190,7 @@ How far each space's repositories have moved from HappyView-hosted copies to the
 }
 ```
 
-- `polyfill`, `migrating` and `native` count the space's repositories by where they're hosted: still on HappyView, moving, or on the author's PDS. A space with no repositories is not listed.
+- `polyfill`, `migrating`, and `native` count the space's repositories by where they're hosted: still on HappyView, moving, or on the author's PDS. A space with no repositories is not listed.
 - `awaitingAuthorization` counts accounts whose repositories are still on HappyView and who haven't signed in with a session granting `space:` access, so they can't move yet.
-- `detection` is what HappyView last found out about each PDS's support for spaces, and what it's `missing`. `tier` says how it found out: `descriptor` (the PDS lists its own methods), `probe` (inferred from how it answers a method that needs auth) or `unreachable` (HappyView couldn't reach the PDS, which says nothing about its support).
+- `detection` is what HappyView last found out about each PDS's support for spaces, and what it's `missing`. `tier` says how it found out: `descriptor` (the PDS lists its own methods), `probe` (inferred from how it answers a method that needs auth), or `unreachable` (HappyView couldn't reach the PDS, which says nothing about its support).
 

@@ -3,11 +3,9 @@
 // re-triggered its own observer and froze the tab on the first keystroke, which
 // no unit test or dev run could see. Run with `bun run test:browser` after a
 // build.
-import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
+import { base, serve } from './serve.mjs';
 
-const port = 4399;
-const base = `http://localhost:${port}`;
 const pages = ['/docs/', '/docs/guides/backfill/'];
 const responsive = (page) =>
   Promise.race([
@@ -15,16 +13,9 @@ const responsive = (page) =>
     new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
   ]);
 
-const server = spawn('node_modules/.bin/astro', ['preview', '--port', String(port)], { stdio: 'ignore' });
+const stop = await serve();
 const failures = [];
 try {
-  for (let i = 0; ; i++) {
-    const up = await fetch(base).then((res) => res.ok, () => false);
-    if (up) break;
-    if (i === 60) throw new Error('the preview server did not start');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
   const browser = await chromium.launch();
   const page = await browser.newPage();
   page.on('pageerror', (error) => failures.push(`page error: ${error.message}`));
@@ -44,7 +35,7 @@ try {
   }
   await browser.close();
 } finally {
-  server.kill();
+  stop();
 }
 
 if (failures.length) {

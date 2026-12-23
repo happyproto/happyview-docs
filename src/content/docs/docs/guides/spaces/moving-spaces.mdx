@@ -27,7 +27,7 @@ Each space has its own hosting state, so moving one of a creator's spaces leaves
 | `handing_off` | The space is moving. HappyView is still its host and still signs as its DID. |
 | `delegated` | The space's DID names another PDS, which hosts it. HappyView is only its managing app, and signs nothing as the space's DID. |
 
-While a space is `handing_off`, HappyView keeps serving reads, credentials, the writer set and the member list. Writes, policy changes and notifications get `503 SpaceMoving` with a `Retry-After` header. While the space is moving, a member change that would take write access from anyone is refused, and the space can't be deleted.
+While a space is `handing_off`, HappyView keeps serving reads, credentials, the writer set, and the member list. Writes, policy changes, and notifications get `503 SpaceMoving` with a `Retry-After` header. While the space is moving, a member change that would take write access from anyone is refused, and the space can't be deleted.
 
 Once a space is `delegated`, HappyView serves its own index of the space and its member list:
 
@@ -45,7 +45,7 @@ Once a space is `delegated`, HappyView serves its own index of the space and its
 }
 ```
 
-`kind` is `space_did` for a move an admin started, or `user_authority` for [a creator's move to their own PDS](#moving-a-space-to-its-creators-pds). For a creator's move, `move` gives `importStartedAt`, `importedAt` and `heldAt`, each a timestamp or `null`. `heldAt` is set while the move is [held](#a-held-move). For any other move, `move` is `null`.
+`kind` is `space_did` for a move an admin started, or `user_authority` for [a creator's move to their own PDS](#moving-a-space-to-its-creators-pds). For a creator's move, `move` gives `importStartedAt`, `importedAt`, and `heldAt`, each a timestamp or `null`. `heldAt` is set while the move is [held](#a-held-move). For any other move, `move` is `null`.
 
 ## Turning it on
 
@@ -73,8 +73,8 @@ The caller must be an operator with superadmin, signed in to the dashboard, with
 
 Every admin action on this page needs all of these:
 
-- the dashboard session. Requests made with an API key, a DPoP token or any other `Authorization` header are refused, and so are requests from the hosting platform.
-- the `spaces:manage-identity` permission. The viewer, maintainer and manager role templates don't include it, so it has to be granted on its own.
+- the dashboard session. Requests made with an API key, a DPoP token, or any other `Authorization` header are refused, and so are requests from the hosting platform.
+- the `spaces:manage-identity` permission. The viewer, maintainer, and manager role templates don't include it, so it has to be granted on its own.
 - the action's setting, set to `admin`. Cancelling a move, and settling a [held move](#a-held-move), don't need a setting, so a move under way can still be settled after its setting is turned off.
 - a re-authentication token for that action.
 - the space's DID, typed in as `confirmDid`.
@@ -111,7 +111,7 @@ A re-authentication stores no session, so the admin's existing session and its g
 
 ### Reading it
 
-`GET /admin/spaces/{id}/identity`, with `spaces:read`, returns the DID's current state from the directory's audit log: its rotation keys and who holds each one (HappyView, the creator or someone else), whether HappyView can still sign for it, and the operations signed here. Each caller can make 30 reads a minute, counting this route and [dry runs](#signing-other-operations) together.
+`GET /admin/spaces/{id}/identity`, with `spaces:read`, returns the DID's current state from the directory's audit log: its rotation keys and who holds each one (HappyView, the creator, or someone else), whether HappyView can still sign for it, and the operations signed here. Each caller can make 30 reads a minute, counting this route and [dry runs](#signing-other-operations) together.
 
 ### Adding a rotation key
 
@@ -129,13 +129,13 @@ POST /admin/spaces/{id}/identity/operations
 { "changes": { "services": { … } }, "dryRun": true, "confirmDid": "did:plc:…" }
 ```
 
-`changes` replaces any of `rotationKeys`, `verificationMethods`, `services` and `alsoKnownAs`. A dry run returns a summary of the operation without signing or submitting it, and needs no re-authentication.
+`changes` replaces any of `rotationKeys`, `verificationMethods`, `services`, and `alsoKnownAs`. A dry run returns a summary of the operation without signing or submitting it, and needs no re-authentication.
 
 HappyView refuses an operation that:
 
 - changes nothing;
 - drops HappyView's own rotation key, unless `confirmRelinquish` is `true`;
-- points `#atproto`, `#atproto_kem` or `#atproto_pds` (or `#atproto_space` or `#atproto_space_host`) away from HappyView, unless `acknowledgeWarnings` is `true`. HappyView keeps hosting the space even if those entries change, so use [a move](#moving-a-space-to-another-pds) to change hosts.
+- points `#atproto`, `#atproto_kem`, or `#atproto_pds` (or `#atproto_space` or `#atproto_space_host`) away from HappyView, unless `acknowledgeWarnings` is `true`. HappyView keeps hosting the space even if those entries change, so use [a move](#moving-a-space-to-another-pds) to change hosts.
 
 Each DID can have one operation in flight, and five an hour. A refusal from the directory comes back as `PlcOperationRefused` with the directory's message. If the directory's answer is lost, the call returns `PlcOperationPending` with the operation's id. At least two minutes later, the next call for that DID settles it. HappyView checks the audit log and, if the operation is under 15 minutes old and still fits, submits the same signed operation again.
 
@@ -218,7 +218,7 @@ Once a minute, HappyView:
 
 It also watches the space's DID: every five minutes for 72 hours after the switch, then daily. An operation HappyView didn't sign, or one that points the DID somewhere else, raises an alert in the [event log](/docs/guides/event-logs). HappyView never takes a space back on its own: only an admin can bring it back.
 
-Every start, step, cancel, undelegate and completion is a protected audit event.
+Every start, step, cancel, undelegate, and completion is a protected audit event.
 
 ## Moving a space to its creator's PDS
 
@@ -316,7 +316,7 @@ Every request, cancel, hold, finish, abandon, and release is a protected audit e
 
 ## HappyView as the managing app
 
-A space's new host asks HappyView who can read and write, with `com.atproto.managedspace.checkAccess`. HappyView answers from the member list, read and write policies and app access it keeps for the space, the way it did while it hosted the space:
+A space's new host asks HappyView who can read and write, with `com.atproto.managedspace.checkAccess`. HappyView answers from the member list, read and write policies, and app access it keeps for the space, the way it did while it hosted the space:
 
 - The space's own DID and its creator can always read and write. `allowedApps` still applies to their reads.
 - A check that names no account asks about a read with no user. Only a public read policy grants it.

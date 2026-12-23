@@ -1,6 +1,6 @@
 ---
 title: "Lexicons"
-description: "Admin API endpoints for uploading, listing and deleting lexicons, and for tracking network lexicons."
+description: "Admin API endpoints for uploading, listing, and deleting lexicons, and for tracking network lexicons."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -222,7 +222,7 @@ curl -X POST http://127.0.0.1:3000/admin/lexicons \
 | ------------------- | ------- | -------- | --------------------------------------------------------------------- |
 | `lexicon_json`      | object  | yes      | Raw lexicon JSON (must have `lexicon: 1` and a valid NSID `id`)       |
 | `backfill`          | boolean | no       | Whether the first upload triggers a historical backfill (default `true`) |
-| `token_cost`        | integer | no       | Token cost for query/procedure endpoints. Overrides the instance default, which a new instance sets to 1 for queries, procedures and proxied calls |
+| `token_cost`        | integer | no       | Token cost for query/procedure endpoints. Overrides the instance default, which a new instance sets to 1 for queries, procedures, and proxied calls |
 | `indexed`           | boolean | no       | For record lexicons, whether HappyView ingests the collection. Defaults to `true` for a new lexicon; left out on an update, the stored setting is kept. An unindexed lexicon starts no backfill |
 | `rate_limited`      | boolean | no       | For query and procedure lexicons, whether a call spends `token_cost` from the caller's rate-limit bucket. `false` lets every call through without spending tokens or returning `RateLimit-*` headers. Defaults to `true` for a new lexicon; left out on an update, the stored setting is kept |
 
@@ -300,8 +300,8 @@ The check covers:
 
 - the `lexicon` version and the `id` NSID;
 - that `defs` is a non-empty object, and every def names a known type;
-- that `record`, `query`, `procedure` and `subscription` appear only as `main`;
-- that a record says how its rkey is chosen (`tid`, `nsid`, `any` or `literal:<value>`) and carries an object schema;
+- that `record`, `query`, `procedure`, and `subscription` appear only as `main`;
+- that a record says how its rkey is chosen (`tid`, `nsid`, `any`, or `literal:<value>`) and carries an object schema;
 - that a `ref` or `union` member naming a def in this document resolves (a ref into another lexicon is checked only for shape);
 - that an object's `required` and `nullable` name properties it has (a `nullable` naming a missing property is only a warning);
 - that the document is at most 256 KiB.
@@ -322,9 +322,9 @@ All parameters are optional:
 | --- | --- |
 | `q` | Only lexicons whose id or `defs.main.description` contains this text, ignoring case. |
 | `type` | `record`, `query`, `procedure`, `space`, `definitions`, or `unknown` for a lexicon that no longer parses. |
-| `layer` | `project`, `manual`, `network` or `plugin`. |
+| `layer` | `project`, `manual`, `network`, or `plugin`. |
 | `indexed` | `true` or `false`. |
-| `sort` | `id`, `type`, `layer`, `created_at`, `updated_at` or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the registry's order, or by id when `dir` is given. |
+| `sort` | `id`, `type`, `layer`, `created_at`, `updated_at`, or `record_count`. Ties go by id, and a missing time or count goes last. Left out, lexicons come in the registry's order, or by id when `dir` is given. |
 | `dir` | `asc` (the default) or `desc`. |
 | `counts` | `true` adds `record_count` to each record lexicon. Needs `records:read`, as does `sort=record_count`. |
 | `limit` | Lexicons per page, at most 500. |
@@ -712,7 +712,7 @@ curl http://127.0.0.1:3000/admin/lexicons/xyz.statusphere.status/record-count -H
 
 When the instance runs a project, a lexicon defined by a file under `src/` answers ahead of any stored row with the same id.
 
-On a [deployed](/docs/reference/admin/project) project, an upload or delete changes the project itself. The document is written to the lexicon's file, `indexed`, `rate_limited`, `backfill` and `token_cost` go to its `[lexicons."<nsid>"]` table in `happyview.toml`, and a delete removes both. A setting left out of an upload keeps the project's value; `"token_cost": null` removes the project's cost, and a negative one is refused with `400 Bad Request`. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, each problem with `path`, `message` and sometimes `line`, as a [refused deploy](/docs/reference/admin/project#errors) lists them. Nothing changes. The upload answers `200 OK` with the edit's `project` report.
+On a [deployed](/docs/reference/admin/project) project, an upload or delete changes the project itself. The document is written to the lexicon's file, `indexed`, `rate_limited`, `backfill`, and `token_cost` go to its `[lexicons."<nsid>"]` table in `happyview.toml`, and a delete removes both. A setting left out of an upload keeps the project's value; `"token_cost": null` removes the project's cost, and a negative one is refused with `400 Bad Request`. The instance builds and serves the changed project, and the change shows as drift on [`GET /admin/project`](/docs/reference/admin/project#get-the-deployed-project) until the next deploy. A change the project would not build with is refused with `422` and `{"error": "InvalidProject", "message", "problems"}`, each problem with `path`, `message`, and sometimes `line`, as a [refused deploy](/docs/reference/admin/project#errors) lists them. Nothing changes. The upload answers `200 OK` with the edit's `project` report.
 
 A change that would start a backfill the project declares, by turning `backfill` on or indexing a lexicon whose table already asks for one, needs `backfills:create` as well and is refused with `403 Forbidden` without it. The backfill starts with the change, and the report's `backfills` names it.
 

@@ -81,7 +81,7 @@ A deploy refuses a `happyview.lock` that doesn't match `happyview.toml`. Run `hp
 
 A deploy changes:
 
-- lexicons, scripts, modules and tests from `src/`;
+- lexicons, scripts, modules, and tests from `src/`;
 - per-lexicon and per-script settings from `happyview.toml`;
 - labeler subscriptions and network lexicons;
 - plugins, from `happyview.lock`.
@@ -89,8 +89,8 @@ A deploy changes:
 A deploy leaves alone:
 
 - the instance's HappyView version;
-- `[instance]`, `[dev]` and `[jetstream]` (it warns about `[instance]` keys that differ from the instance's, and about `[dev]` and `[jetstream]` when they're set);
-- operators, permissions, API clients and keys;
+- `[instance]`, `[dev]`, and `[jetstream]` (it warns about `[instance]` keys that differ from the instance's, and about `[dev]` and `[jetstream]` when they're set);
+- operators, permissions, API clients, and keys;
 - plugins the lock doesn't list, unless you pass `--prune-plugins`;
 - lexicons and scripts added in the dashboard (where your project has the same one, the project's is used);
 - `ctx.env` values: set those under **System > ENV Variables** on the instance.
@@ -168,7 +168,7 @@ jobs:
 ```
 
 - `check` builds the project the way the instance will, and fails on any problem: exit code `0` if it builds, `1` if it doesn't, `2` if it can't run.
-- `test` runs your tests: `0` if they all pass, `1` if any fail or none ran, `2` for a usage, plugin or build problem.
+- `test` runs your tests: `0` if they all pass, `1` if any fail or none ran, `2` for a usage, plugin, or build problem.
 - `--locked` fails if `happyview.lock` isn't up to date, so CI never runs plugins you didn't commit.
 
 ## Next steps
