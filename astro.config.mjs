@@ -20,35 +20,14 @@ export default defineConfig({
       title: 'HappyView',
       description: 'An open-source AppView for atproto.',
       favicon: '/img/favicon.png',
-      // Code sits in HappyUI's well with no frame of its own; shell sessions,
-      // trees and named files are the site's workbench pieces instead (see
-      // remark-workbench).
+      // Code sits in HappyUI's well (docs.css sets its colours and type,
+      // which live on HappyUI's root). Shell sessions, trees and named files
+      // are the site's workbench pieces instead (see remark-workbench).
       expressiveCode: {
         styleOverrides: {
           borderWidth: '1px',
-          borderColor: 'var(--hv-border)',
-          borderRadius: 'var(--hv-radius)',
-          codeBackground: 'var(--hv-well)',
-          codeFontFamily: 'var(--hv-font-mono)',
-          codeFontSize: 'var(--hv-text-xs)',
           codeLineHeight: '1.6',
-          uiFontFamily: 'var(--hv-font-sans)',
-          uiFontSize: 'var(--hv-text-xs)',
-          frames: {
-            frameBoxShadowCssValue: 'none',
-            editorTabBarBackground: 'var(--hv-surface)',
-            editorActiveTabBackground: 'var(--hv-well)',
-            editorActiveTabForeground: 'var(--hv-fg)',
-            editorTabBarBorderBottomColor: 'var(--hv-border)',
-            terminalTitlebarBackground: 'var(--hv-surface)',
-            terminalTitlebarBorderBottomColor: 'var(--hv-border)',
-            terminalBackground: 'var(--hv-well)',
-            inlineButtonBackground: 'var(--hv-raised)',
-            inlineButtonForeground: 'var(--hv-fg)',
-            inlineButtonBorder: 'var(--hv-border)',
-            tooltipSuccessBackground: 'var(--hv-accent-surface)',
-            tooltipSuccessForeground: 'var(--hv-accent-surface-fg)',
-          },
+          frames: { frameBoxShadowCssValue: 'none' },
         },
       },
       editLink: {

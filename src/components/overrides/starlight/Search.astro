@@ -164,6 +164,13 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 </script>
 
 <style>
+	/* Outside the layer, to win over HappyUI's button display. */
+	@media (min-width: 50rem) {
+		button[data-close-modal] {
+			display: none;
+		}
+	}
+
 	@layer starlight.core {
 		site-search {
 			display: contents;
@@ -333,7 +340,13 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 		#starlight__search
 			.pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):focus-within,
 		#starlight__search .pagefind-ui__result-nested:focus-within {
+			--pagefind-ui-text: var(--hv-accent-surface-fg);
 			background-color: var(--hv-accent-surface);
+			color: var(--hv-accent-surface-fg);
+		}
+		#starlight__search :focus-within > .pagefind-ui__result-link,
+		#starlight__search .pagefind-ui__result-nested:focus-within .pagefind-ui__result-link {
+			--pagefind-ui-text: var(--hv-accent-surface-fg);
 		}
 
 		#starlight__search .pagefind-ui__result-thumb,

@@ -6,17 +6,18 @@
    the mapping sits there too. What <html> itself reads stays on :root. */
 
 :root {
-  /* The site header's heights, one row and then two (site.css). */
-  --sl-nav-height: 57px;
+  /* The site header's heights with its rule, one row and then two
+     (site.css). */
+  --sl-nav-height: 58px;
 }
 @media (max-width: 49.99rem) {
   :root {
-    --sl-nav-height: 101px;
+    --sl-nav-height: 102px;
   }
 }
 
 .hv-root {
-  --hv-topbar-h: var(--sl-nav-height);
+  --hv-topbar-h: calc(var(--sl-nav-height) - 1px);
 
   --sl-color-white: var(--hv-fg);
   --sl-color-gray-1: var(--hv-fg);
@@ -111,6 +112,7 @@
 .sl-markdown-content a:not(:where(.not-content *)) {
   color: var(--hv-accent);
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -268,6 +270,37 @@
   color: var(--hv-accent-surface-fg);
 }
 
+/* ---- Link cards: HappyUI's rows ---------------------------------------------- */
+
+.sl-link-card {
+  border: 0;
+  border-radius: var(--hv-radius-button);
+  padding: var(--hv-space-5);
+  background: var(--hv-surface);
+  box-shadow: none;
+}
+.sl-link-card:hover {
+  background: var(--hv-raised);
+}
+.sl-markdown-content .sl-link-card a {
+  color: var(--hv-fg);
+  text-decoration: none;
+}
+.sl-link-card .title {
+  font-size: 20px;
+  font-weight: 400;
+}
+.sl-link-card .description {
+  color: var(--hv-muted);
+  font-size: var(--hv-text-sm);
+}
+.sl-link-card .icon {
+  color: var(--hv-muted);
+}
+.sl-link-card:hover .icon {
+  color: var(--hv-accent);
+}
+
 /* ---- Badges: HappyUI's pills ------------------------------------------------- */
 
 .sl-badge {
@@ -363,6 +396,36 @@ mobile-starlight-toc .display-current {
 
 /* ---- Code ---------------------------------------------------------------------- */
 
+/* Expressive Code declares its properties on :root, above HappyUI's tokens,
+   so the ones that read a token are set again here. */
+.hv-root .expressive-code {
+  --ec-brdCol: var(--hv-border);
+  --ec-brdRad: var(--hv-radius);
+  --ec-codeBg: var(--hv-well);
+  --ec-codeFontFml: var(--hv-font-mono);
+  --ec-codeFontSize: var(--hv-text-xs);
+  --ec-uiFontFml: var(--hv-font-sans);
+  --ec-uiFontSize: var(--hv-text-xs);
+  --ec-frm-edBg: var(--hv-well);
+  --ec-frm-edTabBarBg: var(--hv-surface);
+  --ec-frm-edTabBarBrdCol: var(--hv-border);
+  --ec-frm-edTabBarBrdBtmCol: var(--hv-border);
+  --ec-frm-edTabBrdRad: var(--hv-radius);
+  --ec-frm-edActTabBg: var(--hv-well);
+  --ec-frm-edActTabFg: var(--hv-fg);
+  --ec-frm-edActTabBrdCol: transparent;
+  --ec-frm-edActTabIndTopCol: var(--hv-accent);
+  --ec-frm-edActTabIndBtmCol: transparent;
+  --ec-frm-trmBg: var(--hv-well);
+  --ec-frm-trmTtbBg: var(--hv-surface);
+  --ec-frm-trmTtbFg: var(--hv-muted);
+  --ec-frm-trmTtbBrdBtmCol: var(--hv-border);
+  --ec-frm-inlBtnBg: var(--hv-raised);
+  --ec-frm-inlBtnFg: var(--hv-fg);
+  --ec-frm-inlBtnBrd: var(--hv-border);
+  --ec-frm-tooltipSuccessBg: var(--hv-accent-surface);
+  --ec-frm-tooltipSuccessFg: var(--hv-accent-surface-fg);
+}
 /* A code block shades the edge a line runs past, on its own ground. */
 .expressive-code pre {
   background:
@@ -527,7 +590,12 @@ footer .meta a:hover {
 /* ---- Search -------------------------------------------------------------------- */
 
 .pagefind-ui__results > .pagefind-ui__result:first-child > .pagefind-ui__result-inner > .pagefind-ui__result-title {
+  --pagefind-ui-text: var(--hv-accent-surface-fg);
   background: var(--hv-accent-surface);
+  color: var(--hv-accent-surface-fg);
+}
+.pagefind-ui__results > .pagefind-ui__result:first-child > .pagefind-ui__result-inner > .pagefind-ui__result-title .pagefind-ui__result-link {
+  --pagefind-ui-text: var(--hv-accent-surface-fg);
 }
 .search-none {
   display: none;
@@ -977,6 +1045,9 @@ pre.mermaid small,
   }
   starlight-tabs [role='tablist'] {
     flex-wrap: wrap;
+  }
+  .hv-crumbs ol {
+    align-items: center;
   }
   :is(.hv-crumbs a, .sl-banner a, .pagefind-ui__result-link, footer .meta a) {
     display: inline-flex;
