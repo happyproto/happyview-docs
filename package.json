@@ -17,7 +17,6 @@
     "@astrojs/react": "^7.1.2",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "0.42.7",
-    "@astrojs/vercel": "11.0.17",
     "@atproto/api": "^0.20.25",
     "@atproto/oauth-client-browser": "^0.4.5",
     "@happyview/design-system": "1.5.0",
