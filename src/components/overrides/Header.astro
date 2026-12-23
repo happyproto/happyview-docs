@@ -1,105 +1,22 @@
 ---
-// Starlight's Header.astro, without the social icons and language picker
-// this site doesn't use, and with the site's own links between search and the
-// theme picker. The landing page and blog use SiteHeader, which carries the
-// same links.
+// The site's header in place of Starlight's, holding Starlight's search and,
+// below the sidebar's breakpoint, the button that opens it.
+import Icon from '@happyview/design-system/astro/Icon.astro';
+import Header from '../site/Header.astro';
 import Search from './starlight/Search.astro';
-import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
-import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
-import { nav, repo } from '../../site';
+import { PAGE_TITLE_ID } from './page-title-id';
 
-const path = Astro.url.pathname;
-const current = (href: string) =>
-  href === '/docs/' ? path.startsWith('/docs/') && !path.startsWith('/docs/changelog') : path.startsWith(href);
+const { hasSidebar } = Astro.locals.starlightRoute;
 ---
 
-<div class="header">
-  <div class="title-wrapper sl-flex">
-    <SiteTitle />
-  </div>
-  <div class="sl-flex print:hidden">
-    <Search />
-  </div>
-  <div class="sl-hidden md:sl-flex print:hidden right-group">
-    <nav class="site-nav" aria-label="Site">
-      {nav.map((link) => (
-        <a href={link.href} aria-current={current(link.href) ? 'page' : undefined}>{link.label}</a>
-      ))}
-      <a href={repo.happyview}>GitHub</a>
-    </nav>
-    <ThemeSelect />
-  </div>
-</div>
-
-<style>
-  .header {
-    display: flex;
-    gap: var(--sl-nav-gap);
-    justify-content: space-between;
-    align-items: center;
-    height: 100%;
+<Header path={Astro.url.pathname} skipTo={`#${PAGE_TITLE_ID}`}>
+  <Search slot="search" />
+  {
+    hasSidebar && (
+      <button slot="menu" type="button" class="hv-icon-button hv-icon-button--ghost site-menu-button" popovertarget="starlight__sidebar" aria-label={Astro.locals.t('menuButton.accessibleLabel')}>
+        <Icon name="menu" class="site-menu-open" />
+        <Icon name="close" class="site-menu-close" />
+      </button>
+    )
   }
-  .title-wrapper {
-    overflow: clip;
-    padding: 0.25rem;
-    margin: -0.25rem;
-    min-width: 0;
-  }
-  .right-group {
-    gap: var(--hp-space-4);
-    align-items: center;
-  }
-  .site-nav {
-    display: flex;
-    gap: var(--hp-space-4);
-    padding-inline-end: var(--hp-space-2);
-  }
-  .site-nav a {
-    color: var(--hp-color-fg-muted);
-    font-size: var(--hp-text-sm);
-    font-weight: var(--hp-weight-medium);
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-  }
-  .site-nav a:hover,
-  .site-nav a[aria-current='page'] {
-    color: var(--hp-color-fg);
-  }
-  .site-nav a[aria-current='page'] {
-    text-decoration: underline;
-    text-underline-offset: 0.35em;
-  }
-  @media (min-width: 50rem) {
-    :global(:root[data-has-sidebar]) {
-      --__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
-    }
-    :global(:root:not([data-has-toc])) {
-      --__toc-width: 0rem;
-    }
-    .header {
-      --__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
-      --__main-column-fr: calc(
-        (
-            100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
-              (2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
-              var(--sl-content-width)
-          ) / 2
-      );
-      display: grid;
-      grid-template-columns:
-        minmax(calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))), auto)
-        1fr
-        auto;
-      align-content: center;
-    }
-  }
-  /* Just past the breakpoint the sidebar's reserved width pushes the theme
-     picker out of the header. */
-  @media (min-width: 50rem) and (max-width: 53rem) {
-    .header {
-      grid-template-columns: auto 1fr auto;
-    }
-  }
-</style>
+</Header>

@@ -1,12 +1,34 @@
 ---
-// The client router, and what has to follow every swap on both kinds of page.
+// What every page's head holds, on both kinds of page: the stored theme,
+// painted before anything else, the client router, and what has to follow
+// every swap.
 import { ClientRouter } from 'astro:transitions';
+import ThemeScript from '@happyview/design-system/astro/ThemeScript.astro';
+import { THEME_KEY } from '../site';
 ---
 
+<ThemeScript storageKey={THEME_KEY} />
+{/* The search shortcut names the key the reader's keyboard has, and the
+    theme switch shows the stored choice before it paints. A swap replaces
+    both, so they're set again after each one. */}
+<script is:inline>
+  (() => {
+    if (window.__site) return;
+    const apple = /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform);
+    const site = (window.__site = {
+      keys: () => apple && (document.documentElement.dataset.keys = 'apple'),
+      theme: () => {
+        const theme = document.documentElement.dataset.theme ?? 'system';
+        for (const radio of document.querySelectorAll('[data-hv-theme-switch] input')) radio.checked = radio.value === theme;
+      },
+    });
+    site.keys();
+    document.addEventListener('astro:after-swap', () => (site.keys(), site.theme()));
+  })();
+</script>
 <ClientRouter />
 
 <script>
-  import '../scripts/theme';
   import '../scripts/sidebar-state';
   import '../scripts/starlight-tabs';
 </script>

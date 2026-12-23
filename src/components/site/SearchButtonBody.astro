@@ -1,0 +1,11 @@
+---
+// What the search control holds, the same on every page: Starlight's search
+// button on the docs, a link to it elsewhere.
+import { ICON_ATTRS } from '@happyview/design-system/behaviors';
+---
+
+<span class="hv-button-body">
+  <svg class="hv-icon" {...ICON_ATTRS}><path d="M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM11 11l3.5 3.5" /></svg>
+  <span class="site-search-label" aria-hidden="true">Search</span>
+  <kbd class="site-search-keys"><kbd class="site-key-apple">⌘</kbd><kbd class="site-key-other">Ctrl</kbd><kbd>K</kbd></kbd>
+</span>

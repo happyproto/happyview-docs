@@ -1,0 +1,161 @@
+/* The site's chrome on HappyUI, the same on the docs and every other page:
+   the header, search, the theme switch, the menu button and the footer. */
+
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+}
+/* HappyUI's controls set their own display, which would show them hidden. */
+.hv-root [hidden]:not([hidden='until-found']) {
+  display: none !important;
+}
+.hv-root {
+  scrollbar-color: var(--hv-border) transparent;
+}
+
+/* The header reads the same over the docs, whose text is larger. */
+.hv-site-header {
+  font-size: var(--hv-text-sm);
+  line-height: 1.4;
+}
+
+/* The logotype is wider than tall, so it's sized by its height. */
+.hv-site-home .hv-logotype {
+  inline-size: auto;
+  block-size: 40px;
+}
+
+/* Five links and three controls don't fit one row below 50rem, the width
+   the docs' sidebar folds at too, so the links take a row of their own
+   there, as HappyUI's header does below 640px. */
+@media (max-width: 49.99rem) {
+  .hv-root:has(.hv-site-nav) {
+    --hv-topbar-h: 101px;
+  }
+  .hv-site-header-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: auto;
+    min-height: var(--hv-topbar-h);
+  }
+  .hv-site-home {
+    height: 56px;
+  }
+  .hv-site-home .hv-logotype {
+    block-size: 34px;
+  }
+  .hv-site-nav {
+    order: 3;
+    width: calc(100% + 2 * var(--hv-site-gutter));
+    height: 44px;
+    margin-inline: calc(-1 * var(--hv-site-gutter));
+    padding-inline: var(--hv-space-1);
+    border-top: 1px solid var(--hv-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hv-site-nav + .hv-site-actions {
+    margin-left: auto;
+  }
+}
+
+/* Search: one control on every page, Starlight's button on the docs and a
+   link to it elsewhere. */
+.site-search-button {
+  min-block-size: var(--hv-control-h);
+}
+.site-search-button .hv-button-body {
+  gap: var(--hv-space-2);
+  inline-size: 100%;
+}
+.site-search-button .hv-icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.site-search-keys {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: var(--hv-space-4);
+  font-family: var(--hv-font-mono);
+  font-size: var(--hv-text-2xs);
+}
+.site-search-keys kbd {
+  padding: 1px var(--hv-space-1);
+  border: 1px solid var(--hv-border);
+  border-radius: var(--hv-radius-nav);
+  font: inherit;
+}
+.site-search-keys > :is(.site-key-apple, .site-key-other) {
+  display: none;
+}
+:root[data-keys='apple'] .site-key-apple,
+:root:not([data-keys='apple']) .site-key-other {
+  display: inline;
+}
+@media (max-width: 63.99rem) {
+  .site-search-keys {
+    display: none;
+  }
+}
+@media (max-width: 49.99rem) {
+  .site-search-label {
+    display: none;
+  }
+  .site-search-button .hv-button-body {
+    justify-content: center;
+    inline-size: var(--hv-control-h);
+    padding: 0;
+  }
+}
+/* Disabled only until its script runs. */
+.site-search-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* The docs' menu, beside the theme on a screen too narrow for the sidebar. */
+.site-menu-button {
+  inline-size: var(--hv-control-h);
+  block-size: var(--hv-control-h);
+  color: var(--hv-fg);
+}
+.site-menu-button .hv-icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.site-menu-close,
+:root:has(#starlight__sidebar:popover-open) .site-menu-open {
+  display: none;
+}
+:root:has(#starlight__sidebar:popover-open) .site-menu-close {
+  display: block;
+}
+:root:has(#starlight__sidebar:popover-open) .site-menu-button {
+  background: var(--hv-raised);
+}
+@media (min-width: 50rem) {
+  .site-menu-button {
+    display: none;
+  }
+}
+
+/* Every target at least 44px on a touch screen. */
+@media (pointer: coarse) {
+  .hv-theme-switch label {
+    inline-size: 36px;
+    block-size: 36px;
+  }
+}
+
+.hv-site-footer-base p {
+  margin: 0;
+}
