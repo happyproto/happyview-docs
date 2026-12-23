@@ -56,7 +56,7 @@ export default defineConfig({
               label: 'v3',
               link: '/docs/',
               icon: 'rocket',
-              badge: { text: 'Alpha', variant: 'tip' },
+              badge: { text: 'Beta', variant: 'tip' },
               items: v3Sidebar,
             },
           ],
