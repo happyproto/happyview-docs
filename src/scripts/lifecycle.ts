@@ -30,6 +30,31 @@ export function onPage(setup: Setup): void {
   if (page) run(setup, page.signal);
 }
 
+const claimed = new WeakMap<Element, AbortSignal>();
+
+// False while `element` is already set up under a live signal.
+export function claim(element: Element, signal: AbortSignal): boolean {
+  if (claimed.get(element)?.aborted === false) return false;
+  claimed.set(element, signal);
+  return true;
+}
+
+// Hands each element matching `selector` to `run` once it scrolls into view,
+// as client:visible did.
+export function whenVisible(selector: string, signal: AbortSignal, run: (element: HTMLElement) => void): void {
+  const observer = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting || !(target instanceof HTMLElement)) continue;
+      observer.unobserve(target);
+      run(target);
+    }
+  });
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+    if (claim(element, signal)) observer.observe(element);
+  }
+}
+
 document.addEventListener('astro:page-load', start);
 document.addEventListener('astro:before-swap', stop);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

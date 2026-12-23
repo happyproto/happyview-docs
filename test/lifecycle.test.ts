@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 const page = Object.assign(new EventTarget(), { readyState: 'complete' });
 Object.assign(globalThis, { document: page });
-const { onPage } = await import('../src/scripts/lifecycle');
+const { claim, onPage } = await import('../src/scripts/lifecycle');
 Reflect.deleteProperty(globalThis, 'document');
 
 const swap = () => page.dispatchEvent(new Event('astro:before-swap'));
@@ -49,4 +49,14 @@ test('a setup that throws leaves the others running', () => {
   globalThis.reportError = report;
   expect(ran).toBe(true);
   expect(reported.length).toBe(2);
+});
+
+test('an element is claimed once per live signal', () => {
+  const element = {} as Element;
+  const first = new AbortController();
+  expect(claim(element, first.signal)).toBe(true);
+  expect(claim(element, first.signal)).toBe(false);
+  expect(claim(element, new AbortController().signal)).toBe(false);
+  first.abort();
+  expect(claim(element, new AbortController().signal)).toBe(true);
 });
