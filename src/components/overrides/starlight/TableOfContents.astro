@@ -1,0 +1,26 @@
+---
+// Starlight 0.42.7, src/components/TableOfContents.astro
+import TableOfContentsList from './TableOfContentsList.astro';
+
+const { toc } = Astro.locals.starlightRoute;
+---
+
+{
+	toc && (
+		<starlight-toc data-min-h={toc.minHeadingLevel} data-max-h={toc.maxHeadingLevel}>
+			<nav aria-labelledby="starlight__on-this-page">
+				<h2 id="starlight__on-this-page">{Astro.locals.t('tableOfContents.onThisPage')}</h2>
+				<TableOfContentsList toc={toc.items} />
+			</nav>
+		</starlight-toc>
+	)
+}
+
+<script>
+	import { onPage } from '../../../scripts/lifecycle';
+	import { setUpToc } from './toc';
+
+	onPage((signal) => {
+		document.querySelectorAll<HTMLElement>('starlight-toc').forEach((toc) => setUpToc(toc, signal));
+	});
+</script>

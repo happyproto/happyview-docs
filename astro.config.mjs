@@ -58,7 +58,11 @@ export default defineConfig({
         Footer: './src/components/overrides/Footer.astro',
         Header: './src/components/overrides/Header.astro',
         MobileMenuFooter: './src/components/overrides/MobileMenuFooter.astro',
+        MobileTableOfContents: './src/components/overrides/starlight/MobileTableOfContents.astro',
+        PageFrame: './src/components/overrides/starlight/PageFrame.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
+        Search: './src/components/overrides/starlight/Search.astro',
+        TableOfContents: './src/components/overrides/starlight/TableOfContents.astro',
       },
       plugins: [
         starlightSidebarTopics(
