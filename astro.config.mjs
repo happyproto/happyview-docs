@@ -2,7 +2,6 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
-import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
@@ -96,7 +95,6 @@ export default defineConfig({
     }),
     // The OAuth callback is a redirect step, not a page to find.
     sitemap({ filter: (page) => !page.endsWith('/oauth/callback/') }),
-    react(),
     redirectsFile(),
   ],
 });
