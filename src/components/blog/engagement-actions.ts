@@ -1,6 +1,7 @@
 import type { Agent } from '@atproto/api';
 import type { BrowserOAuthClient, OAuthSession } from '@atproto/oauth-client-browser';
-import { onPage, whenVisible } from '../../scripts/lifecycle';
+import { toast } from '@happyview/design-system/behaviors';
+import { onVisible } from '../../scripts/lifecycle';
 
 type Action = 'recommend' | 'subscribe';
 
@@ -13,7 +14,6 @@ const actions = {
   recommend: {
     collection: 'site.standard.graph.recommend',
     field: 'document',
-    tone: 'var(--hp-color-accent-alt)',
     idle: 'Recommend',
     done: 'Recommended',
     added: 'Recommended!',
@@ -23,7 +23,6 @@ const actions = {
   subscribe: {
     collection: 'site.standard.graph.subscription',
     field: 'publication',
-    tone: 'var(--hp-color-accent)',
     idle: 'Subscribe',
     done: 'Subscribed',
     added: 'Subscribed to updates',
@@ -33,8 +32,6 @@ const actions = {
 } as const satisfies Record<Action, Record<string, string>>;
 
 const isAction = (value: string | undefined): value is Action => value === 'recommend' || value === 'subscribe';
-
-const mix = (color: string, percent: number) => `color-mix(in oklab, ${color} ${percent}%, transparent)`;
 
 const signIn = async (): Promise<Auth> => {
   let client: BrowserOAuthClient | null = null;
@@ -73,14 +70,10 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
 
   const row = root.querySelector<HTMLElement>('[data-row]')!;
   const controls = template('controls').cloneNode(true) as DocumentFragment;
-  const buttons = new Map<Action, { button: HTMLButtonElement; icon: SVGElement; label: Text }>();
+  const buttons = new Map<Action, { button: HTMLButtonElement; label: HTMLElement }>();
   for (const button of controls.querySelectorAll<HTMLButtonElement>('[data-action]')) {
     const action = button.dataset.action;
-    if (!isAction(action)) continue;
-    const icon = button.querySelector('svg')!;
-    const label = document.createTextNode('');
-    button.replaceChildren(icon, label);
-    buttons.set(action, { button, icon, label });
+    if (isAction(action)) buttons.set(action, { button, label: button.querySelector('[data-label]')! });
   }
   const logout = controls.querySelector<HTMLButtonElement>('[data-logout]')!;
 
@@ -92,8 +85,6 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const cancel = form.querySelector<HTMLButtonElement>('[data-cancel]')!;
   const alert = template('error').firstElementChild!.cloneNode(true) as HTMLElement;
-  const toastBox = template('toast').firstElementChild!.cloneNode(true) as HTMLElement;
-  const toastStatus = toastBox.querySelector<HTMLElement>('[role="status"]')!;
 
   let session = auth.session;
   const done: Record<Action, boolean> = { recommend: false, subscribe: false };
@@ -105,24 +96,20 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
   let submitting = false;
   let focusFrame = 0;
   let failTimer: ReturnType<typeof setTimeout> | undefined;
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(focusFrame);
     clearTimeout(failTimer);
-    clearTimeout(toastTimer);
   });
 
   const paint = () => {
-    for (const [action, { button, icon, label }] of buttons) {
-      const { tone, idle, done: doneLabel } = actions[action];
+    for (const [action, { button, label }] of buttons) {
+      const { idle, done: doneLabel } = actions[action];
       const error = failed === action;
       const on = done[action];
       button.disabled = loading === action;
-      button.style.backgroundColor = error ? mix('var(--hp-color-accent-alt)', 25) : on ? mix(tone, 15) : 'var(--hp-color-surface)';
-      button.style.color = error ? 'var(--hp-color-accent-alt)' : on ? tone : 'var(--hp-color-fg-muted)';
-      button.style.borderColor = error ? mix('var(--hp-color-accent-alt)', 50) : on ? mix(tone, 30) : 'var(--hp-color-border)';
-      icon.setAttribute('fill', on ? 'currentColor' : 'none');
-      label.data = error ? 'Failed' : loading === action ? 'Saving...' : on ? doneLabel : idle;
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('hv-button--danger', error);
+      label.textContent = error ? 'Failed' : loading === action ? 'Saving...' : on ? doneLabel : idle;
     }
     logout.hidden = !session;
   };
@@ -134,13 +121,6 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
       failed = null;
       paint();
     }, 3000);
-  };
-
-  const toast = (message: string) => {
-    clearTimeout(toastTimer);
-    toastStatus.textContent = message;
-    if (!toastBox.isConnected) root.append(toastBox);
-    toastTimer = setTimeout(() => toastBox.remove(), 3000);
   };
 
   const perform = async (current: OAuthSession, action: Action) => {
@@ -192,7 +172,7 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
 
   const show = (value: boolean) => {
     open = value;
-    login.style.gridTemplateRows = value ? '1fr' : '0fr';
+    login.toggleAttribute('data-open', value);
     panel.inert = !value;
     for (const control of [input, submit, cancel]) control.tabIndex = value ? 0 : -1;
     prompt.textContent = `Sign in with your atproto account to ${actions[pending ?? 'recommend'].prompt}.`;
@@ -298,12 +278,18 @@ function mount(root: HTMLElement, auth: Auth, signal: AbortSignal) {
   }
 }
 
-onPage((signal) => {
-  let auth: Promise<Auth> | undefined;
-  whenVisible('[data-engagement]', signal, (root) => {
-    auth ??= signIn();
-    void auth.then((resolved) => {
-      if (!signal.aborted) mount(root, resolved, signal);
-    });
+// One sign-in check per page, shared by the page's sets of controls.
+const auths = new WeakMap<HTMLElement, Promise<Auth>>();
+const authFor = (page: HTMLElement) => {
+  const auth = auths.get(page) ?? signIn();
+  auths.set(page, auth);
+  return auth;
+};
+
+onVisible('[data-engagement]', (root) => {
+  const controller = new AbortController();
+  void authFor(document.body).then((auth) => {
+    if (!controller.signal.aborted) mount(root, auth, controller.signal);
   });
+  return () => controller.abort();
 });

@@ -1,4 +1,6 @@
 ---
+import { ICON_ATTRS } from '@happyview/design-system/behaviors';
+
 interface Props {
   // A post shows these controls twice, so each needs its own ids.
   placement: 'head' | 'foot';
@@ -8,53 +10,53 @@ interface Props {
 
 const { placement, documentUri, publicationUri } = Astro.props;
 const inputId = `engagement-${placement}-handle`;
-const pill = 'width:120px;height:36px;background-color:var(--hp-color-surface)';
-const idle = 'background-color:var(--hp-color-surface);color:var(--hp-color-fg-muted);border-width:1px;border-color:var(--hp-color-border)';
-const action = 'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200';
-const icon = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
 ---
 
 <div class="post-controls" data-engagement data-document-uri={documentUri} data-publication-uri={publicationUri}>
-  <div class="flex flex-wrap items-center gap-3" data-row>
-    {documentUri && <div class="rounded-full animate-pulse motion-reduce:animate-none" style={pill} />}
-    {publicationUri && <div class="rounded-full animate-pulse motion-reduce:animate-none" style={pill} />}
+  <div class="post-actions" data-row>
+    {documentUri && <span class="post-action-placeholder" />}
+    {publicationUri && <span class="post-action-placeholder" />}
     <template data-template="controls">
       {
         documentUri && (
-          <button type="button" data-action="recommend" class={action} style={idle}>
-            <svg {...icon}>
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-            </svg>
-            Recommend
+          <button type="button" class="hv-button post-action" data-action="recommend" aria-pressed="false">
+            <span class="hv-button-body">
+              <svg class="hv-icon" {...ICON_ATTRS}>
+                <path d="M13.9 3.1a3.7 3.7 0 0 0-5.2 0L8 3.8l-.7-.7a3.7 3.7 0 0 0-5.2 5.2L8 14.2l5.9-5.9a3.7 3.7 0 0 0 0-5.2z" />
+              </svg>
+              <span data-label>Recommend</span>
+            </span>
           </button>
         )
       }
       {
         publicationUri && (
-          <button type="button" data-action="subscribe" class={action} style={idle}>
-            <svg {...icon}>
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            Subscribe
+          <button type="button" class="hv-button post-action" data-action="subscribe" aria-pressed="false">
+            <span class="hv-button-body">
+              <svg class="hv-icon" {...ICON_ATTRS}>
+                <path d="M12 5.5a4 4 0 0 0-8 0c0 4.5-2 6-2 6h12s-2-1.5-2-6M9.2 14a1.4 1.4 0 0 1-2.4 0" />
+              </svg>
+              <span data-label>Subscribe</span>
+            </span>
           </button>
         )
       }
-      <button type="button" hidden data-logout class="text-xs transition-colors duration-200 hover:underline" style="color:var(--hp-color-fg-muted)">
-        Log out
+      <button type="button" class="hv-button hv-button--ghost hv-button--sm" hidden data-logout>
+        <span class="hv-button-body">Log out</span>
       </button>
     </template>
   </div>
 
-  <div class="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:!duration-0" style="grid-template-rows:0fr" data-login>
-    <div class="overflow-hidden" inert>
-      <div class="pt-4">
-        <p class="text-sm mb-3" style="color:var(--hp-color-fg-muted)" data-prompt>Sign in with your atproto account to recommend this article.</p>
-        <form class="flex flex-wrap items-end gap-2">
-          <div class="flex-1 min-w-[200px]">
-            <label for={inputId} class="block mb-1 text-sm">Handle or DID</label>
+  <div class="post-login" data-login>
+    <div inert>
+      <div class="post-login-body">
+        <p class="post-login-prompt" data-prompt>Sign in with your atproto account to recommend this article.</p>
+        <form class="post-login-form">
+          <div class="hv-field">
+            <label class="hv-field-label" for={inputId}>Handle or DID</label>
             <input
               id={inputId}
+              class="hv-input"
               type="text"
               placeholder="yourname.bsky.social"
               autocomplete="username"
@@ -62,32 +64,87 @@ const icon = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke
               autocorrect="off"
               spellcheck="false"
               tabindex="-1"
-              class="hp-field w-full"
               aria-invalid="false"
             />
           </div>
-          <button type="submit" disabled tabindex="-1" class="hp-button hp-button-primary">Sign in</button>
-          <button type="button" tabindex="-1" class="hp-button hp-button-quiet" data-cancel>Cancel</button>
+          <button type="submit" class="hv-button hv-button--primary" disabled tabindex="-1">
+            <span class="hv-button-body">Sign in</span>
+          </button>
+          <button type="button" class="hv-button hv-button--ghost" tabindex="-1" data-cancel>
+            <span class="hv-button-body">Cancel</span>
+          </button>
           <template data-template="error">
-            <p id={`engagement-${placement}-error`} role="alert" class="basis-full text-xs" style="color:var(--hp-color-danger)"></p>
+            <p id={`engagement-${placement}-error`} class="hv-field-error post-login-error" role="alert"></p>
           </template>
         </form>
       </div>
     </div>
   </div>
-
-  <template data-template="toast">
-    <div class="fixed bottom-6 left-0 right-0 flex justify-center z-40 pointer-events-none">
-      <div
-        role="status"
-        class="pointer-events-auto rounded-full px-5 py-2.5 text-sm font-medium"
-        style="background-color:var(--hp-color-surface);color:var(--hp-color-fg);border-width:1px;border-color:var(--hp-color-border);box-shadow:0 4px 24px rgb(0 0 0 / 0.3);animation:toast-in-out 3s ease-out forwards"
-      >
-      </div>
-    </div>
-  </template>
 </div>
 
 <script>
   import './engagement-actions';
 </script>
+
+<style>
+  .post-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hv-space-2);
+  }
+  /* Holds each control's room until it's ready, so nothing moves. */
+  .post-action-placeholder {
+    inline-size: 9.5rem;
+    block-size: var(--hv-control-h);
+    border-radius: var(--hv-radius-button);
+    background: var(--hv-surface);
+  }
+  .post-action {
+    min-inline-size: 9.5rem;
+  }
+  .post-action .hv-button-body {
+    gap: var(--hv-space-2);
+  }
+  .post-action[aria-pressed='true'] .hv-icon {
+    fill: currentColor;
+  }
+  .post-login {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--hv-duration) ease-out;
+  }
+  .post-login[data-open] {
+    grid-template-rows: 1fr;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .post-login {
+      transition: none;
+    }
+  }
+  .post-login > div {
+    overflow: hidden;
+  }
+  .post-login-body {
+    display: grid;
+    gap: var(--hv-space-3);
+    padding-block-start: var(--hv-space-4);
+  }
+  .post-login-prompt {
+    color: var(--hv-muted);
+    font-size: var(--hv-text-sm);
+  }
+  .post-login-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--hv-space-2);
+  }
+  .post-login-form .hv-field {
+    flex: 1;
+    min-inline-size: 200px;
+  }
+  .post-login-error {
+    flex-basis: 100%;
+  }
+</style>

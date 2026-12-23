@@ -1,4 +1,6 @@
 ---
+import Icon from '@happyview/design-system/astro/Icon.astro';
+import { ICON_ATTRS } from '@happyview/design-system/behaviors';
 import { PLATFORMS } from './thread';
 
 interface Props {
@@ -6,70 +8,41 @@ interface Props {
 }
 
 const { atUri } = Astro.props;
-const surface = 'background-color:var(--hp-color-surface)';
-const muted = 'color:var(--hp-color-fg-muted)';
-const ink = 'color:var(--hp-color-fg)';
-const heading = 'color:var(--hp-color-accent-alt)';
-const chosen = 'color:var(--hp-color-accent);background-color:color-mix(in oklab, var(--hp-color-accent) 8%, transparent)';
-const icon = { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
 ---
 
-<section data-comments data-at-uri={atUri}>
-  <div class="rounded-lg animate-pulse motion-reduce:animate-none mb-4" style={`width:140px;height:28px;${surface}`} />
-  <div class="rounded-xl animate-pulse motion-reduce:animate-none mb-6" style={`height:120px;${surface}`} />
-  <div class="flex flex-col gap-4">
-    <div class="rounded-xl animate-pulse motion-reduce:animate-none" style={`height:80px;${surface}`} />
-    <div class="rounded-xl animate-pulse motion-reduce:animate-none" style={`height:80px;${surface}`} />
+<section class="comments" data-comments data-at-uri={atUri}>
+  <div class="hv-skeleton comments-loading" aria-hidden="true">
+    <div class="hv-skeleton-row comments-loading-title"></div>
+    <div class="hv-skeleton-row"></div>
+    <div class="hv-skeleton-row"></div>
   </div>
 
   <template data-template="error">
-    <h2 class="text-2xl font-bold mb-4" style={heading}>Comments</h2>
-    <p class="text-sm" style={muted}>
-      Comments couldn't be loaded. <button type="button" class="hover:underline" style="color:var(--hp-color-accent)">Try again</button>
+    <h2 class="comments-title">Comments</h2>
+    <p class="comments-note">
+      Comments couldn't be loaded. <button type="button" class="hv-button hv-button--ghost hv-button--sm"><span class="hv-button-body">Try again</span></button>
     </p>
   </template>
 
   <template data-template="header">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-bold" style={heading}>Comments</h2>
-      <div class="relative" data-platforms>
-        <div class="inline-flex rounded-full overflow-hidden" style={`border-width:1px;border-color:var(--hp-color-border);${surface}`}>
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-200 hover:opacity-80"
-            style={muted}
-          ><img alt="" width="14" height="14" class="rounded-sm" style="filter:brightness(0) invert(1)" />Join the conversation</a>
-          <button
-            type="button"
-            aria-expanded="false"
-            aria-haspopup="true"
-            aria-label="Select platform"
-            class="flex items-center px-2.5 py-2 transition-colors duration-200 hover:opacity-80"
-            style={`${muted};border-left-width:1px;border-color:var(--hp-color-border)`}
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" stroke-width="2.5" {...icon}><polyline points="6 9 12 15 18 9" /></svg>
+    <div class="comments-head">
+      <h2 class="comments-title">Comments</h2>
+      <div class="hv-menu comments-platforms" data-platforms>
+        <div class="comments-split">
+          <a class="hv-button hv-button--sm" target="_blank" rel="noopener noreferrer">
+            <span class="hv-button-body"><img class="comments-platform-icon" alt="" width="14" height="14" />Join the conversation</span>
+          </a>
+          <button type="button" class="hv-icon-button hv-icon-button--sm" aria-expanded="false" aria-haspopup="true" aria-label="Select platform">
+            <Icon name="chevron-down" />
           </button>
         </div>
-        <div
-          hidden
-          data-menu
-          class="absolute right-0 top-full mt-2 rounded-xl py-1 min-w-[160px]"
-          style={`${surface};border-width:1px;border-color:var(--hp-color-border);box-shadow:0 4px 16px rgb(0 0 0 / 0.25);z-index:30`}
-        >
+        <div class="hv-menu-list" hidden data-menu>
           {
             PLATFORMS.map((p) => (
-              <button
-                type="button"
-                data-platform={p.key}
-                class="flex w-full items-center gap-2.5 px-3.5 py-2 text-sm transition-colors duration-150"
-                style={p.key === 'bluesky' ? chosen : `${muted};background-color:transparent`}
-              >
-                <img src={p.favicon} alt="" width="14" height="14" class="rounded-sm" style="filter:brightness(0) invert(1)" />
-                <span class="flex-1 text-left">{p.name}</span>
-                {p.key === 'bluesky' && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" stroke-width="2.5" {...icon}><polyline points="20 6 9 17 4 12" /></svg>
-                )}
+              <button type="button" class="hv-menu-item" data-platform={p.key} aria-pressed={p.key === 'bluesky' ? 'true' : 'false'}>
+                <img class="comments-platform-icon" src={p.favicon} alt="" width="12" height="12" />
+                <span class="hv-menu-item-text">{p.name}</span>
+                <Icon name="check" class="hv-menu-check" />
               </button>
             ))
           }
@@ -79,62 +52,165 @@ const icon = { fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 
   </template>
 
   <template data-template="parent">
-    <div class="rounded-xl p-5 mb-6" style={`${surface};border-width:1px;border-color:color-mix(in oklab, var(--hp-color-accent) 20%, transparent)`}>
-      <div class="flex items-center gap-2 mb-3">
-        <img data-avatar width="28" height="28" class="rounded-full" />
-        <div class="flex items-center gap-1.5 min-w-0">
-          <a data-name target="_blank" rel="noopener noreferrer" class="text-sm font-medium hover:underline truncate" style={ink} />
-          <span data-handle class="text-xs shrink-0" style={muted} />
-        </div>
-        <time class="ml-auto text-xs shrink-0" style={muted} />
+    <article class="hv-row comment comment--parent">
+      <div class="hv-row-main">
+        <header class="comment-head">
+          <img data-avatar width="28" height="28" />
+          <a data-name target="_blank" rel="noopener noreferrer"></a>
+          <span data-handle class="comment-handle"></span>
+          <time class="hv-mono"></time>
+        </header>
+        <div data-text class="comment-text"></div>
+        <footer class="comment-counts">
+          <span data-count="replyCount"><svg {...ICON_ATTRS}><path d="M14 10a1.5 1.5 0 0 1-1.5 1.5H5L2 14.5V3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5z" /></svg></span>
+          <span data-count="repostCount"><svg {...ICON_ATTRS}><path d="M11.5 1.5 14 4l-2.5 2.5M2 7.5V6.5A2.5 2.5 0 0 1 4.5 4H14M4.5 14.5 2 12l2.5-2.5M14 8.5v1A2.5 2.5 0 0 1 11.5 12H2" /></svg></span>
+          <span data-count="likeCount"><svg {...ICON_ATTRS}><path d="M13.9 3.1a3.7 3.7 0 0 0-5.2 0L8 3.8l-.7-.7a3.7 3.7 0 0 0-5.2 5.2L8 14.2l5.9-5.9a3.7 3.7 0 0 0 0-5.2z" /></svg></span>
+        </footer>
       </div>
-      <div data-text class="text-sm mb-3" style={ink} />
-      <div class="flex items-center gap-5 text-xs" style={muted}>
-        <span data-count="replyCount" class="inline-flex items-center gap-1">
-          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
-        </span>
-        <span data-count="repostCount" class="inline-flex items-center gap-1">
-          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}>
-            <polyline points="17 1 21 5 17 9" />
-            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-            <polyline points="7 23 3 19 7 15" />
-            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-          </svg>
-        </span>
-        <span data-count="likeCount" class="inline-flex items-center gap-1">
-          <svg width="13" height="13" viewBox="0 0 24 24" stroke-width="2" {...icon}>
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-        </span>
-      </div>
-    </div>
+    </article>
   </template>
 
   <template data-template="empty">
-    <p class="text-center py-8" style={muted}>No comments yet.</p>
+    <p class="comments-note">No comments yet.</p>
   </template>
 
   <template data-template="list">
-    <div class="flex flex-col gap-4" />
+    <div class="hv-rows comments-list"></div>
   </template>
 
   <template data-template="comment">
-    <div class="rounded-xl p-4" style={`${surface};border-width:1px;border-color:var(--hp-color-border)`}>
-      <div class="flex items-center gap-2 mb-2">
-        <img data-avatar width="24" height="24" class="rounded-full" />
-        <a data-name target="_blank" rel="noopener noreferrer" class="text-sm font-medium hover:underline" style={ink} />
-        <span data-handle class="text-xs" style={muted} />
-        <time class="ml-auto text-xs" style={muted} />
+    <article class="hv-row comment">
+      <div class="hv-row-main">
+        <header class="comment-head">
+          <img data-avatar width="24" height="24" />
+          <a data-name target="_blank" rel="noopener noreferrer"></a>
+          <span data-handle class="comment-handle"></span>
+          <time class="hv-mono"></time>
+        </header>
+        <div data-text class="comment-text"></div>
       </div>
-      <div data-text class="text-sm" style={ink} />
-    </div>
+    </article>
   </template>
 
   <template data-template="link">
-    <a target="_blank" rel="noopener noreferrer" class="hover:underline" style="color:var(--hp-color-accent)" />
+    <a target="_blank" rel="noopener noreferrer"></a>
   </template>
 </section>
 
 <script>
   import './post-comments';
 </script>
+
+<style>
+  .comments {
+    display: grid;
+    gap: var(--hv-space-5);
+  }
+  .comments-loading-title {
+    inline-size: 140px;
+    block-size: 28px;
+  }
+  .comments-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hv-space-3);
+  }
+  .comments-title {
+    font-size: var(--hv-text-page);
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  .comments-note {
+    color: var(--hv-muted);
+    font-size: var(--hv-text-sm);
+  }
+  .comments-split {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .comments-split > .hv-button {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .comments-split > .hv-icon-button {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .comments-split .hv-button-body {
+    gap: var(--hv-space-2);
+  }
+  .hv-menu-item {
+    gap: var(--hv-space-2);
+  }
+  .hv-menu-item[aria-pressed='false'] .hv-menu-check {
+    visibility: hidden;
+  }
+  .hv-menu-item[aria-pressed='true'] {
+    color: var(--hv-accent);
+  }
+  /* The platforms' marks are drawn in one ink, the text's. */
+  .comments-platform-icon {
+    border-radius: 2px;
+    filter: brightness(0) invert(1);
+  }
+  :global(:root[data-theme='light']) .comments-platform-icon {
+    filter: brightness(0);
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .comments-platform-icon {
+      filter: brightness(0);
+    }
+  }
+  .comment .hv-row-main {
+    gap: var(--hv-space-3);
+    padding: var(--hv-space-4);
+  }
+  .comment--parent {
+    box-shadow: inset 2px 0 0 var(--hv-accent);
+  }
+  .comment-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hv-space-1) var(--hv-space-2);
+    min-inline-size: 0;
+    font-size: var(--hv-text-sm);
+  }
+  .comment-head img {
+    border-radius: 50%;
+  }
+  .comment-head a {
+    color: var(--hv-fg);
+    font-weight: 500;
+  }
+  .comment-handle,
+  .comment-head time {
+    color: var(--hv-muted);
+    font-size: var(--hv-text-xs);
+  }
+  .comment-head time {
+    margin-inline-start: auto;
+  }
+  .comment-text {
+    font-size: var(--hv-text-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .comment-counts {
+    display: flex;
+    gap: var(--hv-space-5);
+    color: var(--hv-muted);
+    font-size: var(--hv-text-xs);
+  }
+  .comment-counts span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--hv-space-1);
+  }
+  .comment-counts svg {
+    inline-size: 13px;
+    block-size: 13px;
+  }
+</style>

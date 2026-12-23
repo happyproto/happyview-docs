@@ -1,4 +1,4 @@
-import { onPage, whenVisible } from '../../scripts/lifecycle';
+import { onVisible } from '../../scripts/lifecycle';
 import {
   type ParentPost,
   type Platform,
@@ -83,7 +83,6 @@ function render(templates: Templates, signal: AbortSignal) {
     const toggle = group.querySelector<HTMLButtonElement>('[aria-haspopup]')!;
     const menu = group.querySelector<HTMLElement>('[data-menu]')!;
     const items = [...menu.querySelectorAll<HTMLButtonElement>('[data-platform]')];
-    const check = menu.querySelector('svg')!;
     let open = false;
 
     const show = (value: boolean) => {
@@ -94,12 +93,7 @@ function render(templates: Templates, signal: AbortSignal) {
     const pick = (choice: Platform) => {
       link.href = platformPostUrl(postUri, choice.domain);
       icon.src = choice.favicon;
-      for (const item of items) {
-        const chosen = item.dataset.platform === choice.key;
-        item.style.color = chosen ? 'var(--hp-color-accent)' : 'var(--hp-color-fg-muted)';
-        item.style.backgroundColor = chosen ? 'color-mix(in oklab, var(--hp-color-accent) 8%, transparent)' : 'transparent';
-        if (chosen) item.append(check);
-      }
+      for (const item of items) item.setAttribute('aria-pressed', String(item.dataset.platform === choice.key));
     };
 
     pick(preferred());
@@ -179,4 +173,8 @@ function mount(section: HTMLElement, signal: AbortSignal) {
   void load();
 }
 
-onPage((signal) => whenVisible('[data-comments]', signal, (section) => mount(section, signal)));
+onVisible('[data-comments]', (section) => {
+  const controller = new AbortController();
+  mount(section, controller.signal);
+  return () => controller.abort();
+});

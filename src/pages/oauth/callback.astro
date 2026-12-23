@@ -5,12 +5,10 @@ import Base from '../../layouts/Base.astro';
 ---
 
 <Base title="Signing in | HappyView" description="Finishing sign-in.">
-  <section class="mk-section callback">
-    <div class="mk-container">
-      <p data-status>Finishing sign-in…</p>
-      <p data-error hidden></p>
-      <a href="/blog/" data-back hidden>Back to the blog</a>
-    </div>
+  <section class="callback">
+    <p data-status>Finishing sign-in…</p>
+    <p class="hv-field-error" data-error hidden></p>
+    <a href="/blog/" data-back hidden>Back to the blog</a>
   </section>
 </Base>
 
@@ -34,7 +32,10 @@ import Base from '../../layouts/Base.astro';
 
 <style>
   .callback {
-    border-block-start: 0;
+    display: grid;
+    justify-items: center;
+    gap: var(--hv-space-3);
+    padding-block: calc(2 * var(--hv-space-12));
     text-align: center;
   }
 </style>

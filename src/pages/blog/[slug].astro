@@ -1,5 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
+import Badge from '@happyview/design-system/astro/Badge.astro';
+import PageIntro from '@happyview/design-system/astro/PageIntro.astro';
+import Toaster from '@happyview/design-system/astro/Toaster.astro';
 import Base from '../../layouts/Base.astro';
 import EngagementActions from '../../components/blog/EngagementActions.astro';
 import PostComments from '../../components/blog/PostComments.astro';
@@ -21,67 +24,27 @@ const { title, description, date, author, tags, atUri } = post.data;
     <link rel="site.standard.publication" href={PUBLICATION_URI} />
     {atUri && <link rel="site.standard.document" href={atUri} />}
   </Fragment>
-  <article class="mk-section post">
-    <div class="mk-container">
-      <header class="post-head">
-        <h1 class="mk-section-title">{title}</h1>
-        {description && <p class="post-description">{description}</p>}
-        <div class="post-meta">
-          <img src={author.avatar} alt="" width="24" height="24" />
-          <span>{author.name}</span>
-          <time datetime={date.toISOString()}>{formatDate(date)}</time>
-          {tags.map((tag) => <span class="hp-tag">{tag}</span>)}
-        </div>
-        <EngagementActions placement="head" documentUri={atUri} publicationUri={PUBLICATION_URI} />
-      </header>
-      <div class="post-body">
-        <Content />
-      </div>
-      <footer class="post-foot">
-        <EngagementActions placement="foot" documentUri={atUri} publicationUri={PUBLICATION_URI} />
-        <hr />
-        {atUri && <PostComments atUri={atUri} />}
-      </footer>
+  <article class="blog post">
+    <header class="post-head">
+      <PageIntro title={title} crumbs={[{ label: 'happyview', href: '/' }, { label: 'blog', href: '/blog/' }]} lede={description}>
+        <p class="blog-meta">
+          <span class="blog-author">
+            <img src={author.avatar} alt="" width="24" height="24" />
+            {author.name}
+          </span>
+          <time class="hv-mono" datetime={date.toISOString()}>{formatDate(date)}</time>
+          {tags.map((tag) => <Badge>{tag}</Badge>)}
+        </p>
+      </PageIntro>
+      <EngagementActions placement="head" documentUri={atUri} publicationUri={PUBLICATION_URI} />
+    </header>
+    <div class="post-body">
+      <Content />
     </div>
+    <footer class="post-foot">
+      <EngagementActions placement="foot" documentUri={atUri} publicationUri={PUBLICATION_URI} />
+      {atUri && <PostComments atUri={atUri} />}
+    </footer>
   </article>
+  <Toaster />
 </Base>
-
-<style>
-  .post {
-    padding-block-start: var(--hp-space-12);
-    border-block-start: 0;
-  }
-  .post-head,
-  .post-foot {
-    display: grid;
-    gap: var(--hp-space-4);
-    max-inline-size: 60ch;
-  }
-  .post-head {
-    margin-block-end: var(--hp-space-12);
-  }
-  .post-foot {
-    margin-block-start: var(--hp-space-12);
-  }
-  .post-foot hr {
-    inline-size: 100%;
-    border: 0;
-    border-block-start: 1px solid var(--hp-color-border);
-  }
-  .post-description {
-    margin: 0;
-    font-size: var(--hp-text-xl);
-    color: var(--hp-color-fg-muted);
-  }
-  .post-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--hp-space-3);
-    font-size: var(--hp-text-sm);
-    color: var(--hp-color-fg-muted);
-  }
-  .post-meta img {
-    border-radius: 50%;
-  }
-</style>
