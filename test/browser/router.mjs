@@ -96,6 +96,73 @@ const step = async (name, run) => {
   }
 };
 
+// Made-up replies for the blog's comments, which read them from Bluesky.
+const shared = 'at://did:plc:fixtureauthor/app.bsky.feed.post/3fixture';
+const reader = (n) => ({ did: `did:plc:fixture${n}`, handle: `reader${n}.example.test`, displayName: `Reader ${n}` });
+const reply = (n, text, createdAt, facets) => ({
+  $type: 'app.bsky.feed.defs#threadViewPost',
+  post: { uri: `${shared}${n}`, author: reader(n), record: { text, createdAt, facets } },
+});
+const thread = {
+  thread: {
+    post: {
+      uri: shared,
+      author: reader(0),
+      record: {
+        text: 'A made-up post with a link.',
+        createdAt: '2026-01-02T12:00:00.000Z',
+        facets: [{ index: { byteStart: 22, byteEnd: 26 }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'https://example.test/' }] }],
+      },
+      likeCount: 1,
+      repostCount: 0,
+      replyCount: 2,
+    },
+    replies: [
+      reply(2, 'Second.', '2026-01-03T12:00:00.000Z'),
+      reply(1, 'First, see link.', '2026-01-02T13:00:00.000Z', [
+        { index: { byteStart: 11, byteEnd: 15 }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'javascript:alert(1)' }] },
+      ]),
+    ],
+  },
+};
+
+// Answers the comments' three requests with the made-up thread, and records
+// each one.
+const comments = async (page) => {
+  const calls = [];
+  await page.route(
+    (url) => url.origin !== new URL(base).origin,
+    (route) => {
+      const url = new URL(route.request().url());
+      const json = (body) => {
+        calls.push(url.hostname === 'plc.directory' ? 'did' : url.pathname.split('/').pop());
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      };
+      if (url.hostname === 'plc.directory')
+        return json({ service: [{ id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://pds.example.test' }] });
+      if (url.pathname === '/xrpc/com.atproto.repo.getRecord') return json({ value: { bskyPostRef: shared } });
+      if (url.pathname === '/xrpc/app.bsky.feed.getPostThread') return json(thread);
+      return route.fulfill({ status: 204 });
+    },
+  );
+  return calls;
+};
+
+// Scrolls to the comments, which load only once they're in view, and waits for
+// the made-up thread and both sets of controls.
+const readComments = async (page) => {
+  await page.locator('[data-comments]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelectorAll('[data-comments] time').length === 3, null, { timeout: 10_000 });
+  await page.waitForSelector('.post-foot [data-action="recommend"]', { timeout: 10_000 });
+};
+
+// Brings both sets of controls and the comments into view, so all of them set up.
+const readPost = async (page) => {
+  await page.locator('.post-head').scrollIntoViewIfNeeded();
+  await page.waitForSelector('.post-head [data-action="recommend"]', { timeout: 10_000 });
+  await readComments(page);
+};
+
 // Other sites answer empty, so the blog's comments never wait on the network.
 const newContext = async (options) => {
   const context = await browser.newContext(options);
@@ -128,7 +195,7 @@ try {
       ['/docs/', 'h1#_top'],
       ['/docs/changelog/', 'h1#_top'],
       ['/blog/', 'h1'],
-      ['/blog/happyview-2.16/', 'astro-island'],
+      ['/blog/happyview-2.16/', '[data-engagement]'],
       [missing, 'h1#_top'],
       ['/', 'h1'],
     ];
@@ -146,12 +213,89 @@ try {
     }
   });
 
-  await desktop('islands hydrate after a swap', async (page) => {
+  await desktop('blog islands on a hard load', async (page) => {
+    const calls = await comments(page);
+    await page.goto(`${base}/blog/happyview-2.10/`);
+    await page.waitForSelector('.post-head [data-action="recommend"]', { timeout: 10_000 });
+    if (calls.length) fail(check, `the comments asked for ${calls.join(', ')} before they were in view`);
+    if (await page.locator('.post-foot [data-action]').count()) fail(check, 'the lower controls set up before they were in view');
+    await readComments(page);
+    if (calls.join() !== 'did,com.atproto.repo.getRecord,app.bsky.feed.getPostThread') fail(check, `the comments asked for ${calls.join(', ')}`);
+    const names = await page.locator('[data-comments] [data-name]').allTextContents();
+    if (names.join() !== 'Reader 0,Reader 1,Reader 2') fail(check, `the comments read ${names.join(', ')}`);
+    const links = await page.locator('[data-comments] [data-text] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    if (links.join() !== 'https://example.test/') fail(check, `the comments link to ${links.join(', ')}`);
+
+    const head = '.post-head';
+    await page.click(`${head} [data-action="subscribe"]`);
+    await page.waitForFunction(() => document.activeElement?.id === 'engagement-head-handle', null, { timeout: 5_000 });
+    const prompt = await page.textContent(`${head} [data-prompt]`);
+    if (!prompt?.endsWith('to subscribe for updates.')) fail(check, `sign-in asks "${prompt}"`);
+    await page.keyboard.type('nodot');
+    await page.keyboard.press('Enter');
+    const invalid = await page.getAttribute('#engagement-head-handle', 'aria-invalid');
+    const said = await page.textContent('#engagement-head-error[role="alert"]');
+    if (invalid !== 'true' || !said?.startsWith('Enter a full handle')) fail(check, `a bare name says "${said}", aria-invalid ${invalid}`);
+    await page.keyboard.type('.example.test');
+    if (await page.locator('#engagement-head-error').count()) fail(check, 'typing left the error up');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#engagement-head-error', { timeout: 10_000 });
+    if (!(await page.textContent('#engagement-head-error'))?.startsWith("Couldn't start sign-in")) fail(check, 'an unreachable handle said nothing');
+    await page.keyboard.press('Escape');
+    const closed = await page.evaluate((head) => ({
+      inert: document.querySelector(`${head} [data-login] > div`)?.inert,
+      back: document.activeElement?.matches(`${head} [data-action="subscribe"]`),
+    }), head);
+    if (!closed.inert || !closed.back) fail(check, `Escape left the form ${JSON.stringify(closed)}`);
+
+    const toggle = page.locator('[aria-label="Select platform"]');
+    await toggle.click();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') fail(check, 'the platform menu did not open');
+    await page.click('[data-platform="blacksky"]');
+    const join = await page.getAttribute('[data-platforms] a', 'href');
+    if (!join?.startsWith('https://blacksky.app/profile/did:plc:fixtureauthor/post/')) fail(check, `the conversation link went to ${join}`);
+    if ((await toggle.getAttribute('aria-expanded')) !== 'false') fail(check, 'picking a platform left the menu open');
+    await page.evaluate(() => localStorage.removeItem('preferred-comment-platform'));
+  });
+
+  await desktop('blog islands after a swap', async (page) => {
+    const calls = await comments(page);
     await page.goto(`${base}/blog/`);
-    await go(page, '/blog/happyview-2.16/');
-    await page.waitForFunction(() => [...document.querySelectorAll('astro-island')].some((island) => !island.hasAttribute('ssr')), null, {
-      timeout: 10_000,
-    });
+    await mark(page);
+    await go(page, '/blog/happyview-2.10/');
+    await page.waitForSelector('.post-head [data-action="recommend"]', { timeout: 10_000 });
+    await readComments(page);
+    if (!(await swapped(page))) fail(check, 'the post loaded in full');
+    if (calls.length !== 3) fail(check, `the comments asked for ${calls.join(', ')}`);
+  });
+
+  await desktop('blog islands let go between posts', async (page) => {
+    const calls = await comments(page);
+    const cdp = await context.newCDPSession(page);
+    await page.goto(`${base}/blog/`);
+    await mark(page);
+    await go(page, '/blog/happyview-2.10/');
+    await readPost(page);
+    const first = await holdings(cdp);
+    await go(page, '/blog/happyview-2.9/');
+    await readPost(page);
+    const loaded = pageLoad(page);
+    await page.goBack();
+    await loaded;
+    await readPost(page);
+    const again = await holdings(cdp);
+    if (!(await swapped(page))) fail(check, 'a post loaded in full');
+    for (const held of ['window', 'document']) {
+      if (first[held] !== again[held]) fail(check, `${held} went from [${first[held]}] to [${again[held]}]`);
+    }
+    const threads = calls.filter((call) => call === 'app.bsky.feed.getPostThread').length;
+    if (calls.length !== 9 || threads !== 3) fail(check, `three visits asked for ${calls.join(', ')}`);
+    const toggle = page.locator('[aria-label="Select platform"]');
+    await toggle.click();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') fail(check, 'the platform menu answered a click more than once');
+    await page.keyboard.press('Escape');
+    await page.click('.post-head [data-action="recommend"]');
+    if (await page.evaluate(() => document.querySelector('.post-head [data-login] > div')?.inert)) fail(check, 'Recommend answered a click more than once');
   });
 
   await desktop('search after a swap', async (page) => {
