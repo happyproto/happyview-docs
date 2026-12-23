@@ -408,7 +408,7 @@ try {
   await desktop('copy buttons and diagrams after a swap', async (page) => {
     await page.goto(`${base}/docs/`);
     await go(page, '/docs/contributing/develop/');
-    const term = page.locator('.hp-term-copy[data-copy]').first();
+    const term = page.locator('.wb-term-copy[data-copy]').first();
     await term.click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     if (copied !== (await term.getAttribute('data-copy'))) fail(check, 'the terminal copy button copied nothing');
@@ -456,8 +456,8 @@ try {
 
   await desktop('focus and the route announcer', async (page) => {
     for (const [from, to, skip] of [
-      ['/docs/', '/blog/', '.mk-skip'],
-      ['/blog/', '/docs/', '.sl-skip-link'],
+      ['/docs/', '/blog/', '.hv-site-skip'],
+      ['/blog/', '/docs/', '.hv-site-skip'],
     ]) {
       await page.goto(base + from);
       await page.focus(`header a[href="${to}"]`);
@@ -495,10 +495,17 @@ try {
   await context.close();
 
   await step('theme across page types', async () => {
-    const dark = await newContext({ colorScheme: 'dark', viewport: { width: 1280, height: 800 } });
-    const themed = await dark.newPage();
-    watch(themed, () => check);
-    for (const stored of ['light', '']) {
+    // With nothing stored, no page sets data-theme and each follows the OS.
+    for (const [scheme, stored] of [
+      ['dark', 'light'],
+      ['dark', ''],
+      ['light', ''],
+      ['light', 'dark'],
+    ]) {
+      const want = stored || scheme;
+      const os = await newContext({ colorScheme: scheme, viewport: { width: 1280, height: 800 } });
+      const themed = await os.newPage();
+      watch(themed, () => check);
       await themed.goto(`${base}/docs/faq/`);
       await themed.evaluate((stored) => localStorage.setItem('starlight-theme', stored), stored);
       await themed.reload();
@@ -513,21 +520,19 @@ try {
           paint.fillStyle = fill ?? '#fff';
           paint.fillRect(0, 0, 1, 1);
           const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
-          const shell = document.querySelector('starlight-theme-select') ? 'docs' : 'base';
-          window.__samples.push([location.pathname, root.dataset.theme ?? '', `rgb(${r}, ${g}, ${b})`, shell]);
+          window.__samples.push([location.pathname, root.dataset.theme ?? '', `rgb(${r}, ${g}, ${b})`]);
           requestAnimationFrame(sample);
         };
         requestAnimationFrame(sample);
       });
       for (const path of ['/blog/', '/docs/', '/blog/happyview-2.16/', '/', '/docs/architecture/', '/blog/']) await go(themed, path);
       const samples = await themed.evaluate(() => window.__samples);
-      const wrong = samples.find(([, theme, painted, shell]) => {
-        const want = stored === 'light' ? 'light' : shell === 'docs' ? 'dark' : '';
-        return theme !== want || luminance(painted) > 0.5 !== (stored === 'light');
-      });
-      if (wrong) fail(check, `${stored || 'auto'}: a frame of ${wrong[0]} painted ${wrong[2]} with data-theme="${wrong[1]}"`);
+      const wrong = samples.find(([, theme, painted]) => theme !== stored || luminance(painted) > 0.5 !== (want === 'light'));
+      if (wrong) fail(check, `${scheme} OS, ${stored || 'nothing'} stored: a frame of ${wrong[0]} painted ${wrong[2]} with data-theme="${wrong[1]}"`);
+      const shown = await themed.evaluate(() => document.querySelector('[data-hv-theme-switch] input:checked')?.value);
+      if (shown !== (stored || 'system')) fail(check, `${scheme} OS, ${stored || 'nothing'} stored: the switch shows ${shown}`);
+      await os.close();
     }
-    await dark.close();
   });
 
   await step('reduced motion', async () => {
