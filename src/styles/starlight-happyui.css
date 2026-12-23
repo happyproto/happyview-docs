@@ -4,5 +4,5 @@
    fixes the order. The fonts come from RouterHead, on every page. */
 @layer happyui-base, starlight;
 @import '@happyview/design-system/happyui/base.css' layer(happyui-base);
-@import '@happyview/design-system/happyui/tokens.css';
+@import '@happyview/design-system/happyui/dist/tokens.css';
 @import '@happyview/design-system/happyui/components.css';

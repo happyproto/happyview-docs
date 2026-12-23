@@ -2,8 +2,8 @@
    every part it draws follows HappyUI's palette and type in both themes; the
    rules after that restyle the parts the tokens alone don't reach.
 
-   HappyUI's tokens live on .hv-root, which the middleware puts on <body>, so
-   the mapping sits there too. What <html> itself reads stays on :root. */
+   HappyUI's tokens are on :root, so the mapping is too, and <html> and
+   ::backdrop read it as well. */
 
 :root {
   /* The site header's heights with its rule, one row and then two
@@ -18,7 +18,11 @@
 
 .hv-root {
   --hv-topbar-h: var(--sl-nav-height);
+  font-size: var(--hv-text-md);
+  line-height: var(--sl-line-height);
+}
 
+:root {
   --sl-color-white: var(--hv-fg);
   --sl-color-gray-1: var(--hv-fg);
   --sl-color-gray-2: var(--hv-muted);
@@ -88,9 +92,6 @@
   --sl-content-pad-x: var(--hv-space-6);
   --sl-menu-button-size: var(--hv-control-h);
   --sl-outline-offset-inside: -2px;
-
-  font-size: var(--hv-text-md);
-  line-height: var(--sl-line-height);
 }
 
 /* ---- Headings and prose ---------------------------------------------------- */
@@ -396,8 +397,7 @@ mobile-starlight-toc .display-current {
 
 /* ---- Code ---------------------------------------------------------------------- */
 
-/* Expressive Code declares its properties on :root, above HappyUI's tokens,
-   so the ones that read a token are set again here. */
+/* Expressive Code's theme colours and type give way to HappyUI's. */
 .hv-root .expressive-code {
   --ec-brdCol: var(--hv-border);
   --ec-brdRad: var(--hv-radius);

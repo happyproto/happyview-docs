@@ -5,16 +5,6 @@
    HappyUI's, comes and goes, so its order against HappyUI's changes. Every
    rule that overrides HappyUI starts at .hv-root to win in either order. */
 
-:root {
-  color-scheme: light dark;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
 body {
   margin: 0;
 }
