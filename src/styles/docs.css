@@ -445,7 +445,7 @@ mobile-starlight-toc .display-current {
   }
 }
 
-/* ---- Tables: HappyUI's, stacking in a narrow column ---------------------------- */
+/* ---- Tables: HappyUI's, stacking in a narrow wrap ------------------------------ */
 
 .table-scroll,
 pre.mermaid,
@@ -474,37 +474,10 @@ pre.mermaid,
   width: 1%;
   white-space: nowrap;
 }
-@container (max-width: 40rem) {
-  .sl-markdown-content .hv-table.stack :is(thead, tbody, tr, th, td) {
-    display: block;
-  }
-  .sl-markdown-content .hv-table.stack thead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .sl-markdown-content .hv-table.stack tr {
-    padding-block: var(--hv-space-2);
-  }
-  .sl-markdown-content .hv-table.stack tbody tr:nth-child(even) > * {
-    background: none;
-  }
-  .sl-markdown-content .hv-table.stack tbody tr:nth-child(even) {
-    background: var(--hv-surface);
-  }
-  .sl-markdown-content .hv-table.stack td {
+@container hv-table (max-width: 40rem) {
+  .sl-markdown-content .hv-table :is(th, td):first-child {
     width: auto;
-    padding-block: var(--hv-space-1);
     white-space: normal;
-  }
-  .sl-markdown-content .hv-table.stack td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    color: var(--hv-muted);
-    font-size: var(--hv-text-2xs);
-    text-transform: lowercase;
   }
 }
 .sl-markdown-content {

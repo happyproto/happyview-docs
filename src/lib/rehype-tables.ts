@@ -31,7 +31,7 @@ function labelCells(table: Element) {
   const columns = headRow ? elements(headRow, 'th', 'td').map((cell) => text(cell).trim()) : [];
   if (columns.length < 2) return;
 
-  table.properties.className = ['hv-table', 'stack'];
+  table.properties.className = ['hv-table', 'hv-table--stack-container'];
   table.properties.role = 'table';
   for (const section of elements(table, 'thead', 'tbody')) {
     section.properties.role = 'rowgroup';
