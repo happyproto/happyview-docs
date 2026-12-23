@@ -9,7 +9,7 @@ bun install
 bun run dev        # http://localhost:4321
 bun run build      # builds dist/, and fails on a broken internal link or anchor
 bun test           # the frozen-URL and link-style tests; run after a build
-bun run test:browser  # types in search on the built site; run after a build
+bun run test:browser  # search and the client router in Chromium; run after a build
 ```
 
 ## Where things are
@@ -19,6 +19,7 @@ bun run test:browser  # types in search on the built site; run after a build
 - `src/content/blog/` holds the blog posts. A post's file name is its URL.
 - `src/content/landing/` holds the landing page's copy and the sample project it shows.
 - `src/redirects.json` maps every URL the old site served to its new home: the old root URLs and the `/docs/v2/` pages go to the same page on v2.happyview.dev, and the few old root URLs that only held v3 pages go to those pages under `/docs/`. The build writes it to `dist/_redirects` for wisp.place, and `test/legacy-urls.test.ts` checks that every URL in `test/legacy-urls.txt` still answers.
+- Pages change through Astro's client router, so a page's script runs through `onPage` (`src/scripts/lifecycle.ts`), which sets it up on each page and tears it down before the next. `src/components/overrides/starlight/` holds Starlight components reworked for it, copied from the Starlight version in `version.ts`; a test fails when the installed Starlight differs, so an upgrade means comparing them first.
 - `src/styles/marketing.css` holds the rules this site uses from happyproto.at's stylesheet. `src/styles/docs.css` points Starlight's colours and type at the design system's tokens.
 
 ## Writing a page
