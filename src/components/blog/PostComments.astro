@@ -42,7 +42,7 @@ const { atUri } = Astro.props;
               <button type="button" class="hv-menu-item" data-platform={p.key} aria-pressed={p.key === 'bluesky' ? 'true' : 'false'}>
                 <img class="comments-platform-icon" src={p.favicon} alt="" width="12" height="12" />
                 <span class="hv-menu-item-text">{p.name}</span>
-                <Icon name="check" class="hv-menu-check" />
+                <span class="hv-menu-check" aria-hidden="true">✓</span>
               </button>
             ))
           }
