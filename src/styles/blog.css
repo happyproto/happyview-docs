@@ -96,13 +96,15 @@
 .post-body a {
   color: var(--hv-accent);
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 .post-body :is(ul, ol) {
-  display: grid;
-  gap: var(--hv-space-2);
   padding-inline-start: var(--hv-space-6);
+}
+.post-body li + li {
+  margin-block-start: var(--hv-space-2);
 }
 .post-body ul {
   list-style: disc;
@@ -117,6 +119,7 @@
   font-weight: 500;
 }
 .post-body :not(pre) > code {
+  overflow-wrap: anywhere;
   padding: 1px 4px;
   border-radius: var(--hv-radius-nav);
   background: var(--hv-surface);
