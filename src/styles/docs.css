@@ -150,8 +150,11 @@
 .content-panel {
   border-block-start: 0;
 }
-.content-panel:has(.page-intro) {
+.content-panel:has(.hv-page-intro) {
   padding-block-end: 0;
+}
+.content-panel .hv-page-intro {
+  --hv-page-intro-padding: var(--hv-space-6) var(--hv-space-2);
 }
 :root:not([data-has-sidebar]) .sl-markdown-content {
   max-inline-size: 60ch;

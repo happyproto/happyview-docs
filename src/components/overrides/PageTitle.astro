@@ -3,7 +3,9 @@
 // Markdown source, then what to read first.
 import { getEntry } from 'astro:content';
 import type { StarlightRouteData } from '@astrojs/starlight/route-data';
-import Crumbs, { type Crumb } from '@happyview/design-system/astro/Crumbs.astro';
+import CopyButton from '@happyview/design-system/astro/CopyButton.astro';
+import type { Crumb } from '@happyview/design-system/astro/Crumbs.astro';
+import PageIntro from '@happyview/design-system/astro/PageIntro.astro';
 import { PAGE_TITLE_ID } from './page-title-id';
 
 const { entry, sidebar } = Astro.locals.starlightRoute;
@@ -39,17 +41,17 @@ const prereqs = await Promise.all(
 );
 ---
 
-<header class="hv-page-intro page-intro not-content">
-  {crumbs.length > 0 && <div data-pagefind-ignore><Crumbs crumbs={[...crumbs, { label: title }]} /></div>}
-  <div class="title-row">
-    <h1 class="hv-page-intro-title" id={PAGE_TITLE_ID} data-pagefind-meta="title[data-search-title]" data-search-title={searchTitle}>{title}</h1>
-    {markdownUrl && (
-      <span class="copy-page" data-pagefind-ignore>
-        <button type="button" class="hv-button hv-button--sm" data-copy-markdown={markdownUrl}><span class="hv-button-body">Copy as Markdown</span></button>
-        <span class="copy-status" role="status"></span>
-      </span>
-    )}
-  </div>
+<PageIntro
+  title={title}
+  crumbs={crumbs.length > 0 ? [...crumbs, { label: title }] : undefined}
+  crumbsProps={{ 'data-pagefind-ignore': '' }}
+  titleProps={{ id: PAGE_TITLE_ID, 'data-pagefind-meta': 'title[data-search-title]', 'data-search-title': searchTitle }}
+>
+  {markdownUrl && (
+    <span slot="actions" data-copy-markdown={markdownUrl} data-pagefind-ignore>
+      <CopyButton label="Copy as Markdown" />
+    </span>
+  )}
   {prereqs.length > 0 && (
     <p class="hv-page-intro-lede prerequisites">
       Read first:{' '}
@@ -58,7 +60,7 @@ const prereqs = await Promise.all(
       ))}
     </p>
   )}
-</header>
+</PageIntro>
 
 <script>
   import { onPage } from '@happyview/design-system/behaviors';
@@ -66,35 +68,17 @@ const prereqs = await Promise.all(
   onPage(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-markdown]')) {
-      const text = button.querySelector('.hv-button-body')!;
-      const label = text.textContent;
-      const url = button.dataset.copyMarkdown!;
-      const status = button.parentElement!.querySelector<HTMLElement>('.copy-status')!;
-      let reset: ReturnType<typeof setTimeout>;
-      button.addEventListener(
-        'click',
-        async () => {
-          clearTimeout(reset);
-          delete status.dataset.failed;
-          try {
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(res.statusText);
-            await navigator.clipboard.writeText(await res.text());
-            text.textContent = 'Copied';
-            status.textContent = 'Copied the page as Markdown.';
-            reset = setTimeout(() => {
-              text.textContent = label;
-              status.textContent = '';
-            }, 2000);
-          } catch {
-            status.innerHTML = `Couldn’t copy. <a href="${url}" data-astro-reload>Open the Markdown</a>.`;
-            status.dataset.failed = '';
-          }
-        },
-        { signal },
-      );
-    }
+    document.addEventListener(
+      'hv-copy',
+      (event) => {
+        const url = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-copy-markdown]')?.dataset.copyMarkdown : undefined;
+        if (!url) return;
+        event.detail.value = fetch(url, { signal: AbortSignal.timeout(10_000) }).then((res) =>
+          res.ok ? res.text() : Promise.reject(new Error(res.statusText)),
+        );
+      },
+      { signal },
+    );
 
     // On a cold load Starlight has no stored scroll to restore, so the current
     // page can sit far below the fold. The phone's menu is a popover with no
@@ -402,43 +386,10 @@ const prereqs = await Promise.all(
 </script>
 
 <style>
-  .page-intro {
-    padding-block: var(--hv-space-6) var(--hv-space-2);
-  }
-  .title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--hv-space-3) var(--hv-space-4);
-  }
-  h1 {
-    flex: 1 1 min(20rem, 100%);
-    color: var(--hv-fg);
-  }
-  .copy-page {
-    display: grid;
-    justify-items: end;
-    gap: var(--hv-space-1);
-    padding-block-start: var(--hv-space-2);
-  }
-  /* Announced always, shown only when it holds a way out. */
-  .copy-status:not([data-failed]) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .copy-status {
-    color: var(--hv-muted);
-    font-size: var(--hv-text-xs);
-  }
   .prerequisites {
     font-size: var(--hv-text-sm);
   }
-  .prerequisites a,
-  .copy-status :global(a) {
+  .prerequisites a {
     text-decoration: underline;
   }
 </style>

@@ -435,8 +435,13 @@ try {
     await term.click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     if (copied !== (await term.getAttribute('data-copy'))) fail(check, 'the terminal copy button copied nothing');
-    await page.click('[data-copy-markdown]');
-    await page.waitForFunction(() => document.querySelector('.copy-status')?.textContent?.includes('Copied'));
+    await page.click('[data-copy-markdown] button');
+    await page.waitForFunction(() => document.querySelector('[data-copy-markdown] [data-hv-copy-said]')?.textContent === 'Copied');
+    const markdown = await page.evaluate(async () => {
+      const url = document.querySelector('[data-copy-markdown]').dataset.copyMarkdown;
+      return [await navigator.clipboard.readText(), await (await fetch(url)).text()];
+    });
+    if (!markdown[1] || markdown[0] !== markdown[1]) fail(check, 'Copy as Markdown copied something other than the page');
     await go(page, '/docs/architecture/');
     await page.waitForSelector('pre.mermaid svg', { timeout: 15_000 });
   });
