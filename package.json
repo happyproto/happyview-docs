@@ -18,7 +18,7 @@
     "@astrojs/starlight": "0.42.7",
     "@atproto/api": "^0.20.25",
     "@atproto/oauth-client-browser": "^0.4.5",
-    "@happyview/design-system": "1.15.0",
+    "@happyview/design-system": "1.15.1",
     "astro": "7.4.4",
     "mermaid": "^11.16.0",
     "sequoia-cli": "^0.5.7",
