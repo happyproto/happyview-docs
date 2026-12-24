@@ -324,6 +324,7 @@ interface PluginPreview {
   capabilities: CapabilityReport;
   lexicons: ShippedLexicon[]; // what installing each shipped lexicon does here
   sha256: string; // sha256 of the downloaded WASM binary
+  preview_digest: string; // send back with the install or reload made from this preview
   // Present only for a registry preview.
   registry?: {
     did: string;
@@ -441,7 +442,8 @@ curl -X POST http://127.0.0.1:3000/admin/plugins/preview \
     "undeclared": []
   },
   "lexicons": [],
-  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "preview_digest": "9f2c4e1d0b7a6358c2e4f1a0d9b8c7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0"
 }
 ```
 
@@ -555,6 +557,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 | `url`                    | string     | one of   | URL to the plugin's `manifest.json`                                                                  |
 | `registry`               | object     | one of   | `{ did, name, channel? , version?, expected_version? }`: a registry project and the channel to follow (`latest` by default) or the version to pin. `expected_version` is the version a preview showed: when the project now resolves to another, the install is refused with `409 Conflict`. The install records the project, the channel, the version and the CIDs its files were checked against, and the project's DID as its publisher |
 | `sha256`                 | string     | no       | Optional sha256 of the WASM binary, with `url` only. If provided, install fails when the downloaded hash mismatches |
+| `preview_digest`         | string     | no       | The `preview_digest` of the preview the install was made from. It covers the manifest and module URLs, the module's hash, the manifest, and what the plugin would be granted here. When any of that changed since the preview, the install is refused with `409 Conflict`. Without it, the install is checked only against the accepted fields |
 | `accepted_capabilities`  | string[]   | if the plugin declares capabilities | The capabilities the operator agrees to grant, such as those a consent dialog shows from the `capabilities` report of `POST /admin/plugins/preview`. The install fails unless this list includes each capability the plugin would receive. An absent field grants nothing, so you can omit it only for a plugin with no declared capabilities |
 | `accepted_collections`   | object     | if the plugin has record scripts | For each record-script capability, the collections the operator agrees it covers: the `collections` of its `capabilities` entry, such as `{ "record_scripts:named": ["com.example.thing"] }` |
 | `accepted_lexicons`      | string[]   | if the plugin ships lexicons | The ids of the lexicons it ships that the operator agrees to: the `id` of each entry in the preview's `lexicons` |
@@ -577,6 +580,8 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 - A record script covers a lexicon this instance already has from another source, and the plugin doesn't declare `record_scripts:named`.
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
+
+A `preview_digest` that no longer matches the plugin is `409 Conflict`: preview it again and review what it asks for.
 
 ## List registry plugins
 
@@ -840,7 +845,7 @@ When a new URL is provided, the stored `sha256` is cleared (the new version has 
 
 A plugin that recorded a publisher stays with it, and no URL can be checked against a publisher. A reload of such a plugin to a new URL is therefore refused with `409 Conflict`, and the installed version keeps running. Update it from the registry, or remove it and add it again from the URL. A plugin installed from a URL records no publisher and may be pointed at a new one.
 
-A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, a host for `network:request`, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections`, `accepted_hosts`, and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
+A new version of a plugin may ask for more than the original consent covered: a capability, a collection for a record script, a host for `network:request`, or a lexicon it ships. A reload checks `accepted_capabilities`, `accepted_collections`, `accepted_hosts`, and `accepted_lexicons` exactly as an [install](#install-a-plugin) does. If they miss anything the reloaded plugin would get, the reload fails with `400 Bad Request` and names what's missing. Fields left out, or no body at all, accept nothing. After a refusal, the installed version keeps running and its row is unchanged. A reload made from a preview can send its `preview_digest`, as an install does, and is refused with `409 Conflict` when the plugin changed since. A reload that succeeds replaces it in place, so its record scripts don't stop between the two.
 
 A reload whose manifest now names another plugin id is refused with `400 Bad Request`. Add that plugin as a new one instead.
 
