@@ -77,7 +77,7 @@ Requires `api-clients:view`. Returns clients ordered by `created_at` descending.
 
 Without `limit` or `cursor`, the response is an array of clients, as it has always been. With either, it's `{"api_clients": [...], "cursor": "..."}`, where `cursor` is `null` on the last page. Ties in a sort go by id, a missing time goes last, and an unknown `sort` or `client_type` gets a `400`.
 
-The list includes `builtin-hpy`, the public client hpy signs in with (`client_key` `hvc_hpy`). HappyView writes it at every boot, and updating it, deleting it, adding or revoking a secret, or provisioning or rotating an authentication key for it answers `409 Conflict`.
+The list leaves out the two public clients every instance has built in: `builtin-hpy`, which hpy signs in with (`client_key` `hvc_hpy`), and `builtin-happyview-mcp`, which the HappyView MCP server signs in with (`client_key` `hvc_happyview_mcp`). [Get an API client](#get-an-api-client) still returns them by id. HappyView writes both at every boot. Updating or deleting either one, adding or revoking a secret, or provisioning or rotating an authentication key for it answers `409 Conflict`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
@@ -718,7 +718,7 @@ curl -X POST http://127.0.0.1:3000/admin/api-clients/7c9e6679-7425-40de-944b-e07
 
 **Response**: `201 Created` with the fields above plus `client_secret`, the plaintext. This response is the only place it appears.
 
-Returns `400 Bad Request` for a public client, or a label that is empty or too long, and `409 Conflict` for `builtin-hpy`.
+Returns `400 Bad Request` for a public client, or a label that is empty or too long, and `409 Conflict` for a built-in client.
 
 ### Revoke a secret
 

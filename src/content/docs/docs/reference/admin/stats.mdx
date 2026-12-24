@@ -138,7 +138,7 @@ curl http://127.0.0.1:3000/admin/stats -H "$AUTH"
 GET /admin/stats/counts
 ```
 
-Returns the number of operators (seats, including those with superadmin) and registered API clients. The client count includes `hvc_hpy`, the built-in client `hpy` signs in with. It is cheap to call often, unlike the record counts above. Requires `stats:read`.
+Returns the number of operators (seats, including those with superadmin) and registered API clients. The client count leaves out the built-in clients that `hpy` and the HappyView MCP server sign in with, as the [API client list](/docs/reference/admin/api-clients#list-api-clients) does. It is cheap to call often, unlike the record counts above. Requires `stats:read`.
 
 <Tabs syncKey="lang">
 <TabItem label="TypeScript">
