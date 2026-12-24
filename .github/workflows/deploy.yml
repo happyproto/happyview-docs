@@ -25,6 +25,9 @@ jobs:
       ATP_IDENTIFIER: ${{ vars.ATP_IDENTIFIER }}
       ATP_APP_PASSWORD: ${{ secrets.ATP_APP_PASSWORD }}
       PDS_URL: https://pds.kart.sh
+      # The build stamps it into every page's head, and the smoke checks
+      # expect it there, so a copy of the last deploy can't pass them.
+      BUILD_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 

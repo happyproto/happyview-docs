@@ -5,7 +5,9 @@
 # BASE_URL has no trailing slash, e.g. https://happyview.dev or
 # https://sites.wisp.place/happyview.dev/happyview-docs. A fresh deploy takes a
 # moment to reach wisp.place's edge, so the whole set is retried every 15
-# seconds, up to ATTEMPTS times (default 8).
+# seconds, up to ATTEMPTS times (default 8). With BUILD_SHA set, / and /docs/
+# must also name that commit in their hv-build meta tag, so a copy still
+# serving the last deploy fails and is retried.
 set -uo pipefail
 
 base="${1:?usage: smoke-check.sh BASE_URL [ATTEMPTS]}"
@@ -19,7 +21,7 @@ attempts="${2:-8}"
 # text that the page must contain after following redirects, which must end
 # in a 200.
 checks=(
-  "/|Write the lexicon. HappyView serves the API."
+  "/|<title>HappyView: an open-source AppView for atproto"
   "/docs|<title>Introduction | HappyView"
   "/docs/|<title>Introduction | HappyView"
   "/docs/guides/backfill|<title>Backfill | HappyView"
@@ -28,6 +30,12 @@ checks=(
   "/sitemap-index.xml|<sitemapindex"
   "/guides/backfill|301 https://v2.happyview.dev/guides/backfill"
 )
+if [ -n "${BUILD_SHA:-}" ]; then
+  checks+=(
+    "/|<meta name=\"hv-build\" content=\"$BUILD_SHA\">"
+    "/docs/|<meta name=\"hv-build\" content=\"$BUILD_SHA\">"
+  )
+fi
 
 run_checks() {
   local failed=0 entry path expected body result
