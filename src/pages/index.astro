@@ -16,9 +16,11 @@ const posts = (await getCollection('blog'))
 const split = hero.title.indexOf('. ') + 1;
 const [lead, accent] = [hero.title.slice(0, split), hero.title.slice(split + 1)];
 const external = (href: string) => /^https?:/.test(href);
+const build: string | undefined = process.env.BUILD_ID;
 ---
 
 <Base title="HappyView: an open-source AppView for atproto" description={hero.subline}>
+  {build && <meta slot="head" name="hv-build" content={build} />}
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <Badge tone="accent">v3 beta</Badge>

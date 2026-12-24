@@ -25,9 +25,10 @@ jobs:
       ATP_IDENTIFIER: ${{ vars.ATP_IDENTIFIER }}
       ATP_APP_PASSWORD: ${{ secrets.ATP_APP_PASSWORD }}
       PDS_URL: https://pds.kart.sh
-      # The build stamps it into every page's head, and the smoke checks
-      # expect it there, so a copy of the last deploy can't pass them.
-      BUILD_SHA: ${{ github.sha }}
+      # The build stamps it into the home page's head, and the smoke checks
+      # expect it there, so a copy of the last deploy can't pass them. The
+      # run ID tells apart two deploys of one commit.
+      BUILD_ID: ${{ github.sha }}-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
 
