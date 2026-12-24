@@ -78,7 +78,7 @@
   --sl-text-sm: var(--hv-text-sm);
   --sl-text-body-sm: var(--hv-text-sm);
   --sl-text-code: var(--hv-text-xs);
-  --sl-text-code-sm: 0.875em;
+  --sl-text-code-sm: max(0.875em, var(--hv-text-2xs));
   --sl-text-h1: var(--hv-text-title);
   --sl-text-h2: var(--hv-text-page);
   --sl-text-h3: 20px;
@@ -532,7 +532,6 @@ starlight-tabs [role='tabpanel'] {
 }
 .pagination-links a span {
   color: var(--hv-muted);
-  font-family: var(--hv-font-mono);
   font-size: var(--hv-text-xs);
 }
 .pagination-links .link-title {
@@ -825,6 +824,7 @@ pre.mermaid small,
 .wb-term-result-label {
   padding: var(--hv-space-2) var(--hv-space-4) 0;
   color: var(--hv-muted);
+  font-family: var(--hv-font-sans);
   font-size: var(--hv-text-2xs);
   text-transform: lowercase;
 }

@@ -32,7 +32,7 @@ const { title, description, date, author, tags, atUri } = post.data;
             <img src={author.avatar} alt="" width="24" height="24" />
             {author.name}
           </span>
-          <time class="hv-mono" datetime={date.toISOString()}>{formatDate(date)}</time>
+          <time datetime={date.toISOString()}>{formatDate(date)}</time>
           {tags.map((tag) => <Badge>{tag}</Badge>)}
         </p>
       </PageIntro>

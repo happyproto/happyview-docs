@@ -50,7 +50,7 @@ const external = (href: string) => /^https?:/.test(href);
       {capabilities.map((tile, i) => (
         <li class="hv-row hv-card">
           <div class="hv-row-main">
-            <span class="hv-row-kicker hv-mono">{String(i + 1).padStart(2, '0')}</span>
+            <span class="hv-row-kicker">{String(i + 1).padStart(2, '0')}</span>
             <h3 class="tile-title"><a class="hv-row-link" href={tile.href}>{tile.title}</a></h3>
             <p class="tile-blurb"><Prose text={tile.blurb} /></p>
           </div>
@@ -94,7 +94,7 @@ const external = (href: string) => /^https?:/.test(href);
       {posts.map((post) => (
         <li class="hv-row">
           <div class="hv-row-main post">
-            <time class="hv-mono post-date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            <time class="post-date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
             <h3 class="tile-title"><a class="hv-row-link" href={`/blog/${post.id}/`}>{post.data.title}</a></h3>
             {post.data.description && <p class="tile-blurb">{post.data.description}</p>}
           </div>
