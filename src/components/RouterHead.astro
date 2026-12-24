@@ -1,13 +1,11 @@
 ---
 // What every page's head holds, on both kinds of page: the stored theme,
-// painted before anything else, the client router, what has to follow every
-// swap, and the commit a deploy built (scripts/smoke-check.sh looks for it).
+// painted before anything else, the client router, and what has to follow
+// every swap.
 import '@happyview/design-system/happyui/fonts.css';
 import { ClientRouter } from 'astro:transitions';
 import ThemeScript from '@happyview/design-system/astro/ThemeScript.astro';
 import { THEME_KEY } from '../site';
-
-const build: string | undefined = process.env.BUILD_SHA;
 ---
 
 <ThemeScript storageKey={THEME_KEY} />
@@ -25,7 +23,6 @@ const build: string | undefined = process.env.BUILD_SHA;
   })();
 </script>
 <ClientRouter />
-{build && <meta name="hv-build" content={build} />}
 
 <script>
   import '../scripts/sidebar-state';
