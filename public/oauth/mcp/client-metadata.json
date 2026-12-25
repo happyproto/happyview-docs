@@ -1,0 +1,15 @@
+{
+  "client_id": "https://happyview.dev/oauth/mcp/client-metadata.json",
+  "client_name": "HappyView MCP",
+  "client_uri": "https://happyview.dev",
+  "application_type": "native",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "redirect_uris": [
+    "http://127.0.0.1/oauth/callback",
+    "http://[::1]/oauth/callback"
+  ],
+  "scope": "atproto include:dev.happyview.adminFull",
+  "token_endpoint_auth_method": "none",
+  "dpop_bound_access_tokens": true
+}

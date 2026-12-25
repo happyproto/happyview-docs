@@ -15,7 +15,7 @@ The admin API supports three authentication methods:
 
 HappyView decides whether a session was granted the set by what the user's authorization server says, never by the scope the app registered. On the session's first admin request it refreshes the session itself, after checking that the user's PDS names the session's authorization server, and reads the granted scope from the token response. It reads it again once that access token expires, so revoking the grant at the PDS ends admin access within one token lifetime. Any other API client session is refused with `403 Forbidden`, because those sessions belong to apps built on the instance, and an operator signing in to one must not hand it the instance.
 
-hpy, the HappyView CLI, signs in this way through a client every instance has built in: `hvc_hpy`, which `GET /config` publishes as `cli_client_key`. An operator who wants another app to manage the instance registers it with `include:dev.happyview.adminFull` among its scopes.
+hpy, the HappyView CLI, signs in this way through a client every instance has built in: `hvc_hpy`, which `GET /config` publishes as `cli_client_key`. The HappyView MCP server has its own built-in client, `hvc_happyview_mcp`. An operator who wants another app to manage the instance registers it with `include:dev.happyview.adminFull` among its scopes.
 
 In all cases the resolved DID is checked against the `happyview_users` table, and the operator's permissions are loaded to authorize the request.
 

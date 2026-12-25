@@ -179,7 +179,7 @@ An app's DPoP session belongs to the app. Signing in to an app as an operator do
 
 The session then reaches `/admin/` with the operator's own permissions, no more. HappyView checks the scope the operator's authorization server actually granted, not the scope the app registered, and checks again each time the access token expires. Revoking the grant at the PDS ends admin access within one token lifetime. A session without the grant gets `403`.
 
-hpy, HappyProto's command-line tool, works this way. Every instance has a built-in public API client for it, `hvc_hpy`, whose scopes are `atproto include:dev.happyview.adminFull`. `GET /config` publishes the key as `cli_client_key`.
+hpy, the HappyView CLI, works this way, and so does the HappyView MCP server. Every instance has a built-in public API client for each: `hvc_hpy` and `hvc_happyview_mcp`, both with the scopes `atproto include:dev.happyview.adminFull`. `GET /config` publishes hpy's key as `cli_client_key`.
 
 :::note[Service-auth tokens can't reach the admin API]
 The admin API refuses every atproto service-auth JWT with `403`, whatever method it names. A PDS mints those tokens for most apps on request, so one says nothing about whether you meant to let that app manage your instance. Use an API key or an app granted `dev.happyview.adminFull`.

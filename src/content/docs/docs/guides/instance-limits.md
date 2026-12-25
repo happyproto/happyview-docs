@@ -24,7 +24,7 @@ Leaving a limit out of the file sets no limit; leaving out `anonymous_xrpc` lets
 
 ### `api_clients`
 
-`POST /admin/api-clients` is refused while the number of active API clients is at or above `max`, and so is a `PUT /admin/api-clients/{id}` that turns an inactive client back on. Only the clients your operators register count. Child clients (those with a `parent_client_id`) don't count, and neither does the client built in for `hpy`.
+`POST /admin/api-clients` is refused while the number of active API clients is at or above `max`, and so is a `PUT /admin/api-clients/{id}` that turns an inactive client back on. Only the clients your operators register count. Child clients (those with a `parent_client_id`) don't count, and neither do the clients built in for `hpy` and the HappyView MCP server.
 
 ### `anonymous_xrpc`
 
