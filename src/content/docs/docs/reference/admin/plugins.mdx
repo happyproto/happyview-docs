@@ -78,15 +78,19 @@ interface ShippedLexicon {
   id: string;
   lexicon_type: string | null; // the main definition's type, e.g. "record"
   // "adds": installing adds it, owned by the plugin. "owned": the plugin
-  // already owns it. "held_elsewhere": another source here keeps it, and the
+  // already owns it, or an earlier removal of it kept it. "shared": another
+  // source here has an identical copy, which the plugin uses.
+  // "held_elsewhere": another source here keeps a different copy, and the
   // plugin's document is ignored.
-  status: "adds" | "owned" | "held_elsewhere";
+  status: "adds" | "owned" | "shared" | "held_elsewhere";
   // Indexed: a record lexicon the install adds, or one the plugin owns that
   // is indexed now.
   indexes: boolean;
   // One the install adds that it also backfills. Never set on one the plugin
   // already owns, since the backfill runs at install.
   backfills: boolean;
+  // Who holds it, for "shared" and "held_elsewhere".
+  held_by?: { kind: "project" | "manual" | "network" } | { kind: "plugin"; id: string };
 }
 
 interface CapabilityReport {
@@ -449,7 +453,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins/preview \
 
 A plugin is granted exactly what it declares. `required_by_imports` is computed from the module's imports alone, so it can be narrower than `declared`: the `http` plugin declares `network:request:unrestricted`, while its imports only require `network:request`. `undeclared` lists imports the manifest does not cover. This endpoint runs the same validation as installation, so `undeclared` is always empty in a `200`; an undeclared import is refused with the `400` below.
 
-`lexicons` lists each lexicon the plugin ships. `backfills` is `true` only when the record lexicon is added and the caller has `backfill:create`. A record script on a shipped lexicon this instance already has from another source is a named entry, so `record_scripts:named` lists it in `collections`, and a plugin declaring only `record_scripts:shipped` is refused with the error `NotInstallableHere`. A lexicon that an earlier removal of the same plugin kept isn't another source's, as long as nothing has changed it since and the plugin comes from the same registry publisher, or from a URL both times. Its `status` is `owned`, and installing takes it back.
+`lexicons` lists each lexicon the plugin ships. `backfills` is `true` only when the record lexicon is added and the caller has `backfill:create`. A lexicon this instance already has an identical copy of, from any source, is `shared`: the plugin uses it, and its holder keeps it. Copies are compared as JSON, ignoring key order and the `$type` a network lexicon carries. A record script on a shipped lexicon that another source holds a different copy of is a named entry, so `record_scripts:named` lists it in `collections`. A plugin declaring only `record_scripts:shipped` is refused with the error `LexiconConflict`. A lexicon that an earlier removal of the same plugin kept isn't another source's, as long as nothing has changed it since and the plugin comes from the same registry publisher, or from a URL both times. Its `status` is `owned`, and installing takes it back.
 
 Returns `400 Bad Request` if the manifest can't be fetched or parsed, or if the WASM can't be downloaded or fails its import analysis. It also does when `api_version` is missing or below `"2"`, or when the manifest doesn't declare a capability its imports require.
 
@@ -577,7 +581,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 - A library's API surface doesn't parse.
 - `registry` was given while the registry is turned off with `PLUGIN_REGISTRY_URL=off`.
 - The request doesn't accept everything the plugin would get: each capability, each collection a record-script capability covers, and each lexicon it ships. Fields left out accept nothing. The error starts `capability consent missing` and lists what's missing, such as `record_scripts:named (com.example.thing)` or `lexicon com.example.thing`.
-- A record script covers a lexicon this instance already has from another source, and the plugin doesn't declare `record_scripts:named`. The error is `NotInstallableHere`, with the reason in `message`.
+- A record script covers a lexicon that another source here holds a different copy of, and the plugin doesn't declare `record_scripts:named`. The error is `LexiconConflict`, with the reason in `message` and each lexicon in `lexicons` as `{ "id", "held_by" }`. Any other problem with the plugin's `record_scripts` is `NotInstallableHere`.
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
 
