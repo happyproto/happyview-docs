@@ -204,6 +204,8 @@ Like a resumed job, a retried one runs from the beginning, so make each step saf
 
 Each retry writes a `job.retried` event with who asked for it and the job's last error.
 
+A retried job runs as it was first queued. A job with inherited auth runs again under its creator's session, as a resumed one does. A retried space migration (`happyview.migrate-space-repo`) skips the cooldown and the feature-flag check that apply when a migration is queued, but the run still checks the grant and the PDS's state.
+
 **Permission:** `jobs:manage`
 
 **Response:**
