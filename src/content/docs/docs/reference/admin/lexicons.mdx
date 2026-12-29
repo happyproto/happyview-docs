@@ -258,6 +258,20 @@ started none, which happens when:
 
 `issues` lists any warnings about the document, and is empty when there are none.
 
+An installed plugin that uses the copy here relies on it. An upload that replaces it with a copy such a plugin couldn't use is refused with `409 Conflict`, and nothing changes:
+
+```json
+{
+  "error": "LexiconClaimed",
+  "message": "the plugins 'example-things' rely on 'xyz.statusphere.status', and their copies aren't compatible with this change",
+  "claims": [
+    { "plugin_id": "example-things", "changes": [{ "path": "defs.main.key", "kind": "changed_key" }] }
+  ]
+}
+```
+
+A plugin can use a copy that is its own, its own with optional fields added, or its own in other wording. Update or remove the plugin first, or keep the change compatible.
+
 ### Validation
 
 The document is checked against the lexicon spec before anything is stored. A
@@ -535,7 +549,13 @@ curl http://127.0.0.1:3000/admin/lexicons/xyz.statusphere.status -H "$AUTH"
 </TabItem>
 </Tabs>
 
-**Response**: `200 OK` with the fields of a list entry, without `record_schema`, plus `lexicon_json`, the raw document. Returns `404 Not Found` for an unknown lexicon.
+**Response**: `200 OK` with the fields of a list entry, without `record_schema`, plus:
+
+- `lexicon_json`, the raw document.
+- `claims`, each installed plugin that ships this lexicon, as `{ plugin_id, publisher_did?, match, changes? }`. `match` says how the plugin's copy relates to the one here: `identical`, `equivalent`, `extends` (the plugin's adds to it), `extended_by` (the one here adds to the plugin's), or `incompatible`, with `changes` listing what differs.
+- `pending_update`, for a network lexicon whose latest change from the network is waiting for you. See [Held network updates](#held-network-updates).
+
+Returns `404 Not Found` for an unknown lexicon.
 
 ## Delete a lexicon
 
@@ -839,6 +859,8 @@ curl -X POST http://127.0.0.1:3000/admin/network-lexicons \
 
 HappyView resolves the NSID authority via DNS TXT, fetches the lexicon from the authority's PDS, parses it, and stores it.
 
+When installed plugins rely on the copy here, the network's copy must be one they can use, or the add is refused with `409 Conflict` and `LexiconClaimed`, as an [upload](#upload--upsert-a-lexicon) is. A plugin's copy that extends the network's can't use it, because the lexicon's publisher hasn't published those additions. A lexicon a plugin installed becomes a network lexicon this way when the plugins relying on it can use the network's copy.
+
 **Response**: `201 Created`, for a first add and for adding one already tracked, which fetches it again
 
 ```json
@@ -849,6 +871,45 @@ HappyView resolves the NSID authority via DNS TXT, fetches the lexicon from the 
   "backfill_job_id": null
 }
 ```
+
+### Held network updates
+
+HappyView keeps a network lexicon up to date from its publisher. When installed plugins rely on it, a change waits for you instead of applying if:
+
+- the new copy is one a plugin relying on it couldn't use;
+- the lexicon's authority changed since the last fetch;
+- or the publisher deleted it.
+
+The lexicon keeps its current copy, and its detail shows `pending_update`:
+
+```json
+{
+  "kind": "update",
+  "lexicon": { "lexicon": 1, "id": "xyz.statusphere.status", "defs": {} },
+  "authority_changed_from": "did:plc:oldauthority",
+  "plugins": ["example-things"]
+}
+```
+
+`kind` is `update` or `delete`. `plugins` names the plugins that couldn't use the new copy, or that rely on the lexicon. `authority_changed_from` is set when the authority changed. A later change from the network replaces what was waiting.
+
+```
+POST /admin/network-lexicons/{nsid}/pending
+```
+
+```sh
+curl -X POST http://127.0.0.1:3000/admin/network-lexicons/xyz.statusphere.status/pending \
+  -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{ "accept": true }'
+```
+
+Requires `lexicons:create`. `{ "accept": false }` drops what was waiting and answers `204 No Content`. `{ "accept": true }` applies it:
+
+- A new copy replaces the current one and answers `204 No Content`. While a plugin relying on the lexicon still couldn't use it, the request is refused with `409 Conflict` and `LexiconClaimed`.
+- A delete hands the lexicon to a plugin relying on it, with its settings and records, and answers `200 OK` with `warnings`, as [removing it](#remove-a-network-lexicon) does. When no plugin relies on it any more, it's removed and answers `204 No Content`.
+
+Nothing waiting returns `404 Not Found`.
 
 ### Preview a network lexicon
 
