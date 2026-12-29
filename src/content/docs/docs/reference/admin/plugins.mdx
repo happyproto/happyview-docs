@@ -584,6 +584,8 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 
 **Response**: `200 OK` returning the same `PluginSummary` shape as the list endpoint. `secrets_configured` is `false` if the plugin requires any secrets; call `PUT /admin/plugins/{id}/secrets` to configure them before the plugin can run.
 
+With `update_lexicons`, the response also lists `updated_lexicons`, the ids updated to the plugin's copy. A lexicon you changed after the install was checked isn't overwritten. It's listed in `not_updated_lexicons` as `{ "id", "reason" }`, and the plugin is still installed. Preview again to update it.
+
 `400 Bad Request` on any of:
 
 - The manifest can't be fetched/parsed, the WASM can't be downloaded, `sha256` doesn't match, or `api_version` is unsupported.
