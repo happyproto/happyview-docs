@@ -96,10 +96,12 @@ This applies wherever HappyView fetches a network lexicon: adding one, the previ
 
 ### Live updates via Jetstream
 
-HappyView's Jetstream subscription always includes the `com.atproto.lexicon.schema` collection, so it receives real-time events whenever a lexicon schema record is created, updated, or deleted on the network. When an event arrives, HappyView checks whether the record's DID and rkey (the NSID) match any tracked network lexicon:
+HappyView's Jetstream subscription always includes the `com.atproto.lexicon.schema` collection, so it receives real-time events whenever a lexicon schema record is created, updated, or deleted on the network. When an event arrives, HappyView checks whether the record's DID and rkey (the NSID) match any tracked network lexicon. If they do, it fetches the record again from the authority's PDS and checks it against the repo's proof, as above. The event's own copy of the record is never used.
 
-- **create/update**: HappyView parses and stores the new lexicon. If it's a record lexicon, Jetstream collection filters are updated to include the new collection.
-- **delete**: The lexicon is removed, and collection filters are updated accordingly.
+- **create/update**: HappyView parses and stores the record the proof carries. If it's a record lexicon, Jetstream collection filters are updated to include the new collection.
+- **delete**: The lexicon is removed only once the authority's repo no longer holds the record: either the proof shows it's absent, or the PDS answers `RecordNotFound`. That answer comes without a proof. If the repo still holds the record, nothing changes.
+
+If the record can't be fetched or checked, nothing is applied and the event is retried like any other that fails (see [event logs](/docs/guides/event-logs)).
 
 ### Startup re-fetch
 
