@@ -878,7 +878,7 @@ When installed plugins rely on the copy here, the network's copy must be one the
 HappyView keeps a network lexicon up to date from its publisher. When installed plugins rely on it, a change waits for you instead of applying if:
 
 - the new copy is one a plugin relying on it couldn't use;
-- the lexicon's authority changed since the last fetch;
+- the lexicon's authority changed since the last fetch, including when a plugin only declares it in `network_lexicons`;
 - or the publisher deleted it.
 
 The lexicon keeps its current copy and authority, and its detail shows `pending_update`:
