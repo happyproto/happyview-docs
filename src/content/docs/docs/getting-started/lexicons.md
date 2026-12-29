@@ -43,6 +43,16 @@ Nice. Let's save it while `hpy happyview dev` runs. The instance rebuilds and st
 
 If the `id` doesn't match the path, the build fails and tells us where the file should be.
 
+### Record keys
+
+The `key` in `main` says what record keys the collection's records may have. HappyView checks it whenever a record is created or updated: records arriving from Jetstream or a backfill, writes a script or plugin makes, and space records.
+
+- `literal:self` (or any `literal:` value) is enforced: a record at any other key isn't indexed, and a write at any other key is refused.
+- `tid` and `nsid` are checked, and a record whose key doesn't fit is still indexed for now. A future release will skip it, so a [`record.key_mismatch`](/docs/guides/event-logs#record-events) event is logged to show which collections it would affect.
+- `any` allows any key.
+
+Deletes are never checked, so a record already indexed at a mismatched key can still be removed.
+
 Records arrive only when someone writes one, so the list can stay empty for a while. Watching an empty table isn't much of a demo, so let's backfill the records already on the network instead. That takes one more setting, below.
 
 ## Backfill what came before
