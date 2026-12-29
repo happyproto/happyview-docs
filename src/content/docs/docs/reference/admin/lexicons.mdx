@@ -893,7 +893,7 @@ The lexicon keeps its current copy and authority, and its detail shows `pending_
 }
 ```
 
-`kind` is `update`, `authority`, or `delete`. An `update` carries the new `lexicon`. An `authority` change carries the new `authority`, the one it replaces, and the new authority's copy as `lexicon` when it could be fetched. Until you accept it, changes from the new authority don't apply. `plugins` names the plugins that couldn't use the new copy, or that rely on the lexicon. A later change from the network replaces what was waiting.
+`kind` is `update`, `authority`, or `delete`. An `update` carries the new `lexicon`. An `authority` change carries the new `authority`, the one it replaces, and the new authority's copy as `lexicon` when it could be fetched. Until you accept it, changes from the new authority don't apply. `plugins` names the plugins that couldn't use the new copy, or that rely on the lexicon. A later change from the network replaces a held `update` or `delete`. A held `authority` change stays until you decide it: meanwhile, compatible changes from the current authority still apply, and one that would itself wait isn't applied.
 
 Only enabled plugins rely on lexicons. A disabled plugin claims nothing, so a lexicon can change under it while it's off.
 
