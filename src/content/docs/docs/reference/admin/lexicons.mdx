@@ -880,18 +880,21 @@ HappyView keeps a network lexicon up to date from its publisher. When installed 
 - the lexicon's authority changed since the last fetch;
 - or the publisher deleted it.
 
-The lexicon keeps its current copy, and its detail shows `pending_update`:
+The lexicon keeps its current copy and authority, and its detail shows `pending_update`:
 
 ```json
 {
-  "kind": "update",
-  "lexicon": { "lexicon": 1, "id": "xyz.statusphere.status", "defs": {} },
+  "kind": "authority",
+  "authority": "did:plc:newauthority",
   "authority_changed_from": "did:plc:oldauthority",
+  "lexicon": { "lexicon": 1, "id": "xyz.statusphere.status", "defs": {} },
   "plugins": ["example-things"]
 }
 ```
 
-`kind` is `update` or `delete`. `plugins` names the plugins that couldn't use the new copy, or that rely on the lexicon. `authority_changed_from` is set when the authority changed. A later change from the network replaces what was waiting.
+`kind` is `update`, `authority`, or `delete`. An `update` carries the new `lexicon`. An `authority` change carries the new `authority`, the one it replaces, and the new authority's copy as `lexicon` when it could be fetched. Until you accept it, changes from the new authority don't apply. `plugins` names the plugins that couldn't use the new copy, or that rely on the lexicon. A later change from the network replaces what was waiting.
+
+Only enabled plugins rely on lexicons. A disabled plugin claims nothing, so a lexicon can change under it while it's off.
 
 ```
 POST /admin/network-lexicons/{nsid}/pending
@@ -907,6 +910,7 @@ curl -X POST http://127.0.0.1:3000/admin/network-lexicons/xyz.statusphere.status
 Requires `lexicons:create`. `{ "accept": false }` drops what was waiting and answers `204 No Content`. `{ "accept": true }` applies it:
 
 - A new copy replaces the current one and answers `204 No Content`. While a plugin relying on the lexicon still couldn't use it, the request is refused with `409 Conflict` and `LexiconClaimed`.
+- An authority change sets the new authority and its copy together, on the same terms, and answers `204 No Content`. When its copy couldn't be fetched, only the authority changes, and the copy follows at the next refresh.
 - A delete hands the lexicon to a plugin relying on it, with its settings and records, and answers `200 OK` with `warnings`, as [removing it](#remove-a-network-lexicon) does. When no plugin relies on it any more, it's removed and answers `204 No Content`.
 
 Nothing waiting returns `404 Not Found`.
