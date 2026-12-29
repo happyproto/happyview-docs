@@ -1,0 +1,248 @@
+---
+title: "Templates"
+description: "Admin API endpoints for installing, upgrading, and removing a template in the deployed project."
+---
+
+:::note
+Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
+:::
+
+A template is a versioned piece of a project: lexicons, scripts, jobs, and the `happyview.toml` settings for them, published as a tar.gz package. Installing one merges its files into the deployed project. HappyView records each install, upgrade, and removal as one revision of the project with origin `template`, and builds and serves it as it does a [deploy](/docs/reference/admin/project). An instance with no deployed project gets its first one this way.
+
+```sh
+# All examples assume $TOKEN is an API key (hv_...)
+AUTH="Authorization: Bearer $TOKEN"
+```
+
+Every endpoint needs `project:deploy`. An install also needs:
+
+- `lexicons:create` when the template bundles or declares lexicons
+- `plugins:create` when a plugin it needs isn't installed
+- `backfill:create` when a backfill is chosen
+- `script-variables:create` when a variable is stored
+
+An instance started with `HAPPYVIEW_PROJECT` answers `409` on every endpoint: its project is changed by editing the files on disk.
+
+The revision counts as [drift](/docs/reference/admin/project#dashboard-edits-and-drift): a later `hpy happyview deploy` that doesn't carry it is refused with `409 ProjectDrift`. Run `hpy happyview sync` first to bring it into the local project.
+
+## The package
+
+```text
+template.toml        the manifest
+happyview.toml       the settings it adds
+src/                 the files it installs
+tests/               its tests; never installed
+README.md            shown in the preview
+```
+
+`happyview template check <package>` validates a package and builds it; see [the CLI reference](/docs/reference/cli#happyview-template).
+
+`template.toml`:
+
+```toml
+[template]
+id = "bookmarks"                   # 1 to 64 of a-z, 0-9, and -
+name = "Bookmarks"
+version = "1.0.0"
+license = "MIT"
+happyview = ">=3.0.0-beta.60"      # the HappyView versions it installs on
+
+[requires.interpreters]
+happyview-lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", version = ">=0.1.0" }
+
+[variables.BOOKMARKS_SCOPE]
+description = "Which accounts to index."
+default = "all"
+required = true
+
+[clients]
+scopes = ["include:community.lexicon.bookmarks.authFull"]
+
+[backfill."community.lexicon.bookmarks.bookmark"]
+note = "Indexes every bookmark on the network."
+```
+
+The package's `happyview.toml` may set only `[lexicons]`, `[scripts]`, `[network_lexicons]`, `[labels]`, `[jobs]`, and `[caches]`. Its files go under `src/lexicons/`, `src/jobs/`, `src/labels/`, `src/hooks/`, `src/identity/`, `src/account/`, `src/repo/`, or `src/lib/templates/<id>/`.
+
+## Installed templates
+
+An installed template is recorded in the project's `happyview.toml`:
+
+```toml
+[templates.bookmarks]
+version = "1.0.0"
+url = "https://example.com/bookmarks-1.0.0.tar.gz"
+sha256 = "9f2c…"
+detached = ["src/lexicons/community/lexicon/bookmarks/bookmark.json"]
+```
+
+A file in `detached` was kept against the template: it is an ordinary project file, and upgrades skip it.
+
+## List installed templates
+
+```
+GET /admin/templates
+```
+
+**Response**: `200 OK`
+
+```json
+[
+  {
+    "id": "bookmarks",
+    "version": "1.0.0",
+    "sha256": "9f2c…",
+    "url": "https://example.com/bookmarks-1.0.0.tar.gz",
+    "detached": []
+  }
+]
+```
+
+## Preview an install or upgrade
+
+```
+POST /admin/templates/preview
+```
+
+```json
+{ "url": "https://example.com/bookmarks-1.0.0.tar.gz", "sha256": "9f2c…" }
+```
+
+`sha256` is optional. When given, a package with another hash is refused with `400`. When the template is already installed, the preview is of an upgrade to this package.
+
+**Response**: `200 OK`
+
+| Field | Description |
+| --- | --- |
+| `id`, `name`, `version`, `sha256`, `url`, `happyview` | The package |
+| `step` | `install` or `upgrade` |
+| `installed_version` | On an upgrade, the version installed now |
+| `plugins` | Each plugin the template needs: `kind`, `name`, `did`, `requirement`, and `status`, which is `satisfied`, `install`, or `update`. An `install` carries the plugin's own [preview](/docs/reference/admin/plugins), whose `preview_digest` and accepted capabilities the install sends back |
+| `files` | Each file and what happens to it: `added`, `updated`, `removed`, `adopted` (already there as the template has it), `shared` (another template has the same file), `kept`, or `detached` |
+| `conflicts` | Each file that needs a choice, with `path`, `reason`, `choices`, and for a lexicon the compatibility diff's `changes` |
+| `breaking` | On an upgrade, each lexicon that changes incompatibly, with `changes` and how many `records` it holds |
+| `network_lexicons_added`, `network_lexicons_removed` | NSIDs added to or dropped from `[network_lexicons] include` |
+| `backfill` | Each lexicon whose backfill can be chosen, with its `default` and the manifest's `note` |
+| `build` | The bundle dry run: `changes`, `backfills`, `warnings`, and `problems`, as a [deploy](/docs/reference/admin/project#deploy-a-project) reports them. `deferred` is `true` when a plugin the template needs isn't installed yet, and the build waits for the install |
+| `variables` | Each variable, with `description`, `default`, `required`, and whether it is `set` already |
+| `client_scopes` | The scopes an API client should request for the template's procedures |
+| `readme` | The package's README |
+| `preview_digest` | Sent back with the install, which is refused if anything above changed |
+
+Conflict `reason`s:
+
+| `reason` | When | `choices` |
+| --- | --- | --- |
+| `differs` | The project has a different file at the template's path | `keep`, `replace` |
+| `other_template` | Another installed template has a different file at this path | `keep` |
+| `changed_on_both` | On an upgrade, the operator and the new version both changed the file | `keep`, `replace` |
+| `changed_but_removed` | The operator changed a file the new version removes | `keep`, `remove` |
+| `removed_but_changed` | The operator removed a file the new version changes | `keep`, `replace` |
+| `manual_lexicon` | A dashboard lexicon has the template's NSID; the template's file would answer in its place | `keep`, `replace` |
+| `network_lexicon` | The NSID's authority publishes it here, so the template can't bundle it | `keep` |
+| `manual_script` | A dashboard script has the same trigger; the template's file would answer in its place | `keep`, `replace` |
+
+`keep` leaves the instance's copy and lists the file in `detached`. `replace` takes the template's.
+
+Lexicons and scripts compare by content: a lexicon the compatibility diff calls identical or equivalent is adopted rather than a conflict.
+
+## Install or upgrade a template
+
+```
+POST /admin/templates
+```
+
+```json
+{
+  "url": "https://example.com/bookmarks-1.0.0.tar.gz",
+  "preview_digest": "c1d0…",
+  "plugins": {
+    "happyview-lua": { "preview_digest": "77ab…", "accepted_capabilities": [] }
+  },
+  "variables": { "BOOKMARKS_SCOPE": "all" },
+  "backfill": { "community.lexicon.bookmarks.bookmark": false },
+  "resolutions": { "src/lexicons/community/lexicon/bookmarks/bookmark.json": "keep" },
+  "accept_breaking": false
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `url`, `sha256` | As for the preview |
+| `preview_digest` | The preview's |
+| `plugins` | For each plugin the preview would install, by name, its preview's `preview_digest` and the consent fields of [adding a plugin](/docs/reference/admin/plugins) |
+| `variables` | Values for the template's variables. A required variable with no default that isn't set already must be given. Unset variables with a default get the default |
+| `backfill` | Backfill choices by NSID, written to `[lexicons."<nsid>"] backfill` |
+| `resolutions` | A choice for every conflict, by path |
+| `accept_breaking` | Confirms an upgrade whose `breaking` lexicons hold records, which may no longer validate |
+
+The steps run in this order:
+
+1. The preview is worked out again and compared with `preview_digest`.
+2. Missing plugins are installed one by one, through the plugin install.
+3. The package is stored, so a later upgrade or removal can compare against it.
+4. The project is revised, built, and served in one atomic swap. The plugins are named in `[interpreters]` and `[libraries]`.
+5. Variables are stored.
+
+If a plugin install fails, the template isn't installed and the plugins installed before it stay; the message names them. If the build fails, the answer is `422 InvalidProject`, as for a deploy, and the project is unchanged. A variable that can't be stored is listed in `unset_variables`; the template is installed.
+
+**Response**: `200 OK`
+
+```json
+{
+  "id": "bookmarks",
+  "version": "1.0.0",
+  "step": "install",
+  "sha256": "4b1e…",
+  "files": [{ "path": "src/lexicons/community/lexicon/bookmarks/bookmark.json", "action": "added" }],
+  "network_lexicons_added": [],
+  "network_lexicons_removed": [],
+  "changes": { "lexicons": { "added": ["community.lexicon.bookmarks.bookmark"], "changed": [], "removed": [] } },
+  "backfills": [],
+  "warnings": [],
+  "installed_plugins": [],
+  "unset_variables": []
+}
+```
+
+`sha256` is the new project bundle's.
+
+### Errors
+
+| Status | When |
+| --- | --- |
+| 400 | The package can't be fetched, doesn't match `sha256`, isn't a valid template, or needs another HappyView version; a variable or backfill names something the template doesn't have; a required variable is missing |
+| 403 | The caller lacks a permission the install needs |
+| 409 | The preview is out of date; a conflict has no resolution; a plugin needs an update first; `accept_breaking` is needed; a plugin install failed; the instance serves `HAPPYVIEW_PROJECT` |
+| 422 | `InvalidProject`: the project wouldn't build |
+| 502 | A plugin the template needs can't be resolved in its registry |
+
+A plugin installed at a version that doesn't meet the template's requirement isn't updated by the install: update it on the Plugins page first.
+
+## Remove a template
+
+```
+DELETE /admin/templates/{id}?dry_run=true
+```
+
+```json
+{
+  "resolutions": { "src/lexicons/community/lexicon/bookmarks/bookmark.json": "remove" },
+  "keep_files": false,
+  "variables": ["BOOKMARKS_SCOPE"]
+}
+```
+
+The body is optional. With `dry_run=true`, the answer lists what would happen and nothing changes.
+
+- Files the operator didn't change are removed. Files another installed template shares stay.
+- A file the operator changed, and every lexicon file, needs a choice in `resolutions`: `keep` turns it into an ordinary project file, `remove` takes it out. Records stay either way.
+- `[network_lexicons]` entries the template added are dropped unless another template declares them. A dropped one stays as a dashboard network row.
+- `keep_files: true` keeps every file as an ordinary project file and takes out only the `[templates]` entry.
+- `variables` lists the template's variables to delete, which needs `script-variables:delete`.
+
+Plugins are never removed. `removable_plugins` lists the ones the template needed that no other installed template needs.
+
+**Response**: `200 OK`, with `files`, `conflicts` (on a dry run), `network_lexicons_removed`, `removable_plugins`, and, after a removal, the new bundle's `sha256`, `changes`, and `warnings`.
+
+A removal with an unsettled conflict answers `409`, naming each. A template that isn't installed answers `404`.
