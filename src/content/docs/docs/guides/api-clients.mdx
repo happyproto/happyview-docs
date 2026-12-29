@@ -733,7 +733,9 @@ HappyView supports an `include:` directive that expands permission sets defined 
 atproto include:com.example.authBasic
 ```
 
-This expands to include all RPC methods and repository actions defined in that permission set.
+This expands to include all RPC methods, repository actions, and space permissions defined in that permission set. HappyView expands a set only from its own lexicons, so the instance must hold the set's lexicon. A set it can't find expands to nothing.
+
+A space permission's `self` authority means the signed-in user. A PDS that expands the set writes the user's DID in its place, and HappyView reads `self` as that DID when it checks a session's scopes, so the two match. A grant naming another account's DID doesn't. Reading `self` this way is in [gamesgamesgamesgamesgames/happyview#689](https://github.com/gamesgamesgamesgamesgames/happyview/pull/689), not yet on `beta`. Until then, a `self` space permission in a set doesn't match the PDS's grant, and the session is refused.
 
 ## Rate limiting
 
