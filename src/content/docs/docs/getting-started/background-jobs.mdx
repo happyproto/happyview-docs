@@ -213,7 +213,7 @@ Cancelling or pausing is cooperative. **Cancel Job** or **Pause Job** in the das
 
 If we run more than one instance on the same database, [Leases and recovery](/docs/reference/admin/jobs#leases-and-recovery) covers how they hand jobs over, and the clock and upgrade rules that go with it.
 
-Cancelling, pausing, and resuming need the `jobs:manage` permission. Viewing jobs needs `jobs:read`.
+Cancelling, pausing, resuming, and retrying need the `jobs:manage` permission. Viewing jobs needs `jobs:read`.
 
 ## Limits
 
@@ -266,6 +266,8 @@ A schedule can give its runs a retry policy. `max_retries` (up to 25) is how man
 While it waits, the job is back in `pending`, and its `error` holds the last failure. `retries` counts the retries so far. When none are left, the next failure leaves it `failed`.
 
 A run that was cancelling or pausing when it failed isn't retried. A retried run starts over from the beginning, like a resumed one, so make each step safe to repeat.
+
+To run a job that ended `failed` again, with or without a policy, use [`POST /admin/jobs/{id}/retry`](/docs/reference/admin/jobs#retry-job).
 
 ## Not supported
 

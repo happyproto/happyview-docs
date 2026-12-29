@@ -69,7 +69,7 @@ AUTH="Authorization: Bearer $TOKEN"
 | [Lexicon publishing](/docs/reference/admin/lexicon-publishing) | Publish lexicons to the network and manage publishing rules |
 | [Stats](/docs/reference/admin/stats) | Record counts by collection, operator and client counts, Jetstream status |
 | [Backfill](/docs/reference/admin/backfill) | Create and monitor historical backfill jobs |
-| [Jobs](/docs/reference/admin/jobs) | List, inspect, cancel, pause, and resume background jobs, and read their logs |
+| [Jobs](/docs/reference/admin/jobs) | List, inspect, cancel, pause, resume, and retry background jobs, and read their logs |
 | [Event logs](/docs/reference/admin/events) | Query, count, and purge the audit trail of system events |
 | [Metrics](/docs/reference/admin/metrics) | Script run metrics and the record ingest pipeline |
 | [API keys](/docs/reference/admin/api-keys) | Create, list, and revoke API keys |
@@ -152,6 +152,7 @@ Each admin API endpoint requires a specific permission. See the [Permissions gui
 | `POST /admin/jobs/{id}/cancel`           | `jobs:manage`              |
 | `POST /admin/jobs/{id}/pause`            | `jobs:manage`              |
 | `POST /admin/jobs/{id}/resume`           | `jobs:manage`              |
+| `POST /admin/jobs/{id}/retry`            | `jobs:manage`              |
 | `POST /admin/api-keys`                   | `api-keys:create`          |
 | `GET /admin/api-keys`                    | `api-keys:read`            |
 | `DELETE /admin/api-keys/{id}`            | `api-keys:delete`          |

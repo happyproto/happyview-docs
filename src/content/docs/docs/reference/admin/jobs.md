@@ -192,6 +192,40 @@ Resume a paused job. Sets the status back to `pending` so the worker picks it up
 | 409    | Job is not paused |
 | 409    | The job's status changed while the request ran; reload and try again |
 
+## Retry job
+
+```http
+POST /admin/jobs/{id}/retry
+```
+
+Run a failed job again. The same job goes back to `pending` with its input and progress, and the worker picks it up. Its `error`, `result`, `started_at`, `completed_at`, and `retries` are cleared, so a job with a retry policy gets its full set of retries again. `attempt` keeps counting.
+
+Like a resumed job, a retried one runs from the beginning, so make each step safe to repeat.
+
+Each retry writes a `job.retried` event with who asked for it and the job's last error.
+
+A retried job runs as it was first queued. A job with inherited auth runs again under its creator's session, as a resumed one does. A retried space migration (`happyview.migrate-space-repo`) skips the cooldown and the feature-flag check that apply when a migration is queued, but the run still checks the grant and the PDS's state.
+
+**Permission:** `jobs:manage`
+
+**Response:**
+
+```json
+{
+  "status": "pending"
+}
+```
+
+**Errors:**
+
+| Status | Condition         |
+| ------ | ----------------- |
+| 404    | Job not found     |
+| 409    | Job is not failed |
+| 409    | Another job with the same dedupe key is pending, running, or paused; the message names it |
+| 409    | The job is a space hand-off; start the hand-off again instead |
+| 409    | The job's status changed while the request ran; reload and try again |
+
 ## Get a job's log
 
 ```http
