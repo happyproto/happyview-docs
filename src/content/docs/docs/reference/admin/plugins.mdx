@@ -618,7 +618,7 @@ With `update_lexicons`, the response also lists `updated_lexicons`, the ids upda
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
 
-A plugin that declares network lexicons needs `lexicons:create` as well, or the install is `403 Forbidden`. Its declared lexicons are tracked as network lexicons once it installs. One the instance already tracks, or has as the operator's own, stays as it is. One another plugin installed is taken over only when every plugin relying on it can use the authority's copy, or the install is `409 Conflict` with `LexiconClaimed`, which the preview's `problem` for that lexicon also gives. A lexicon whose row changed hands between those checks and the install is left as it is.
+A plugin that declares network lexicons needs `lexicons:create` as well, or the install is `403 Forbidden`. Default plugins, which `HAPPYVIEW_DEFAULT_PLUGINS` installs at startup, skip that check. Its declared lexicons are tracked as network lexicons once it installs. One the instance already tracks, or has as the operator's own, stays as it is. One another plugin installed is taken over only when every plugin relying on it can use the authority's copy, or the install is `409 Conflict` with `LexiconClaimed`, which the preview's `problem` for that lexicon also gives. A lexicon whose row changed hands between those checks and the install is left as it is.
 
 A `preview_digest` that no longer matches the plugin is `409 Conflict`: preview it again and review what it asks for.
 
@@ -799,7 +799,7 @@ curl -X DELETE "http://127.0.0.1:3000/admin/plugins/shared-utils?force=true" -H 
 { "removed": ["search", "feeds", "shared-utils"] }
 ```
 
-The answer also lists, under `network_lexicons_tracked`, the network lexicons the removed plugins declared that stay tracked and indexed.
+The answer also lists, under `network_lexicons_tracked`, the network lexicons the removed plugins declared that stay tracked and indexed. They're the operator's from then on: installing one of those plugins again needs `record_scripts:named` for a record script for any of them.
 
 When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on) and nothing else needs saying, the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is installed, and `400 Bad Request` for any other dependency graph problem.
 
