@@ -46,11 +46,15 @@ A lifecycle state never turns a plugin off. A plugin whose installed version is 
 
 Each registry version names its manifest and its module by CID. HappyView fetches both from the registry and refuses either one whose bytes don't match its CID, naming both CIDs in the error. The CIDs are stored with the install, so a reload or a restart fetches the same bytes and checks them again; if the registry starts serving something else, the plugin isn't loaded. A registry install takes no `sha256`: its CIDs do that job.
 
-When the registry can't serve a file, or serves bytes that don't match, HappyView resolves the publisher's DID to its PDS and fetches the blob from there with `com.atproto.sync.getBlob`, under the same size limits and the same CID check. The request goes through the same screening as every other outbound request, so a PDS on a private address is refused.
+When the registry can't serve a file, or serves bytes that don't match, the fetch fails, unless a [local copy](#local-copies) is held.
+
+#### Publisher fallback
+
+With `PLUGIN_PDS_FALLBACK=true`, a file the registry can't serve, or serves with bytes that don't match, is fetched from the publisher's PDS instead. HappyView resolves the publisher's DID to its PDS and fetches the blob with `com.atproto.sync.getBlob`, under the same size limits and the same CID check. The request goes through the same screening as every other outbound request, so a PDS on a private address is refused. The fallback is off by default.
 
 #### Local copies
 
-Every file that passes its CID check is kept in an `artifacts` directory inside `PLUGIN_CACHE_DIR`, named by its CID. A boot or reload reads the local copy first, checks it against its CID again, and uses the network only when there is no copy or the copy no longer matches. A restart doesn't need the registry or the publisher for a plugin whose files are held. The directory keeps up to 512 MiB and drops the least recently used files past that. Without `PLUGIN_CACHE_DIR`, nothing is kept on disk.
+Every file that passes its CID check is kept in an `artifacts` directory inside `PLUGIN_CACHE_DIR`, named by its CID. A boot or reload reads the local copy first, checks it against its CID again, and uses the network only when there is no copy or the copy no longer matches. A restart doesn't need the registry or the publisher for a plugin whose files are held, whether or not the publisher fallback is on. The directory keeps up to 512 MiB and drops the least recently used files past that. Without `PLUGIN_CACHE_DIR`, nothing is kept on disk.
 
 #### Capabilities on update
 
@@ -64,7 +68,7 @@ An install records its project's publisher. Updates come only from that publishe
 
 Set `PLUGIN_REGISTRY_URL` to `off`, or to an empty value, to stop HappyView reading the registry. The registry isn't read, **Add plugin** offers only URL installs, and installed plugins are offered no updates. Point it at another URL to read another registry.
 
-Turning the registry off doesn't cut a plugin installed from the registry off from it. Each registry install stores the `getArtifact` URLs its manifest and module were fetched from, and fetches them again, checked against their CIDs, at every boot and reload, after its [local copies](#local-copies). While that registry can't be reached, the files come from the publisher's PDS instead. Changing `PLUGIN_REGISTRY_URL` doesn't move stored installs either; they keep fetching from the registry they were installed from.
+Turning the registry off doesn't cut a plugin installed from the registry off from it. Each registry install stores the `getArtifact` URLs its manifest and module were fetched from, and fetches them again, checked against their CIDs, at every boot and reload, after its [local copies](#local-copies). While that registry can't be reached, the files come from the publisher's PDS instead when the [publisher fallback](#publisher-fallback) is on, and otherwise the plugin isn't loaded. Changing `PLUGIN_REGISTRY_URL` doesn't move stored installs either; they keep fetching from the registry they were installed from.
 
 ### From a URL
 
@@ -109,7 +113,7 @@ A source can be a URL or a [registry reference](#registry-references), such as `
 - `<did-or-handle>/<project>@<version>`, such as `example.com/example-lua@1.2.0`. If the part after `@` is `latest`, `beta`, or `alpha`, it names that channel instead of a version, and the plugin follows the channel.
 - The at:// URI of the version's `software.release.version` record, such as `at://did:plc:abc123/software.release.version/example-lua:1.2.0`.
 
-A handle is resolved to its DID when the reference is used. HappyView asks the registry for the version, and installs it as it would from **Add plugin**: verified by CID, and refused when the registry says it can't be installed. When the registry can't be reached, or `PLUGIN_REGISTRY_URL` is off, HappyView reads the publisher's own records instead: the version record, or the channel record and the version it pins, and then the manifest record the version pins, each checked against its CID. An answer from the registry is final; a version the registry doesn't know isn't looked up anywhere else.
+A handle is resolved to its DID when the reference is used. HappyView asks the registry for the version, and installs it as it would from **Add plugin**: verified by CID, and refused when the registry says it can't be installed. When the registry can't be reached, or `PLUGIN_REGISTRY_URL` is off, the reference fails, unless the [publisher fallback](#publisher-fallback) is on. With it on, HappyView reads the publisher's own records instead: the version record, or the channel record and the version it pins, and then the manifest record the version pins, each checked against its CID. An answer from the registry is final; a version the registry doesn't know isn't looked up anywhere else.
 
 The publisher's own records say nothing about versions the registry has flagged as suspect, so a version resolved from them is not checked for that. With `PLUGIN_REGISTRY_URL` off, a `HAPPYVIEW_DEFAULT_PLUGINS` reference isn't installed: it is logged and tried again at the next boot.
 
