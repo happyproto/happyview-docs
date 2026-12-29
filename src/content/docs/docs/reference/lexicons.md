@@ -69,7 +69,7 @@ Lexicons are stored as records themselves with the `com.atproto.lexicon.schema` 
 2. Reverse the authority segments to form a domain: `statusphere.xyz`.
 3. Look up the DNS TXT record at `_lexicon.{domain}` (e.g. `_lexicon.statusphere.xyz`).
 4. Parse the TXT record for a `did=<DID>` value.
-5. Resolve the DID to a PDS endpoint through the PLC directory, or for a `did:web`, through its domain.
+5. Resolve the DID's document through the PLC directory, or for a `did:web`, through its domain. The document gives the PDS endpoint and the `#atproto` key the DID's repo is signed with.
 
 :::note
 The spec states that resolution must be non-hierarchical. If you have multiple levels of authority (e.g. `xyz.statusphere.status` and `xyz.statusphere.actor.profile`), each level must have an explicit TXT record.
@@ -77,13 +77,22 @@ The spec states that resolution must be non-hierarchical. If you have multiple l
 
 ### Fetching
 
-Once the authority DID and PDS endpoint are known, HappyView calls `com.atproto.repo.getRecord` with:
+Once the authority DID and PDS endpoint are known, HappyView calls `com.atproto.sync.getRecord` with:
 
-- `repo` = the authority DID
+- `did` = the authority DID
 - `collection` = `com.atproto.lexicon.schema`
 - `rkey` = the NSID
 
-The `value` field of the response is the raw lexicon JSON.
+The answer is a CAR file holding the record with its proof: the repo's signed commit and the blocks leading from it to the record. HappyView uses the record only if:
+
+- every block matches its CID;
+- the commit belongs to the authority DID, and its signature verifies against the `#atproto` key in the authority's DID document;
+- the record is under `com.atproto.lexicon.schema/<nsid>` in the commit's tree;
+- the record's `id` is the NSID.
+
+Otherwise the lexicon isn't added or updated, and the error or log line says why. An authority whose DID document has no `#atproto` key with type `Multikey` (secp256k1 or P-256) can't have its lexicons fetched. The CAR file may be up to 2 MiB.
+
+This applies wherever HappyView fetches a network lexicon: adding one, the preview, `[network_lexicons]` in the project config, the startup re-fetch, and plugins' `network_lexicons` declarations.
 
 ### Live updates via Jetstream
 
