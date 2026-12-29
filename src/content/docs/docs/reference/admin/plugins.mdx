@@ -78,10 +78,10 @@ interface ShippedLexicon {
   id: string;
   lexicon_type: string | null; // the main definition's type, e.g. "record"
   // "adds": installing adds it, owned by the plugin. "owned": the plugin
-  // already owns it, or an earlier removal of it kept it. "shared": another
-  // source here has an identical copy, which the plugin uses.
-  // "held_elsewhere": another source here keeps a different copy, and the
-  // plugin's document is ignored.
+  // already owns it, or installing takes back a copy an earlier removal of it
+  // kept. "shared": another source here has a compatible copy, which the
+  // plugin uses. "held_elsewhere": another source here keeps a copy the
+  // plugin's can't be used with, and the plugin's document is ignored.
   status: "adds" | "owned" | "shared" | "held_elsewhere";
   // Indexed: a record lexicon the install adds, or one the plugin owns that
   // is indexed now.
@@ -91,6 +91,16 @@ interface ShippedLexicon {
   backfills: boolean;
   // Who holds it, for "shared" and "held_elsewhere".
   held_by?: { kind: "project" | "manual" | "network" } | { kind: "plugin"; id: string };
+  // For "shared": how the plugin's copy relates to the one here. "extends":
+  // the plugin's adds to it. "extended_by": the one here adds to the plugin's.
+  // "equivalent": they differ only in wording, such as descriptions.
+  match?: "identical" | "equivalent" | "extends" | "extended_by";
+  // For "held_elsewhere": what the plugin's copy changes, each as
+  // { path, kind }, such as { "path": "defs.main.key", "kind": "changed_key" }.
+  changes?: { path: string; kind: string }[];
+  // For "shared": the copy here is your own and the plugin's extends it.
+  // Name it in the install's update_lexicons to update it to the plugin's.
+  updatable?: true;
 }
 
 interface CapabilityReport {
@@ -453,7 +463,11 @@ curl -X POST http://127.0.0.1:3000/admin/plugins/preview \
 
 A plugin is granted exactly what it declares. `required_by_imports` is computed from the module's imports alone, so it can be narrower than `declared`: the `http` plugin declares `network:request:unrestricted`, while its imports only require `network:request`. `undeclared` lists imports the manifest does not cover. This endpoint runs the same validation as installation, so `undeclared` is always empty in a `200`; an undeclared import is refused with the `400` below.
 
-`lexicons` lists each lexicon the plugin ships. `backfills` is `true` only when the record lexicon is added and the caller has `backfill:create`. A lexicon this instance already has an identical copy of, from any source, is `shared`: the plugin uses it, and its holder keeps it. Copies are compared as JSON, ignoring key order and the `$type` a network lexicon carries. A record script on a shipped lexicon that another source holds, the same copy or not, is a named entry, so `record_scripts:named` lists it in `collections`. A plugin declaring only `record_scripts:shipped` is refused with the error `LexiconConflict`. A lexicon that an earlier removal of the same plugin kept isn't another source's, as long as nothing has changed it since and the plugin comes from the same registry publisher, or from a URL both times. Its `status` is `owned`, and installing takes it back.
+`lexicons` lists each lexicon the plugin ships. `backfills` is `true` only when the record lexicon is added and the caller has `backfill:create`. A lexicon this instance already has a compatible copy of, from any source, is `shared`: the plugin uses it, its holder keeps it, and `match` says how the two copies relate. A copy is compatible when one is the other with optional fields added, or when they differ only in wording. Any other change, such as a different record key, a new required field, or a changed constraint, makes the plugin's copy `held_elsewhere`, and `changes` lists what differs. A plugin's copy that extends a network lexicon is `held_elsewhere` too, because the lexicon's publisher hasn't published those additions. A record script on a shipped lexicon that another source holds, whatever its copy, is a named entry, so `record_scripts:named` lists it in `collections`. A plugin declaring only `record_scripts:shipped` is refused with the error `LexiconConflict`.
+
+A lexicon that an earlier removal of the same plugin kept is taken back when the plugin is installed from the same registry publisher, nothing has changed the lexicon since, and the plugin's copy is the kept one or extends it. Its `status` is then `owned`. Installed from a URL, or with a copy that is older or incompatible, the plugin shares or conflicts with the kept lexicon like any other of yours.
+
+When your own copy is one the plugin's extends, `updatable` is `true`, and you can name it in the install's `update_lexicons` to update it to the plugin's copy.
 
 Returns `400 Bad Request` if the manifest can't be fetched or parsed, or if the WASM can't be downloaded or fails its import analysis. It also does when `api_version` is missing or below `"2"`, or when the manifest doesn't declare a capability its imports require.
 
@@ -566,6 +580,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 | `accepted_collections`   | object     | if the plugin has record scripts | For each record-script capability, the collections the operator agrees it covers: the `collections` of its `capabilities` entry, such as `{ "record_scripts:named": ["com.example.thing"] }` |
 | `accepted_lexicons`      | string[]   | if the plugin ships lexicons | The ids of the lexicons it ships that the operator agrees to: the `id` of each entry in the preview's `lexicons` |
 | `accepted_hosts`         | string[]   | if the plugin declares `network:request` | The hosts the operator agrees `network:request` may reach: the `hosts` of its `capabilities` entry |
+| `update_lexicons`        | string[]   | no       | Your own lexicons to update to the plugin's copy, each one the preview marked `updatable`. Each stays yours and keeps its settings. Needs `lexicons:create` |
 
 **Response**: `200 OK` returning the same `PluginSummary` shape as the list endpoint. `secrets_configured` is `false` if the plugin requires any secrets; call `PUT /admin/plugins/{id}/secrets` to configure them before the plugin can run.
 
@@ -581,6 +596,7 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 - A library's API surface doesn't parse.
 - `registry` was given while the registry is turned off with `PLUGIN_REGISTRY_URL=off`.
 - The request doesn't accept everything the plugin would get: each capability, each collection a record-script capability covers, and each lexicon it ships. Fields left out accept nothing. The error starts `capability consent missing` and lists what's missing, such as `record_scripts:named (com.example.thing)` or `lexicon com.example.thing`.
+- `update_lexicons` names a lexicon the preview didn't mark `updatable`.
 - A record script covers a lexicon that another source here holds, and the plugin doesn't declare `record_scripts:named`. The error is `LexiconConflict`, with the reason in `message` and each lexicon in `lexicons` as `{ "id", "held_by" }`. Any other problem with the plugin's `record_scripts` is `NotInstallableHere`.
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
@@ -770,7 +786,7 @@ A plugin that's installed but failed to load can still be removed, along with it
 
 ### Lexicons a plugin installed
 
-A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Installing the same plugin again takes back a kept lexicon you haven't changed. A removed lexicon that another installed plugin ships the same copy of goes to that plugin instead, its records stay, and `warnings` names the plugin. Keeping any needs `lexicons:create` as well, and removing any needs `lexicons:delete`, `records:delete-collection`, and `records:delete`.
+A plugin's summary lists the lexicons it owns under `lexicons`. Removing a plugin that owns any, or whose removal takes a dependent that does, needs a decision for each one. Pass comma-separated ids in `keep_lexicons`, which hands each to you as a manual lexicon, and `remove_lexicons`, which deletes each and starts a job to delete its records. Installing the same plugin again from the same registry publisher takes back a kept lexicon you haven't changed, when its copy is the kept one or extends it. A removed lexicon that another installed plugin ships a compatible copy of goes to that plugin instead, its records stay, and `warnings` names the plugin. When several plugins ship one, it goes with the copy that covers all of theirs. When none does, it goes with the copy this instance had, and `warnings` names the plugins whose copies differ. Keeping any needs `lexicons:create` as well, and removing any needs `lexicons:delete`, `records:delete-collection`, and `records:delete`.
 
 ```sh
 curl -X DELETE "http://127.0.0.1:3000/admin/plugins/example-things?keep_lexicons=com.example.listThings&remove_lexicons=com.example.thing" -H "$AUTH"
