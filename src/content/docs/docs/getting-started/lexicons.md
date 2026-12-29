@@ -45,13 +45,15 @@ If the `id` doesn't match the path, the build fails and tells us where the file 
 
 ### Record keys
 
-The `key` in `main` says what record keys the collection's records may have. HappyView checks it whenever a record is created or updated: records arriving from Jetstream or a backfill, writes a script or plugin makes, and space records.
+The `key` in `main` says what record keys the collection's records may have. HappyView checks it whenever a record is created or updated: records arriving from Jetstream or a backfill, writes a script or plugin makes, writes an app sends through HappyView to its user's PDS, and space records.
 
 - `literal:self` (or any `literal:` value) is enforced: a record at any other key isn't indexed, and a write at any other key is refused.
 - `tid` and `nsid` are checked, and a record whose key doesn't fit is still indexed for now. A future release will skip it, so a [`record.key_mismatch`](/docs/guides/event-logs#record-events) event is logged to show which collections it would affect.
 - `any` allows any key.
 
 Deletes are never checked, so a record already indexed at a mismatched key can still be removed.
+
+A record that arrives at a key `literal:` refuses is skipped as if it had never arrived. If an earlier attempt to index it failed and its row was kept to be retried, the retry removes that row. In a collection an external storage holds, an update at a refused key hides the record already stored.
 
 Records arrive only when someone writes one, so the list can stay empty for a while. Watching an empty table isn't much of a demo, so let's backfill the records already on the network instead. That takes one more setting, below.
 
