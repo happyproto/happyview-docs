@@ -101,7 +101,7 @@ HappyView's Jetstream subscription always includes the `com.atproto.lexicon.sche
 - **create/update**: HappyView parses and stores the record the proof carries. If it's a record lexicon, Jetstream collection filters are updated to include the new collection.
 - **delete**: The lexicon is removed only once the authority's repo no longer holds the record: either the proof shows it's absent, or the PDS answers `RecordNotFound`. That answer comes without a proof. If the repo still holds the record, nothing changes.
 
-If the record can't be fetched or checked, nothing is applied and the event is retried like any other that fails (see [event logs](/docs/guides/event-logs)).
+If the record can't be fetched within 45 seconds, nothing is applied and the event is retried like any other that fails. If it can't be checked against the proof, or it's filed under another id, nothing is applied and the event is skipped (see [event logs](/docs/guides/event-logs)).
 
 ### Startup re-fetch
 
