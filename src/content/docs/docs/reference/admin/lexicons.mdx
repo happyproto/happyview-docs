@@ -553,6 +553,7 @@ curl http://127.0.0.1:3000/admin/lexicons/xyz.statusphere.status -H "$AUTH"
 
 - `lexicon_json`, the raw document.
 - `claims`, each installed plugin that ships this lexicon, as `{ plugin_id, publisher_did?, match, changes? }`. `match` says how the plugin's copy relates to the one here: `identical`, `equivalent`, `extends` (the plugin's adds to it), `extended_by` (the one here adds to the plugin's), or `incompatible`, with `changes` listing what differs.
+- `declared_by`, the installed plugins that declare it in their `network_lexicons`, when any do. While one does, deleting the lexicon or uploading your own copy over its network copy is refused with `409 Conflict` and `LexiconClaimed`, unless a plugin shipping a copy can take it over.
 - `pending_update`, for a network lexicon whose latest change from the network is waiting for you. See [Held network updates](#held-network-updates).
 
 Returns `404 Not Found` for an unknown lexicon.
