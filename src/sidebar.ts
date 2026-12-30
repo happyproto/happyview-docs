@@ -100,6 +100,7 @@ export const v3Sidebar: Sidebar = [
           },
           d('guides/permissions'),
           d('guides/api-keys'),
+          d('guides/mcp'),
           d('guides/service-identity'),
           d('guides/hardening'),
           d('guides/instance-limits'),
