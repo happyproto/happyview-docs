@@ -81,7 +81,7 @@ Lexicons are stored as records themselves with the `com.atproto.lexicon.schema` 
 2. Reverse the authority segments to form a domain: `statusphere.xyz`.
 3. Look up the DNS TXT record at `_lexicon.{domain}` (e.g. `_lexicon.statusphere.xyz`).
 4. Parse the TXT record for a `did=<DID>` value.
-5. Resolve the DID to a PDS endpoint through the PLC directory, or for a `did:web`, through its domain.
+5. Resolve the DID's document through the PLC directory, or for a `did:web`, through its domain. The document gives the PDS endpoint and the `#atproto` key the DID's repo is signed with.
 
 :::note
 The spec states that resolution must be non-hierarchical. If you have multiple levels of authority (e.g. `xyz.statusphere.status` and `xyz.statusphere.actor.profile`), each level must have an explicit TXT record.
@@ -89,20 +89,31 @@ The spec states that resolution must be non-hierarchical. If you have multiple l
 
 ### Fetching
 
-Once the authority DID and PDS endpoint are known, HappyView calls `com.atproto.repo.getRecord` with:
+Once the authority DID and PDS endpoint are known, HappyView calls `com.atproto.sync.getRecord` with:
 
-- `repo` = the authority DID
+- `did` = the authority DID
 - `collection` = `com.atproto.lexicon.schema`
 - `rkey` = the NSID
 
-The `value` field of the response is the raw lexicon JSON.
+The answer is a CAR file holding the record with its proof: the repo's signed commit and the blocks leading from it to the record. HappyView uses the record only if:
+
+- every block matches its CID;
+- the commit belongs to the authority DID, and its signature verifies against the `#atproto` key in the authority's DID document;
+- the record is under `com.atproto.lexicon.schema/<nsid>` in the commit's tree;
+- the record's `id` is the NSID.
+
+Otherwise the lexicon isn't added or updated, and the error or log line says why. An authority whose DID document has no `#atproto` key with type `Multikey` (secp256k1 or P-256) can't have its lexicons fetched. The CAR file may be up to 2 MiB.
+
+This applies wherever HappyView fetches a network lexicon: adding one, the preview, `[network_lexicons]` in the project config, the startup re-fetch, and plugins' `network_lexicons` declarations.
 
 ### Live updates via Jetstream
 
-HappyView's Jetstream subscription always includes the `com.atproto.lexicon.schema` collection, so it receives real-time events whenever a lexicon schema record is created, updated, or deleted on the network. When an event arrives, HappyView checks whether the record's DID and rkey (the NSID) match any tracked network lexicon:
+HappyView's Jetstream subscription always includes the `com.atproto.lexicon.schema` collection, so it receives real-time events whenever a lexicon schema record is created, updated, or deleted on the network. When an event arrives, HappyView checks whether the record's DID and rkey (the NSID) match any tracked network lexicon. If they do, it fetches the record again from the authority's PDS and checks it against the repo's proof, as above. The event's own copy of the record is never used.
 
-- **create/update**: HappyView parses and stores the new lexicon. If it's a record lexicon, Jetstream collection filters are updated to include the new collection.
-- **delete**: The lexicon is removed, and collection filters are updated accordingly.
+- **create/update**: HappyView parses and stores the record the proof carries. If it's a record lexicon, Jetstream collection filters are updated to include the new collection.
+- **delete**: The lexicon is removed only once the authority's repo no longer holds the record: either the proof shows it's absent, or the PDS answers `RecordNotFound`. That answer comes without a proof. If the repo still holds the record, nothing changes.
+
+If the record can't be fetched within 45 seconds, nothing is applied and the event is retried like any other that fails. If it can't be checked against the proof, or it's filed under another id, nothing is applied and the event is skipped (see [event logs](/docs/guides/event-logs)).
 
 ### Startup re-fetch
 
