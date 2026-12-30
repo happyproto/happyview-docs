@@ -718,7 +718,7 @@ A change that would start a backfill the project declares, by turning `backfill`
 
 Deleting a project lexicon that a stored row was under answers `200 OK` with `warnings` saying that row answers again, rather than `204 No Content`.
 
-A lexicon an installed plugin ships the same copy of goes to that plugin, its records stay, and the response is `200 OK` with `warnings` naming the plugin. `delete_records=true` returns `400 Bad Request` for it while the plugin is installed.
+A lexicon an installed plugin ships a compatible copy of goes to that plugin instead of being deleted. It keeps its settings and its records, and the response is `200 OK` with `warnings` naming the plugin. When several plugins ship one, it goes with the copy that covers all of theirs. When none does, it keeps the copy this instance had, and `warnings` names the plugins whose copies differ. `delete_records=true` returns `400 Bad Request` for it while the plugin is installed.
 
 Removing a network lexicon that the deployed `happyview.toml` lists under `[network_lexicons] include` takes it out of that list.
 
@@ -1033,4 +1033,4 @@ Stops tracking the network lexicon and deletes the lexicon from the `happyview_l
 
 A network lexicon listed under `[network_lexicons] include` in the `happyview.toml` the instance boots from reports `declared: true`, and removing it returns `409 Conflict`; remove it from that file instead. One the deployed project lists is taken out of that list, which shows as [drift](/docs/reference/admin/project#dashboard-edits-and-drift) until the next deploy.
 
-**Response**: `204 No Content`, or `404 Not Found` for an NSID that isn't tracked. A lexicon an installed plugin ships the same copy of goes to that plugin, as when [deleting a lexicon](#delete-a-lexicon), and answers `200 OK` with `warnings`. `delete_records=true` also deletes the collection's records, on the same terms as [deleting a lexicon](#delete-a-lexicon), and answers `202 Accepted` with `job_id` and `collection`.
+**Response**: `204 No Content`, or `404 Not Found` for an NSID that isn't tracked. A lexicon an installed plugin ships a compatible copy of goes to that plugin, as when [deleting a lexicon](#delete-a-lexicon), and answers `200 OK` with `warnings`. `delete_records=true` also deletes the collection's records, on the same terms as [deleting a lexicon](#delete-a-lexicon), and answers `202 Accepted` with `job_id` and `collection`.
