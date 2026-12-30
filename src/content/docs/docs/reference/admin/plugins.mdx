@@ -74,6 +74,19 @@ interface CapabilityEntry {
   hosts?: string[]; // network:request only: its allowed_hosts
 }
 
+interface DeclaredLexicon {
+  nsid: string;
+  authority_did?: string; // absent when the authority can't be reached
+  cid?: string; // the CID of the record the authority publishes now
+  pinned?: string; // the CID the plugin pins
+  bundled: boolean; // whether the plugin also ships a copy, used only as a fallback
+  held_by?: { kind: "project" | "manual" | "network" } | { kind: "plugin"; id: string }; // who holds it here, if anyone does
+  match?: "identical" | "equivalent" | "extends" | "extended_by" | "incompatible"; // the authority's copy against the one here
+  changes?: { path: string; kind: string }[]; // what differs, when incompatible
+  problem?: string; // why installing would be refused for this lexicon
+  note?: string; // for one already tracked here: the copy isn't the pinned one, or a change to it waits for the operator
+}
+
 interface ShippedLexicon {
   id: string;
   lexicon_type: string | null; // the main definition's type, e.g. "record"
@@ -338,6 +351,7 @@ interface PluginPreview {
   allowed_hosts: string[];
   capabilities: CapabilityReport;
   lexicons: ShippedLexicon[]; // what installing each shipped lexicon does here
+  network_lexicons?: DeclaredLexicon[]; // each lexicon it declares, as its authority publishes it now
   sha256: string; // sha256 of the downloaded WASM binary
   preview_digest: string; // send back with the install or reload made from this preview
   // Present only for a registry preview.
@@ -576,10 +590,10 @@ curl -X POST http://127.0.0.1:3000/admin/plugins \
 | `url`                    | string     | one of   | URL to the plugin's `manifest.json`                                                                  |
 | `registry`               | object     | one of   | `{ did, name, channel? , version?, expected_version? }`: a registry project and the channel to follow (`latest` by default) or the version to pin. `expected_version` is the version a preview showed: when the project now resolves to another, the install is refused with `409 Conflict`. The install records the project, the channel, the version and the CIDs its files were checked against, and the project's DID as its publisher |
 | `sha256`                 | string     | no       | Optional sha256 of the WASM binary, with `url` only. If provided, install fails when the downloaded hash mismatches |
-| `preview_digest`         | string     | no       | The `preview_digest` of the preview the install was made from. It covers the manifest and module URLs, the module's hash, the manifest, and what the plugin would be granted here. When any of that changed since the preview, the install is refused with `409 Conflict`. Without it, the install is checked only against the accepted fields |
+| `preview_digest`         | string     | no       | The `preview_digest` of the preview the install was made from. It covers the manifest and module URLs, the module's hash, the manifest, what the plugin would be granted here, and the authority and CID of each lexicon it declares. When any of that changed since the preview, the install is refused with `409 Conflict`. Without it, the install is checked only against the accepted fields |
 | `accepted_capabilities`  | string[]   | if the plugin declares capabilities | The capabilities the operator agrees to grant, such as those a consent dialog shows from the `capabilities` report of `POST /admin/plugins/preview`. The install fails unless this list includes each capability the plugin would receive. An absent field grants nothing, so you can omit it only for a plugin with no declared capabilities |
 | `accepted_collections`   | object     | if the plugin has record scripts | For each record-script capability, the collections the operator agrees it covers: the `collections` of its `capabilities` entry, such as `{ "record_scripts:named": ["com.example.thing"] }` |
-| `accepted_lexicons`      | string[]   | if the plugin ships lexicons | The ids of the lexicons it ships that the operator agrees to: the `id` of each entry in the preview's `lexicons` |
+| `accepted_lexicons`      | string[]   | if the plugin ships or declares lexicons | The ids of the lexicons it ships or declares that the operator agrees to: the `id` of each entry in the preview's `lexicons`, and the `nsid` of each in its `network_lexicons` |
 | `accepted_hosts`         | string[]   | if the plugin declares `network:request` | The hosts the operator agrees `network:request` may reach: the `hosts` of its `capabilities` entry |
 | `update_lexicons`        | string[]   | no       | Your own lexicons to update to the plugin's copy, each one the preview marked `updatable`. Each stays yours and keeps its settings. Needs `lexicons:create` |
 
@@ -600,9 +614,12 @@ With `update_lexicons`, the response also lists `updated_lexicons`, the ids upda
 - `registry` was given while the registry is turned off with `PLUGIN_REGISTRY_URL=off`.
 - The request doesn't accept everything the plugin would get: each capability, each collection a record-script capability covers, and each lexicon it ships. Fields left out accept nothing. The error starts `capability consent missing` and lists what's missing, such as `record_scripts:named (com.example.thing)` or `lexicon com.example.thing`.
 - `update_lexicons` names a lexicon the preview didn't mark `updatable`.
+- A lexicon the plugin declares is pinned to a CID its authority doesn't publish, can't be fetched from its authority while the plugin ships no copy of it, has a shipped copy the authority's copy can't serve, or is in `record_scripts` but isn't a record lexicon. The preview's `problem` for that lexicon gives the same reason.
 - A record script covers a lexicon that another source here holds, and the plugin doesn't declare `record_scripts:named`. The error is `LexiconConflict`, with the reason in `message` and each lexicon in `lexicons` as `{ "id", "held_by" }`. Any other problem with the plugin's `record_scripts` is `NotInstallableHere`.
 
 A registry project or version that doesn't exist is `404 Not Found`; a registry that can't be read is `502 Bad Gateway`.
+
+A plugin that declares network lexicons needs `lexicons:create` as well, or the install is `403 Forbidden`. Default plugins, which `HAPPYVIEW_DEFAULT_PLUGINS` installs at startup, skip that check. Its declared lexicons are tracked as network lexicons once it installs. One the instance already tracks, or has as the operator's own, stays as it is. One another plugin installed is taken over only when every plugin relying on it can use the authority's copy, or the install is `409 Conflict` with `LexiconClaimed`, which the preview's `problem` for that lexicon also gives. A lexicon whose row changed hands between those checks and the install is left as it is.
 
 A `preview_digest` that no longer matches the plugin is `409 Conflict`: preview it again and review what it asks for.
 
@@ -783,7 +800,9 @@ curl -X DELETE "http://127.0.0.1:3000/admin/plugins/shared-utils?force=true" -H 
 { "removed": ["search", "feeds", "shared-utils"] }
 ```
 
-When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on), the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is installed, and `400 Bad Request` for any other dependency graph problem.
+The answer also lists, under `network_lexicons_tracked`, the network lexicons the removed plugins declared that stay tracked and indexed. They're the operator's from then on: installing one of those plugins again needs `record_scripts:named` for a record script for any of them.
+
+When exactly one plugin is removed (the common case: no dependents, or `force=true` on a plugin nothing depends on) and nothing else needs saying, the response is `204 No Content` instead, with no body. Returns `404 Not Found` if no plugin with that id is installed, and `400 Bad Request` for any other dependency graph problem.
 
 A plugin that's installed but failed to load can still be removed, along with its lexicons.
 
