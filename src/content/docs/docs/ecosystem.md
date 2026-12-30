@@ -62,3 +62,5 @@ These crates are in the `crates/` directory of the [HappyView repository](https:
 ## Tools
 
 `hpy` is HappyProto's CLI. It creates, runs, tests, and deploys HappyView projects, and publishes plugins to the registry. See [CLI](/docs/reference/cli) and its [repository](https://github.com/happyproto/cli).
+
+`@happyview/mcp` is an MCP server that lets an AI agent read and administer one instance. See [Manage an instance with agents](/docs/guides/mcp) and its [repository](https://github.com/happyproto/happyview-mcp).
