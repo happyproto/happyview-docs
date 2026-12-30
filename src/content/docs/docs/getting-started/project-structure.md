@@ -79,7 +79,7 @@ backfill = false                # only for hpy happyview dev
 | `[dev]` | `port`, `backfill` | Ignored, with a warning when set |
 | `[jetstream]` | `protocol`, `compression` | Ignored, with a warning when set |
 
-An unknown key anywhere is an error, as is a `[lexicons."<NSID>"]` that names no lexicon in `src/lexicons/`.
+An unknown key anywhere is an error, as is a `[lexicons."<NSID>"]` that names neither a lexicon in `src/lexicons/` nor one in `[network_lexicons] include`. (Network lexicons here are pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).)
 
 We don't edit `[interpreters]` and `[libraries]` by hand: `hpy happyview add` changes them and `happyview.lock` together. See [Plugins and libraries](/docs/getting-started/plugins-and-libraries).
 

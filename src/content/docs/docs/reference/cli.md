@@ -222,6 +222,17 @@ usage:
                                               run the project's *.test.* files
   happyview types <root> [--plugin <dir>]... [--out <dir>]
                                               write editor declarations for the project
+  happyview template check <package> [--plugin <dir>]...
+                                              check a template package and build it
+  happyview template test <package> [--plugin <dir>]... [filter]
+                                              run a template package's tests/
+  happyview template add <root> <package|url> [--sha256 <hex>] [--keep|--replace <path>]...
+                                              install a template into the project at <root>
+  happyview template upgrade <root> <package|url> [--sha256 <hex>] [--keep|--replace|--remove <path>]...
+                                              upgrade an installed template to the package given
+  happyview template remove <root> <id> [--keep-files] [--keep|--remove <path>]...
+                                              take a template out of the project
+  happyview template list <root>              list the project's installed templates
 ```
 
 `happyview help`, `-h`, or `--help` prints this usage. A usage error prints the message and the usage, and exits `2`. There's no per-command help.
@@ -289,6 +300,25 @@ happyview types <root> [--plugin <dir>]... [--out <dir>]
 ```
 
 Write editor types for each language the project's interpreters offer, into `--out` (default `<root>/.happyview/types`). Exits `0` when every interpreter wrote, was up to date, or had none to offer; `1` when the build or an interpreter failed; `2` when it can't run.
+
+### happyview template
+
+Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
+
+Work with [templates](/docs/reference/admin/templates): check a package, or install one into a local project. A `<package>` is a package directory or a `.tar.gz`; a `<url>` is fetched.
+
+| Command | What it does |
+| --- | --- |
+| `template check <package>` | Read the package, check its manifest, fragment, and paths, and build it as a project. `--plugin` is as for `check`. Exits `0` when it builds, `1` when it doesn't, and `2` when the check can't run |
+| `template test <package> [filter]` | Run the package's `tests/` against it, as `happyview test` runs a project's. Exits as `happyview test` does |
+| `template add <root> <package\|url>` | Merge the template into the project at `<root>`: its files, its `happyview.toml` settings, and a `[templates]` entry. Prints the plugins and variables it needs |
+| `template upgrade <root> <package\|url>` | Upgrade the installed template to the package given, with a three-way merge against the installed version |
+| `template remove <root> <id>` | Take the template out. `--keep-files` keeps every file as an ordinary project file |
+| `template list <root>` | List the project's installed templates |
+
+`--sha256` refuses a package with another hash. `--keep`, `--replace`, and `--remove` settle a conflict at a path, and each may be given more than once. `add` and `upgrade` write a text conflict into the file with Git-style markers, `<<<<<<< project` and `>>>>>>> template <id> <version>`, for you to finish. A conflict that can't be marked, such as a lexicon file, stops the command until it is settled with a flag. `add`, `upgrade`, and `remove` exit `0` when the project was written, `1` when a conflict stopped them and nothing was written, and `2` when they can't run.
+
+The installed package is kept in `<root>/.happyview/templates/<sha256>.tar.gz`, the base the next upgrade or removal compares against. Without it, the command fetches the package again from the `url` in `[templates]`.
 
 ## Other binaries
 
