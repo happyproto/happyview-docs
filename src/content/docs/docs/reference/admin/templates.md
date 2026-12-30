@@ -62,7 +62,7 @@ scopes = ["include:community.lexicon.bookmarks.authFull"]
 note = "Indexes every bookmark on the network."
 ```
 
-`[backfill."<nsid>"]` offers the operator a backfill choice for that lexicon, off unless they turn it on. For a network lexicon, the choice applies when the install first tracks it: the backfill starts then, as it does for a network lexicon added in the dashboard. A network lexicon the instance already tracks keeps its settings, and no backfill starts.
+`[backfill."<nsid>"]` offers the operator a backfill choice for that lexicon. Its default is the fragment's `[lexicons."<nsid>"] backfill`, or off when the fragment doesn't set one. For a network lexicon, the choice applies when the install first tracks it: the backfill starts then, as it does for a network lexicon added in the dashboard. A network lexicon the instance already tracks keeps its settings, and no backfill starts.
 
 The package's `happyview.toml` may set only `[lexicons]`, `[scripts]`, `[network_lexicons]`, `[labels]`, `[jobs]`, and `[caches]`. Its files go under `src/lexicons/`, `src/jobs/`, `src/labels/`, `src/hooks/`, `src/identity/`, `src/account/`, `src/repo/`, or `src/lib/templates/<id>/`.
 
@@ -140,7 +140,7 @@ Conflict `reason`s:
 
 | `reason` | When | `choices` |
 | --- | --- | --- |
-| `differs` | The project has a different file at the template's path | `keep`, `replace` |
+| `differs` | The project has a different file at the template's path | `keep`, `replace`; only `keep` while another installed template's package can't be read, since the file may be its |
 | `other_template` | Another installed template has a different file at this path | `keep` |
 | `changed_on_both` | On an upgrade, the operator and the new version both changed the file | `keep`, `replace` |
 | `changed_but_removed` | The operator changed a file the new version removes | `keep`, `remove` |
@@ -155,7 +155,7 @@ Conflict `reason`s:
 
 Lexicons and scripts compare by content: a lexicon the compatibility diff calls identical or equivalent is adopted rather than a conflict.
 
-A template lexicon that an installed plugin relies on is checked against the plugin's copy. If the plugin couldn't use the template's copy, the install is refused with `409 LexiconClaimed`, naming the plugins.
+A template lexicon that an installed plugin relies on is checked against the plugin's copy. If the plugin couldn't use the template's copy, the install is refused with `409 LexiconClaimed`, naming the plugins. The check runs again after the install adds the plugins it needs, so their copies count too.
 
 ## Install or upgrade a template
 
@@ -195,7 +195,7 @@ The steps run in this order:
 4. The project is revised, built, and served in one atomic swap. The plugins are named in `[interpreters]` and `[libraries]`.
 5. Variables are stored.
 
-If a plugin install fails, the template isn't installed and the plugins installed before it stay; the message names them. If the build fails, the answer is `422 InvalidProject`, as for a deploy, and the project is unchanged. A variable that can't be stored is listed in `unset_variables`; the template is installed.
+If a plugin install fails, the template isn't installed and the plugins installed before it stay; the message names them. If the build fails, the answer is `422 InvalidProject`, as for a deploy, and the project is unchanged. A refusal after the plugins were installed names the plugins that stay. A variable that can't be stored is listed in `unset_variables`; the template is installed.
 
 **Response**: `200 OK`
 
@@ -249,14 +249,14 @@ The body is optional. With `dry_run=true`, the answer lists what would happen an
 - Files the operator didn't change are removed. Files another installed template shares stay.
 - A file the operator changed, and every lexicon file, needs a choice in `resolutions`: `keep` turns it into an ordinary project file, `remove` takes it out. Records stay either way.
 - A lexicon file that's kept keeps its `[lexicons."<nsid>"]` settings. A removed one loses them.
-- The `[network_lexicons] include` and `[labels] subscribe` entries listed in the template's `[templates]` entry are dropped, unless another installed template declares them. Entries the project had before the install stay. A dropped network lexicon stays as a dashboard network row.
-- If another installed template's package can't be read, every file the removal would delete is kept instead, and the answer lists the template in `unreadable_templates`.
+- The `[network_lexicons] include` and `[labels] subscribe` entries listed in the template's `[templates]` entry are dropped, unless another installed template declares them; then they pass to that template's entry, and go when it does. Entries the project had before the install stay. A dropped network lexicon stays as a dashboard network row.
+- If another installed template's package can't be read, every file the removal would delete is kept instead, and the answer lists the template in `unreadable_templates`, on a dry run and after the removal.
 - `keep_files: true` keeps every file as an ordinary project file and takes out only the `[templates]` entry.
 - A removal that keeps or removes a lexicon file needs `lexicons:create`.
 - `variables` lists the template's variables to delete, which needs `script-variables:delete`.
 
 Plugins are never removed. `removable_plugins` lists the ones the template needed that no other installed template needs.
 
-**Response**: `200 OK`, with `files`, `conflicts` (on a dry run), `network_lexicons_removed`, `unreadable_templates` (on a dry run), `removable_plugins`, and, after a removal, the new bundle's `sha256`, `changes`, and `warnings`.
+**Response**: `200 OK`, with `files`, `conflicts` (on a dry run), `network_lexicons_removed`, `unreadable_templates`, `removable_plugins`, and, after a removal, the new bundle's `sha256`, `changes`, and `warnings`.
 
 A removal with an unsettled conflict answers `409`, naming each. A template that isn't installed answers `404`.

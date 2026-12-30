@@ -269,6 +269,6 @@ The keys a project's `happyview.toml` can set. Every table is optional, and an u
 
 A deploy ignores `[happyview]`, `[instance]`, `[interpreters]`, `[libraries]`, `[dev]`, and `[jetstream]`; see [Deploying](/docs/getting-started/deploying).
 
-`[lexicons."<NSID>"]` names a lexicon under `src/lexicons/` or one in `[network_lexicons] include`; anything else is an error. For a network lexicon, `backfill` and `indexed` apply when the instance first tracks it. Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
+`[lexicons."<NSID>"]` names a lexicon under `src/lexicons/` or one in `[network_lexicons] include`; anything else is an error. For a network lexicon, `backfill` and `indexed` apply when the instance first tracks it. A backfill starts then only through a [template](/docs/reference/admin/templates) install; a deploy that declares one stores the setting without starting it. Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
 
 In v3, `[lexicons."<NSID>"]` takes no `target_collection` or `action`. A file that still sets either fails to load with ``happyview.toml:2: unknown field `target_collection` ``. A query or procedure names its collection in its script; see [Upgrading to v3](/docs/guides/upgrading-to-v3#queries-and-procedures-need-a-script).
