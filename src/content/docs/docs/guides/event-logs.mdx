@@ -43,11 +43,14 @@ The first three are logged when lexicons are uploaded, updated, or deleted via t
 | `record.skipped` | info     | Record AT URI | `collection`, `did`, `rkey`, `reason` |
 | `record.skip_ignored` | warn | Record AT URI | `collection`, `did`, `rkey`, `ignored`, `reason` |
 | `record.cid_mismatch` | warn | Record AT URI | `collection`, `did`, `rkey`, `claimed_cid`, `reason` |
+| `record.key_mismatch` | warn | Record AT URI | `collection`, `rkey`, `expected`, `count`, `refused` |
 | `record.index_failed` | warn | Record AT URI | `error` |
 | `record.unstored_claimed` | warn | Record AT URI | `collection`, `did`, `rkey` |
 | `record.delete_hook_failed` | warn | Record AT URI | `origin`, `job_id`, `cid`, `error` |
 
 Logged when records are received from Jetstream and stored or removed from the local database, or skipped because a record script returned `nil`. An update is logged as `record.created`. These are system-triggered events (`actor_did` is null). They write one row per record, so successful operations are only logged when [`verbose_event_logging`](/docs/reference/admin/settings) is on. If a database error occurs, the same event type is logged with `error` severity regardless of that setting, and the error message is included in the detail.
+
+`record.key_mismatch` is logged when a record's key doesn't fit its lexicon's [`key`](/docs/reference/lexicons#record-keys). `refused` says whether the record was skipped (a `literal:` key) or only counted (`tid` or `nsid`). It's logged at most once every 10 minutes per collection, and `count` says how many mismatches that report covers.
 
 `record.unstored_claimed` is logged when a record of a collection that an [external record storage](/docs/guides/record-providers#claimed-collections) claims arrives from somewhere other than that storage. HappyView refuses it. `record.delete_hook_failed` and the `record.deleted` events whose `origin` is `happyview.reconcile-collection` come from the job that removes records their PDS no longer holds. That job logs every record it deletes, whatever `verbose_event_logging` says.
 

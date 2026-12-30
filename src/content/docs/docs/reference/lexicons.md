@@ -43,6 +43,18 @@ When the instance builds a project to serve it, at boot, under `hpy happyview de
 
 Three problems stop those builds too: a file that isn't valid JSON, an `id` that is missing or isn't an NSID, and a `lexicon` version that is missing or isn't `1`.
 
+## Record keys
+
+The `key` in a record lexicon's `main` says which record keys its records may have. HappyView checks it whenever a record is created or updated: records arriving from Jetstream or a backfill, writes a script or plugin makes, writes an app sends through HappyView to its user's PDS, and space records.
+
+- A `literal:` key, such as `literal:self`, is enforced. A record at any other key isn't indexed, and a write at any other key is refused.
+- `tid` and `nsid` are checked, but a record whose key doesn't fit is still indexed for now. A future release will skip it, so HappyView logs a [`record.key_mismatch`](/docs/guides/event-logs#record-events) event to show which collections it would affect.
+- `any`, or no `key` at all, allows any key.
+
+Deletes are never checked, so a record already indexed at a mismatched key can still be removed.
+
+A record that arrives at a key its `literal:` key refuses is skipped as if it had never arrived. If an earlier attempt to index it failed and its row was kept to be retried, the retry removes that row. In a collection an external storage holds, an update at a refused key hides the record already stored.
+
 ## Backfill flag
 
 A project lexicon backfills only when `backfill = true` is set under its `[lexicons."<NSID>"]` table, and then only once per collection: at boot, after a deploy, or after a rebuild under `hpy happyview dev` when `[dev] backfill` is on. A network lexicon declared in `happyview.toml` never backfills on its own.

@@ -43,6 +43,8 @@ Nice. Let's save it while `hpy happyview dev` runs. The instance rebuilds and st
 
 If the `id` doesn't match the path, the build fails and tells us where the file should be.
 
+The `"key": "tid"` in `main` says our statuses are keyed by TID, the kind of key a PDS picks for a new record. HappyView checks each record it indexes or writes against that `key`. A `literal:` key, such as `literal:self`, is enforced, so a record at any other key isn't indexed. [Record keys](/docs/reference/lexicons#record-keys) covers the rest.
+
 Records arrive only when someone writes one, so the list can stay empty for a while. Watching an empty table isn't much of a demo, so let's backfill the records already on the network instead. That takes one more setting, below.
 
 ## Backfill what came before
