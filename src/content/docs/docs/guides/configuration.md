@@ -62,10 +62,10 @@ app_name = "HappyProto Registry"           # stands in for APP_NAME
 superadmin = "did:plc:..."                 # stands in for SUPERADMIN_DID
 
 [interpreters]
-lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-lua", channel = "beta" }
+lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-lua", channel = "latest" }
 
 [libraries]
-"happyview.http" = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-http", channel = "beta" }
+"happyview.http" = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-http", channel = "latest" }
 
 [dev]
 port = 3000                  # stands in for PORT, under `happyview dev` only
