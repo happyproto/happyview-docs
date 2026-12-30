@@ -49,10 +49,10 @@ hpy happyview add happyview.db --version 1.2.0    # pin one exact version
 
 ```toml
 [interpreters]
-lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-lua", channel = "beta" }
+lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-lua", channel = "latest" }
 
 [libraries]
-"happyview.db" = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-db", channel = "beta" }
+"happyview.db" = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-db", channel = "latest" }
 ```
 
 Looking good! Each entry names the registry project by its publisher's DID and its name, and follows either a `channel` or one exact `version`.
@@ -73,7 +73,7 @@ kind = "library"
 keys = ["happyview.db"]
 project = "at://did:plc:mo7vq4jbioxwafy5zkcc3eux/software.release.project/happyview-db"
 version = "1.2.0"
-channel = "beta"
+channel = "latest"
 version_uri = "at://did:plc:mo7vq4jbioxwafy5zkcc3eux/software.release.version/happyview-db.1.2.0"
 # manifest_cid, package_cid and manifest_blob_cid follow
 dependencies = []
