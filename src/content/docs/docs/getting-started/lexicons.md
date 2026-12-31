@@ -69,7 +69,7 @@ Many lexicons are already published by their authors, such as Bluesky's `app.bsk
 include = ["app.bsky.feed.post"]
 ```
 
-A network lexicon is indexed like our own, but it never backfills on its own; start one from **Data > Backfills** if you want history. Only lexicons in our project can have record scripts beside them, because a script's path names its lexicon.
+A network lexicon is indexed like our own, but it never backfills on its own; start one from **Data > Backfills** if you want history. Only lexicons in our project can have record scripts beside them, because a script's path names its lexicon. A network query or procedure can have a script, named for its kind: `src/lexicons/app/bsky/feed/getFeedSkeleton.query.ts` answers `app.bsky.feed.getFeedSkeleton` once it's in `[network_lexicons]`. See [Name a script file](/docs/reference/scripts/types-and-triggers#name-a-script-file).
 
 ## Lexicons added in the dashboard
 

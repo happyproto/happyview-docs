@@ -29,6 +29,7 @@ my-app/
 | --- | --- | --- |
 | `src/lexicons/com/example/hello.json` | A lexicon. Its `id` must equal its path: `com.example.hello` | none |
 | `src/lexicons/com/example/hello.ts` | The script for a query or procedure lexicon beside it | `xrpc.query:com.example.hello` |
+| `src/lexicons/app/bsky/feed/getFeedSkeleton.query.ts` | The script for a query or procedure that `[network_lexicons]` declares (`.procedure.` for a procedure). See [Name a script file](/docs/reference/scripts/types-and-triggers#name-a-script-file) | `xrpc.query:app.bsky.feed.getFeedSkeleton` |
 | `src/lexicons/xyz/statusphere/status.create.ts` | A record script for a record lexicon beside it. `create`, `update`, `delete`, or `index` for all three | `record.create:xyz.statusphere.status` |
 | `src/jobs/export.ts` | A job script | `job.run:export` |
 | `src/labels/<NSID>.ts`, `src/labels/_actor.ts` | A label script, for labels on records of that collection or on accounts | `labeler.apply:<NSID>` |
