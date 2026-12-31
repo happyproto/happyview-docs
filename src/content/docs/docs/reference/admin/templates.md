@@ -4,7 +4,7 @@ description: "Admin API endpoints for installing, upgrading, and removing a temp
 ---
 
 :::note
-Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705), and [happyview#716](https://github.com/gamesgamesgamesgamesgames/happyview/pull/716) for registry references and `HAPPYVIEW_DEFAULT_TEMPLATES`.
+Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705), [happyview#716](https://github.com/gamesgamesgamesgamesgames/happyview/pull/716) for registry references and `HAPPYVIEW_DEFAULT_TEMPLATES`, and [happyview#720](https://github.com/gamesgamesgamesgamesgames/happyview/pull/720) for the plugins a default template installs.
 :::
 
 A template is a versioned piece of a project: lexicons, scripts, jobs, and the `happyview.toml` settings for them, published as a tar.gz package. Installing one merges its files into the deployed project. HappyView records each install, upgrade, and removal as one revision of the project with origin `template`, and builds and serves it as it does a [deploy](/docs/reference/admin/project). An instance with no deployed project gets its first one this way.
@@ -291,6 +291,6 @@ A removal with an unsettled conflict answers `409`, naming each. A template that
 - Each source is installed once, ever, and recorded under the instance setting `default_templates.applied`. A template an operator later removes stays removed.
 - A source is recorded once its template is installed and its variables' defaults are stored. One that fails isn't recorded, and the next boot tries it again.
 - A template already installed under the same id isn't upgraded. On the first boot that names it, any of its variables still unset get their defaults, and the source is recorded.
-- Naming a template is consent to it. It is consent to a plugin the template would install only when `HAPPYVIEW_DEFAULT_PLUGINS` names that plugin by a registry reference to the same publisher and project. A template that would install any other plugin isn't installed; the log names the plugins, and the next boot tries again. List those plugins in `HAPPYVIEW_DEFAULT_PLUGINS` by DID, with a pinned version, such as `did:plc:mo7vq4jbioxwafy5zkcc3eux/happyview-lua@0.3.0`, so the plugin a template installs is the one the operator consented to.
+- Naming a template is consent to it and to every plugin it installs, whichever version a channel such as `latest` resolves to. The log names each plugin a default template installs, with its publisher, version, and capabilities.
 - The template's defaults stand: its backfills, and its variables' default values. There are no conflict resolutions, so a template that conflicts with the project isn't installed. Required variables with no default are left for the operator to set.
 - An instance started with `HAPPYVIEW_PROJECT` installs none of them.
