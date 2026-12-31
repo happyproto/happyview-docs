@@ -34,7 +34,7 @@ my-app/
 | `src/labels/<NSID>.ts`, `src/labels/_actor.ts` | A label script, for labels on records of that collection or on accounts | `labeler.apply:<NSID>` |
 | `src/account/delete.ts`, `src/identity/update.ts`, `src/repo/sync.ts` | A script for an account event, named by the event | `account:delete` |
 | `src/hooks/<plugin>/<name>.ts` | A script for a plugin hook, a trigger a plugin declares | `hook:<plugin>/<name>` |
-| `src/lib/format.ts`, or any other path | A module, which scripts import | none |
+| `src/lib/format.ts`, or any other path | A module, which scripts import, in TypeScript and JavaScript as `@/lib/format` ([import aliases](/docs/reference/scripts/languages#import-aliases)) | none |
 | `anything.test.ts` | A test, wherever it is | none |
 
 The extension picks the language: `.ts`, `.js`, or `.lua`, as long as an interpreter for it is installed. The following pages write each kind of script; [Script types and triggers](/docs/reference/scripts/types-and-triggers#name-a-script-file) has every rule.

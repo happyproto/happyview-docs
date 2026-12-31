@@ -27,10 +27,7 @@ A self-hosted instance starts with no interpreter. HappyView does not bundle one
 
 An operator can preinstall interpreters with [`HAPPYVIEW_DEFAULT_PLUGINS`](#on-first-boot), so they may take a moment to appear after the first boot. HappyProto's provisioner preinstalls TypeScript on every new HappyProto instance. Instances created before TypeScript became the default have Lua.
 
-TypeScript is the default for new projects: `hpy happyview create` preselects it when the registry has it, and falls back to Lua when it doesn't. Two places still default to Lua:
-
-- The admin API stores a script as `lua` when a create request leaves `script_type` out.
-- The dashboard starts a new script in Lua when the Lua interpreter is installed.
+TypeScript is the default for new projects: `hpy happyview create` preselects it when the registry has it, and falls back to Lua when it doesn't. The dashboard starts a new script in TypeScript too. The admin API still stores a script as `lua` when a create request leaves `script_type` out.
 
 ## Install an interpreter
 
@@ -79,7 +76,7 @@ curl "http://127.0.0.1:3000/admin/scripts/languages" -H "$AUTH"
 When you create a script in the dashboard, from **Integrations > Scripts** and then **New script**, the form shows a **Language** picker if more than one interpreter is installed. With only one installed, there is nothing to pick and the form uses that language.
 
 - The picker lists only installed languages.
-- A new script starts in Lua when Lua is installed, and otherwise in the first installed language.
+- A new script starts in TypeScript when TypeScript is installed, then in Lua when Lua is, and otherwise in the first installed language.
 - The editor label and syntax highlighting follow the language, for example "TypeScript body".
 - Switching language replaces the body with the new language's starter, but only while the body is still an untouched starter. Once you edit it, switching keeps your text.
 - A saved script keeps its language. The script's detail page has no picker.
@@ -350,6 +347,35 @@ TypeScript is compiled to JavaScript and then run on QuickJS-ng, as JavaScript i
 - Some syntax is refused with a `syntax` error on its line: decorators and `accessor` fields, `import x = require("...")`, `export =`, `module Foo { }` (write `namespace Foo { }`), and JSX.
 - Errors point at your TypeScript. Line numbers in errors are mapped back through a source map to the line you wrote.
 - Type-only imports are removed. A library you import only for its types doesn't need to be installed.
+
+## Import aliases
+
+In TypeScript and JavaScript, a script can import a project module through an alias instead of a relative path. With no settings of your own, `@/` stands for `src/`:
+
+```ts title="src/lexicons/com/example/hello.ts"
+import { shout } from "@/lib/format"; // src/lib/format.ts
+```
+
+To change the aliases, set `compilerOptions.paths`, and optionally `compilerOptions.baseUrl`, in a `tsconfig.json` or `jsconfig.json` at the project root. HappyView reads them the way TypeScript does, and so do editors. `hpy happyview create` writes a `tsconfig.json` that maps `@/*` to `src/*`, and the dashboard's editor resolves the same aliases.
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"], "@shared/*": ["src/shared/*"] }
+  }
+}
+```
+
+- Only the project root is read. When both files are there, `tsconfig.json` is used. Comments and trailing commas are allowed.
+- Either file replaces the default, so one that sets no `paths` has no `@/` alias.
+- `extends` may point only at another file in the project, by a relative path.
+- Every target has to be inside `src/`.
+- A specifier is tried as a built-in module first, then against `paths`, then against `baseUrl`, and last as a library.
+- A directory's `index` file is never picked: write `@/lib/format`, not `@/lib`.
+- `hpy happyview deploy` sends the root `tsconfig.json` and `jsconfig.json` with the project, and `hpy happyview pull` brings them back.
+
+Lua scripts have no aliases.
 
 ## Next steps
 
