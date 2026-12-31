@@ -38,32 +38,29 @@ Let's add a query lexicon next to our record lexicon, say `src/lexicons/xyz/stat
 Then let's put a script beside it with the same name. The script names the collection it lists:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
--- src/lexicons/xyz/statusphere/listStatuses.lua
-local log = require("internal.logging")
-local db = require("happyview.db")
+```ts
+// src/lexicons/xyz/statusphere/listStatuses.ts
+import db from "happyview.db";
+import type { Params } from "happyview:lexicons/xyz.statusphere.listStatuses";
+import type { QueryCtx } from "happyview:ctx";
 
-function handle(input, ctx)
-  log.info("handling query", { uri = input.uri })
+export default async function handle(input: Params, ctx: QueryCtx) {
+  if (input.uri) {
+    const entry = await db.get(input.uri);
+    if (!entry) {
+      return { error: "NotFound", message: `no record at ${input.uri}` };
+    }
+    return { uri: entry.uri, cid: entry.cid, value: entry.record };
+  }
 
-  if input.uri then
-    local entry = db.get(input.uri)
-    if not entry then
-      return { error = "NotFound", message = "no record at " .. input.uri }
-    end
-    return { uri = entry.uri, cid = entry.cid, value = entry.record }
-  end
-
-  -- Query params arrive as strings unless the lexicon types them, and a
-  -- chain step given nil is skipped, so absent filters read as no filter.
   return db.records("xyz.statusphere.status")
-    :did(input.did)
-    :limit(tonumber(input.limit))
-    :cursor(input.cursor)
-    :run()
-end
+    .did(input.did)
+    .limit(input.limit)
+    .cursor(input.cursor)
+    .run();
+}
 ```
 
 </TabItem>
@@ -94,29 +91,32 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-// src/lexicons/xyz/statusphere/listStatuses.ts
-import db from "happyview.db";
-import type { Params } from "happyview:lexicons/xyz.statusphere.listStatuses";
-import type { QueryCtx } from "happyview:ctx";
+```lua
+-- src/lexicons/xyz/statusphere/listStatuses.lua
+local log = require("internal.logging")
+local db = require("happyview.db")
 
-export default async function handle(input: Params, ctx: QueryCtx) {
-  if (input.uri) {
-    const entry = await db.get(input.uri);
-    if (!entry) {
-      return { error: "NotFound", message: `no record at ${input.uri}` };
-    }
-    return { uri: entry.uri, cid: entry.cid, value: entry.record };
-  }
+function handle(input, ctx)
+  log.info("handling query", { uri = input.uri })
 
+  if input.uri then
+    local entry = db.get(input.uri)
+    if not entry then
+      return { error = "NotFound", message = "no record at " .. input.uri }
+    end
+    return { uri = entry.uri, cid = entry.cid, value = entry.record }
+  end
+
+  -- Query params arrive as strings unless the lexicon types them, and a
+  -- chain step given nil is skipped, so absent filters read as no filter.
   return db.records("xyz.statusphere.status")
-    .did(input.did)
-    .limit(input.limit)
-    .cursor(input.cursor)
-    .run();
-}
+    :did(input.did)
+    :limit(tonumber(input.limit))
+    :cursor(input.cursor)
+    :run()
+end
 ```
 
 </TabItem>
@@ -140,13 +140,16 @@ A query with no script answers only `?uri=<at-uri>`, and any other call gets a `
 Looking good! A query's script can answer anything, not only records. The project's `com.example.hello` has one:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
--- src/lexicons/com/example/hello.lua
-function handle(input, ctx)
-  return { message = "Hello, " .. (input.name or "world") .. "!" }
-end
+```ts
+// src/lexicons/com/example/hello.ts
+import type { Params, Output } from "happyview:lexicons/com.example.hello";
+import type { QueryCtx } from "happyview:ctx";
+
+export default function handle(input: Params, ctx: QueryCtx): Output {
+  return { message: `Hello, ${input.name ?? "world"}!` };
+}
 ```
 
 </TabItem>
@@ -160,16 +163,13 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-// src/lexicons/com/example/hello.ts
-import type { Params, Output } from "happyview:lexicons/com.example.hello";
-import type { QueryCtx } from "happyview:ctx";
-
-export default function handle(input: Params, ctx: QueryCtx): Output {
-  return { message: `Hello, ${input.name ?? "world"}!` };
-}
+```lua
+-- src/lexicons/com/example/hello.lua
+function handle(input, ctx)
+  return { message = "Hello, " .. (input.name or "world") .. "!" }
+end
 ```
 
 </TabItem>
@@ -214,18 +214,22 @@ A procedure lexicon declares the body it takes as `input`. Here's ours, `src/lex
 A procedure needs a script too; one with no script answers every call with a `501`. The script decides what to write. Writing to the caller's repository uses the `happyview.record` library, and the script names the collection it writes:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
--- src/lexicons/xyz/statusphere/setStatus.lua
-local record = require("happyview.record")
+```ts
+// src/lexicons/xyz/statusphere/setStatus.ts
+import record from "happyview.record";
+import type { ProcedureCtx } from "happyview:ctx";
 
-function handle(input, ctx)
+export default function handle(
+  input: { status: string; createdAt: string },
+  ctx: ProcedureCtx,
+) {
   return record.create("xyz.statusphere.status", {
-    status = input.status,
-    createdAt = input.createdAt,
-  })
-end
+    status: input.status,
+    createdAt: input.createdAt,
+  });
+}
 ```
 
 </TabItem>
@@ -244,22 +248,18 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-// src/lexicons/xyz/statusphere/setStatus.ts
-import record from "happyview.record";
-import type { ProcedureCtx } from "happyview:ctx";
+```lua
+-- src/lexicons/xyz/statusphere/setStatus.lua
+local record = require("happyview.record")
 
-export default function handle(
-  input: { status: string; createdAt: string },
-  ctx: ProcedureCtx,
-) {
+function handle(input, ctx)
   return record.create("xyz.statusphere.status", {
-    status: input.status,
-    createdAt: input.createdAt,
-  });
-}
+    status = input.status,
+    createdAt = input.createdAt,
+  })
+end
 ```
 
 </TabItem>
@@ -280,7 +280,7 @@ HappyView checks each call against its lexicon before a script runs:
 
 ## Errors
 
-- To return an error, return `{ error = "NotFound", message = "…" }` (in Lua; an object in JavaScript), and the response is that object. If the lexicon declares the name under `errors`, the status is `400`; otherwise it's `200`.
+- To return an error, return `{ error: "NotFound", message: "…" }` (a table in Lua), and the response is that object. If the lexicon declares the name under `errors`, the status is `400`; otherwise it's `200`.
 - A script that fails answers `500` with the error, its type, and its line: `{"error": "script_error", "errorType": "runtime", "message": "…", "line": 4, …}`. A script that runs too long answers `408`.
 - A script whose language has no interpreter answers `503`.
 

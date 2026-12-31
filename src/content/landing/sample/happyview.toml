@@ -2,14 +2,14 @@
 # the exact plugin versions, and `hpy happyview add` edits both files.
 
 [happyview]
-version = "3.0.0-alpha.42"
+version = "3.0.0-beta.56"
 
 [instance]
 app_name = "statusboard"
 superadmin = "did:plc:your-did-here"
 
 [interpreters]
-lua = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-lua", channel = "latest" }
+typescript = { did = "did:plc:mo7vq4jbioxwafy5zkcc3eux", name = "happyview-typescript", channel = "latest" }
 
 [libraries]
 

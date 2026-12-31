@@ -22,7 +22,7 @@ You need macOS or Linux (on Windows, use WSL), and the DID of an atproto account
    hpy happyview create --name my-app
    ```
 
-   `create` asks for a **Superadmin DID** (your test account's DID), **Interpreters** (keep the default, Lua), **Libraries** (none are needed here), and an **App name** (it defaults to `my-app`). It then prints:
+   `create` asks for a **Superadmin DID** (your test account's DID), **Interpreters** (keep the default, TypeScript), **Libraries** (none are needed here), and an **App name** (it defaults to `my-app`). It then prints:
 
    ```text
    created /home/you/my-app
@@ -31,7 +31,7 @@ You need macOS or Linux (on Windows, use WSL), and the DID of an atproto account
      hpy happyview dev
    ```
 
-   The project contains a query lexicon, `src/lexicons/com/example/hello.json`, and the Lua script that answers it, `hello.lua`.
+   The project contains a query lexicon, `src/lexicons/com/example/hello.json`, and the TypeScript script that answers it, `hello.ts`.
 
 3. Looking good! Let's run the project as a local instance:
 
@@ -62,7 +62,7 @@ You need macOS or Linux (on Windows, use WSL), and the DID of an atproto account
    {"message":"Hello, Ada!"}
    ```
 
-   There's our hello. Without `name`, the query answers `{"message":"Hello, world!"}`. If we edit `hello.lua` and save it, the next request runs the new version.
+   There's our hello. Without `name`, the query answers `{"message":"Hello, world!"}`. If we edit `hello.ts` and save it, the next request runs the new version.
 
 ## Next steps
 

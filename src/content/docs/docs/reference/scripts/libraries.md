@@ -1,11 +1,11 @@
 ---
 title: "Libraries"
-description: "The happyview.* library plugins a script loads with require, the capabilities each needs, and the conventions they share."
+description: "The happyview.* library plugins a script loads with import or require, the capabilities each needs, and the conventions they share."
 ---
 
-A library is a plugin a script loads with `require`. Each has a namespace under `happyview.`, declares the [capabilities](/docs/guides/developing-plugins#capabilities) it needs, and documents its own surface in its README. HappyView ships none of them: every library is installed from the [plugins repository](https://github.com/happyproto/plugins) through **Integrations > Plugins** or the [admin API](/docs/reference/admin/plugins), and a script that requires one that is not installed fails to load.
+A library is a plugin a script loads with `import`, or `require` in Lua. Each has a namespace under `happyview.`, declares the [capabilities](/docs/guides/developing-plugins#capabilities) it needs, and documents its own surface in its README. HappyView ships none of them: every library is installed from the [plugins repository](https://github.com/happyproto/plugins) through **Integrations > Plugins** or the [admin API](/docs/reference/admin/plugins), and a script that requires one that is not installed fails to load.
 
-| `require` | Capabilities | Purpose | Surface |
+| Namespace | Capabilities | Purpose | Surface |
 | --- | --- | --- | --- |
 | `happyview.db` | `records:read` | Read indexed records: a chainable query per collection, one record by URI, substring search, and the backend name | [README](https://github.com/happyproto/plugins/tree/beta/plugins/happyview/db) |
 | `happyview.sql` | `database:read`, `database:write` | Raw SQL, and a chainable builder over the operator's own tables | [README](https://github.com/happyproto/plugins/tree/beta/plugins/happyview/sql) |
@@ -26,17 +26,17 @@ The capability column is what an operator grants when installing the library, an
 
 **Envelopes.** Every read of an indexed record answers an envelope rather than the bare body:
 
-```lua
+```ts
 { uri, did, collection, rkey, cid, indexed_at, record }
 ```
 
-`record` is the stored body verbatim. `cid` is `nil` for a row written only with `save_local`, and `indexed_at` is `nil` until the network has echoed the record; a write through `happyview.record` is in the index at once, with the PDS's `cid`. A page is `{ records, cursor }`, where `cursor` is an opaque string present only when more records exist.
+`record` is the stored body verbatim. `cid` is null (`nil` in Lua) for a row written only with `save_local`, and `indexed_at` is null until the network has echoed the record; a write through `happyview.record` is in the index at once, with the PDS's `cid`. A page is `{ records, cursor }`, where `cursor` is an opaque string present only when more records exist.
 
-**Chains.** A constructor such as `db.records(collection)` or `backlinks.to(uri)` returns an object. Its lazy steps (`where`, `sort`, `limit`, `cursor`, `did`, `collection`) each return the same object, so they chain, and its immediate calls (`run`, `count`, `first`) make the library call. A lazy step given `nil` is skipped, so `:limit(input.limit)` reads as no limit when the input has none. An object holds nothing between calls, so a library cannot keep a transaction open, and a script cannot hand a library a function.
+**Chains.** A constructor such as `db.records(collection)` or `backlinks.to(uri)` returns an object. Its lazy steps (`where`, `sort`, `limit`, `cursor`, `did`, `collection`) each return the same object, so they chain, and its immediate calls (`run`, `count`, `first`) make the library call. A lazy step given `undefined` (`nil` in Lua) is skipped, so `.limit(input.limit)` reads as no limit when the input has none. An object holds nothing between calls, so a library cannot keep a transaction open, and a script cannot hand a library a function.
 
 **Acting as the caller.** A library acts as `ctx.caller_did`, and a call that writes with the caller's PDS session succeeds only when [`ctx.has_pds_auth`](/docs/reference/scripts/contract#ctx) is `true`. A query from a signed-in caller has a read-only session: a library can read as the caller there, but not write. `happyview.linked_repos` is the exception: it acts as the linked repo, from any script type, and the [grant's scopes](/docs/guides/linked-repos) bound it instead.
 
-**Errors.** In Lua, a library failure raises an error prefixed with the library and function, `happyview-db.get: …`, carrying the error code the README lists (`BAD_INPUT`, `NO_SESSION`, `PDS_ERROR`, …). Catch one with `pcall` when the failure is expected. JavaScript and TypeScript [reject instead](/docs/reference/scripts/contract#errors).
+**Errors.** In TypeScript and JavaScript, a failed library call [rejects](/docs/reference/scripts/contract#errors). In Lua, a library failure raises an error prefixed with the library and function, `happyview-db.get: …`, carrying the error code the README lists (`BAD_INPUT`, `NO_SESSION`, `PDS_ERROR`, …). Catch one with `pcall` when the failure is expected.
 
 **Protected tables.** `happyview.sql` runs against the same database as the index, so `raw` and `from` are refused on HappyView's internal `happyview_*` tables other than the public AppView data. The allowlist is in [Developing plugins](/docs/guides/developing-plugins#database-access). To read one collection quickly, use the view described in [Reading one collection](/docs/guides/database/database-setup#reading-one-collection).
 
@@ -46,4 +46,4 @@ The capability column is what an operator grants when installing the library, an
 
 - [The script contract](/docs/reference/scripts/contract): `handle(input, ctx)` and what it receives
 - [Built-in modules](/docs/reference/scripts/built-in-modules): the `internal.*` modules every interpreter provides itself
-- [Developing plugins](/docs/guides/developing-plugins#library-plugins): how a library is built and how `require` renders its surface
+- [Developing plugins](/docs/guides/developing-plugins#library-plugins): how a library is built and how `import` and `require` render its surface

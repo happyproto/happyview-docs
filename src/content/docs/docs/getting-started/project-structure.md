@@ -14,7 +14,7 @@ my-app/
 ├── happyview.toml         settings, interpreters and libraries
 ├── happyview.lock         exact plugin versions (written by hpy)
 ├── .env                   values for ctx.env while you develop
-├── .luarc.json            editor types for Lua (tsconfig.json for JS/TS)
+├── tsconfig.json          editor types for TS/JS (.luarc.json for Lua)
 ├── src/
 │   ├── lexicons/          lexicons, and the scripts beside them
 │   ├── jobs/              job scripts
@@ -28,21 +28,21 @@ my-app/
 | Path | What it is | Trigger |
 | --- | --- | --- |
 | `src/lexicons/com/example/hello.json` | A lexicon. Its `id` must equal its path: `com.example.hello` | none |
-| `src/lexicons/com/example/hello.lua` | The script for a query or procedure lexicon beside it | `xrpc.query:com.example.hello` |
-| `src/lexicons/xyz/statusphere/status.create.lua` | A record script for a record lexicon beside it. `create`, `update`, `delete`, or `index` for all three | `record.create:xyz.statusphere.status` |
-| `src/jobs/export.lua` | A job script | `job.run:export` |
-| `src/labels/<NSID>.lua`, `src/labels/_actor.lua` | A label script, for labels on records of that collection or on accounts | `labeler.apply:<NSID>` |
-| `src/account/delete.lua`, `src/identity/update.lua`, `src/repo/sync.lua` | A script for an account event, named by the event | `account:delete` |
-| `src/hooks/<plugin>/<name>.lua` | A script for a plugin hook, a trigger a plugin declares | `hook:<plugin>/<name>` |
-| `src/lib/format.lua`, or any other path | A module, which scripts import | none |
-| `anything.test.lua` | A test, wherever it is | none |
+| `src/lexicons/com/example/hello.ts` | The script for a query or procedure lexicon beside it | `xrpc.query:com.example.hello` |
+| `src/lexicons/xyz/statusphere/status.create.ts` | A record script for a record lexicon beside it. `create`, `update`, `delete`, or `index` for all three | `record.create:xyz.statusphere.status` |
+| `src/jobs/export.ts` | A job script | `job.run:export` |
+| `src/labels/<NSID>.ts`, `src/labels/_actor.ts` | A label script, for labels on records of that collection or on accounts | `labeler.apply:<NSID>` |
+| `src/account/delete.ts`, `src/identity/update.ts`, `src/repo/sync.ts` | A script for an account event, named by the event | `account:delete` |
+| `src/hooks/<plugin>/<name>.ts` | A script for a plugin hook, a trigger a plugin declares | `hook:<plugin>/<name>` |
+| `src/lib/format.ts`, or any other path | A module, which scripts import | none |
+| `anything.test.ts` | A test, wherever it is | none |
 
-The extension picks the language: `.lua`, `.js`, or `.ts`, as long as an interpreter for it is installed. The following pages write each kind of script; [Script types and triggers](/docs/reference/scripts/types-and-triggers#name-a-script-file) has every rule.
+The extension picks the language: `.ts`, `.js`, or `.lua`, as long as an interpreter for it is installed. The following pages write each kind of script; [Script types and triggers](/docs/reference/scripts/types-and-triggers#name-a-script-file) has every rule.
 
 The build refuses a project it can't make sense of, and says which file and why. The usual causes:
 
 - a lexicon whose `id` doesn't match its path, or two lexicons whose ids differ only in case;
-- a record script with no record lexicon beside it, or a bare `status.lua` beside a record lexicon (it has to say `create`, `update`, `delete`, or `index`);
+- a record script with no record lexicon beside it, or a bare `status.ts` beside a record lexicon (it has to say `create`, `update`, `delete`, or `index`);
 - a subdirectory under `src/jobs/` or `src/labels/`, which are flat;
 - a script in a language no installed interpreter runs.
 

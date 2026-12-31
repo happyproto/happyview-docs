@@ -7,10 +7,12 @@ otherwise. Paths are relative to the HappyView repo root.
 ## The sample
 
 `sample/` is the project `hpy happyview create --name statusboard --no-input
---superadmin <did>` wrote (hpy 1.0.0-alpha.15), plus `hello.test.lua`. The only
-edit is the superadmin DID, which is a placeholder here; `create` fills in the
-DID you pass. Then, with `hpy happyview dev` on HappyView 3.0.0-alpha.42 and
-`happyview-lua` from the `alpha` channel:
+--superadmin <did>` wrote on 2026-12-31 (happyproto/cli#53, which preselects
+TypeScript), plus `hello.test.ts`. The only edit is the superadmin DID, which
+is a placeholder here; `create` fills in the DID you pass. Then, with
+`hpy happyview dev` on HappyView 3.0.0-beta.56 and `happyview-typescript`
+1.0.0 from the `latest` channel (run with `[dev] port = 3391`; shown here at the
+default port):
 
 ```
 $ curl -i 'http://127.0.0.1:3000/xrpc/com.example.hello?name=Ada'
@@ -23,16 +25,17 @@ $ curl 'http://127.0.0.1:3000/xrpc/com.example.hello'
 {"message":"Hello, world!"}
 
 $ hpy happyview test
- PASS  src/lexicons/com/example/hello.test.lua (1 tests) 124ms
+ PASS  src/lexicons/com/example/hello.test.ts (1 tests) 200ms
 
 $ hpy happyview check
 ok: 1 lexicon, 1 script, 0 modules
 ```
 
-Editing the script's greeting and calling again 0.2 s later returned the new
-text, with the dev server still running. A call made immediately after the
-write still got the old one, so the copy says "save it and call it again"
-rather than "the next request".
+Editing the script's greeting and calling again a second later returned the
+new text, with the dev server still running. The earlier run, with Lua on
+3.0.0-alpha.42, found that a call made immediately after the write still got
+the old one, so the copy says "save it and call it again" rather than "the
+next request".
 
 ## landing.ts
 
@@ -41,7 +44,7 @@ rather than "the next request".
 | Open source, MIT | `LICENSE.md` |
 | "AppView for atproto" | GitHub repo description: "A lexicon-driven AppView for ATProto." |
 | Each lexicon becomes an XRPC endpoint; a lexicon's path is its route | The run above; the scaffold's own lexicon description ("The file's path is its route") |
-| Scripts in Lua, JavaScript or TypeScript, each an interpreter plugin from the registry | Live registry `at.happyproto.registry.searchProjects`, 2026-10-30: `happyview-lua`, `happyview-javascript`, `happyview-typescript` (all on `alpha` only); `src/script/dispatch.rs:47-48` |
+| Scripts in TypeScript, JavaScript, or Lua, each an interpreter plugin from the registry | Live registry `at.happyproto.registry.searchProjects`, 2026-10-30: `happyview-lua`, `happyview-javascript`, `happyview-typescript` (all on `alpha` only); `src/script/dispatch.rs:47-48` |
 | Indexes the records your app cares about | Jetstream is subscribed with a `collections=` filter (dev log); `crates/happyview-provider/src/source.rs:8` |
 | `hpy happyview create` gives this project | The run above |
 | Record created/updated/deleted and label scripts | `guides/testing.md` (`record_create`, `record_update`, `record_delete`, `label` triggers); `src/lua/scripts.rs:282-296,492` |
@@ -56,7 +59,7 @@ rather than "the next request".
 | SQLite or Postgres; migrations on startup; Postgres for replicas (alternate tile) | `getting-started/deployment/docker.md` (Compose-file table) |
 | Binary for macOS and Linux | `guides/self-hosting/binary`; alpha publishes macOS and Linux builds and no Windows build (commit 51998786) |
 | Docker image | `getting-started/deployment/docker.md` (`ghcr.io/gamesgamesgamesgamesgames/happyview`; prereleases published under their full version). Not checked against the registry: listing the image's tags needs `read:packages` |
-| HappyProto instance at `<slug>.hpy.at`, Lua preinstalled | HappyProto provisioner; upgrade guide draft |
+| HappyProto instance at `<slug>.hpy.at`, TypeScript preinstalled | `provisioner_tenant_default_plugins` in happyproto/infrastructure `host_vars/happyproto/main.yml`; instances created before the switch have Lua |
 | `hpy happyview deploy` | `happyproto/cli` v1.0.0-beta.3 `crates/hpy/src/cli.rs:208-236`. **Not in hpy 1.0.0-alpha.15** (`unrecognized subcommand 'deploy'`) |
 | Three plan sizes, from 512 MB / 5 GB | HappyProto plans: Small 512 MB / 5 GB, Medium 1 GB / 10 GB, Large 2 GB / 20 GB. **Depends on provisioner#33** (the shrink) |
 | In beta, by invite | Owner-confirmed dates: invites at the very end of October or early November |

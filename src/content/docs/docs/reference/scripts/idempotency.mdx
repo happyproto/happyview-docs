@@ -30,39 +30,6 @@ Running a create script twice for the same record should leave things the same a
 This create script mirrors records into an external index. It uses `PUT` to a URL built from the record's URI, so a second delivery overwrites the same document instead of adding another:
 
 <Tabs syncKey="lang">
-  <TabItem label="Lua">
-
-```lua
-local json = require("internal.json")
-local http = require("happyview.http")
-
-function handle(input, ctx)
-  local id = input.uri:gsub("[^%w]", "_")
-  http.put(ctx.env.INDEX_URL .. "/documents/" .. id, {
-    headers = { ["Content-Type"] = "application/json" },
-    body = json.encode({ uri = input.uri, did = input.did, record = input.record }),
-  })
-  return input.record or true
-end
-```
-
-  </TabItem>
-  <TabItem label="JavaScript">
-
-```js
-import http from "happyview.http";
-
-export default async function handle(input, ctx) {
-  const id = encodeURIComponent(input.uri);
-  await http.put(`${ctx.env.INDEX_URL}/documents/${id}`, {
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ uri: input.uri, did: input.did, record: input.record }),
-  });
-  return input.record ?? true;
-}
-```
-
-  </TabItem>
   <TabItem label="TypeScript">
 
 ```ts
@@ -82,6 +49,39 @@ export default async function handle(input: RecordEvent, ctx: { env: Record<stri
   });
   return input.record ?? true;
 }
+```
+
+  </TabItem>
+  <TabItem label="JavaScript">
+
+```js
+import http from "happyview.http";
+
+export default async function handle(input, ctx) {
+  const id = encodeURIComponent(input.uri);
+  await http.put(`${ctx.env.INDEX_URL}/documents/${id}`, {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uri: input.uri, did: input.did, record: input.record }),
+  });
+  return input.record ?? true;
+}
+```
+
+  </TabItem>
+  <TabItem label="Lua">
+
+```lua
+local json = require("internal.json")
+local http = require("happyview.http")
+
+function handle(input, ctx)
+  local id = input.uri:gsub("[^%w]", "_")
+  http.put(ctx.env.INDEX_URL .. "/documents/" .. id, {
+    headers = { ["Content-Type"] = "application/json" },
+    body = json.encode({ uri = input.uri, did = input.did, record = input.record }),
+  })
+  return input.record or true
+end
 ```
 
   </TabItem>

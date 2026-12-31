@@ -32,19 +32,19 @@ src/
 Its trigger is `record.create:xyz.statusphere.status`. Put this in the file:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local log = require("internal.logging")
+```ts
+import log from "internal.logging";
+import type { Event } from "happyview:lexicons/xyz.statusphere.status";
+import type { RecordCtx } from "happyview:ctx";
 
----@param input lexicons.xyz.statusphere.status.Event
----@param ctx happyview.RecordCtx
-function handle(input, ctx)
-  log.info("new status", { uri = input.uri, did = input.did })
+export default function handle(input: Event, ctx: RecordCtx) {
+  log.info("new status", { uri: input.uri, did: input.did });
 
-  -- Return the record so it is indexed as it arrived.
-  return input.record
-end
+  // Return the record so it is indexed as it arrived.
+  return input.record;
+}
 ```
 
 </TabItem>
@@ -66,19 +66,19 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import log from "internal.logging";
-import type { Event } from "happyview:lexicons/xyz.statusphere.status";
-import type { RecordCtx } from "happyview:ctx";
+```lua
+local log = require("internal.logging")
 
-export default function handle(input: Event, ctx: RecordCtx) {
-  log.info("new status", { uri: input.uri, did: input.did });
+---@param input lexicons.xyz.statusphere.status.Event
+---@param ctx happyview.RecordCtx
+function handle(input, ctx)
+  log.info("new status", { uri = input.uri, did = input.did })
 
-  // Return the record so it is indexed as it arrived.
-  return input.record;
-}
+  -- Return the record so it is indexed as it arrived.
+  return input.record
+end
 ```
 
 </TabItem>
@@ -115,26 +115,26 @@ A delete carries no record, so returning `input.record` on a delete returns noth
 This version also skips any record whose `status` field is empty, so those records never reach the index:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local log = require("internal.logging")
+```ts
+import log from "internal.logging";
+import type { Event } from "happyview:lexicons/xyz.statusphere.status";
+import type { RecordCtx } from "happyview:ctx";
 
----@param input lexicons.xyz.statusphere.status.Event
----@param ctx happyview.RecordCtx
-function handle(input, ctx)
-  if input.action == "delete" then
-    log.info("status deleted", { uri = input.uri })
-    return true
-  end
+export default function handle(input: Event, ctx: RecordCtx) {
+  if (input.action === "delete") {
+    log.info("status deleted", { uri: input.uri });
+    return true;
+  }
 
-  if not input.record.status or input.record.status == "" then
-    return nil -- skip: not indexed
-  end
+  if (!input.record?.status) {
+    return undefined; // skip: not indexed
+  }
 
-  log.info("status " .. input.action, { uri = input.uri })
-  return input.record
-end
+  log.info(`status ${input.action}`, { uri: input.uri });
+  return input.record;
+}
 ```
 
 </TabItem>
@@ -163,26 +163,26 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import log from "internal.logging";
-import type { Event } from "happyview:lexicons/xyz.statusphere.status";
-import type { RecordCtx } from "happyview:ctx";
+```lua
+local log = require("internal.logging")
 
-export default function handle(input: Event, ctx: RecordCtx) {
-  if (input.action === "delete") {
-    log.info("status deleted", { uri: input.uri });
-    return true;
-  }
+---@param input lexicons.xyz.statusphere.status.Event
+---@param ctx happyview.RecordCtx
+function handle(input, ctx)
+  if input.action == "delete" then
+    log.info("status deleted", { uri = input.uri })
+    return true
+  end
 
-  if (!input.record?.status) {
-    return undefined; // skip: not indexed
-  }
+  if not input.record.status or input.record.status == "" then
+    return nil -- skip: not indexed
+  end
 
-  log.info(`status ${input.action}`, { uri: input.uri });
-  return input.record;
-}
+  log.info("status " .. input.action, { uri = input.uri })
+  return input.record
+end
 ```
 
 </TabItem>
@@ -228,23 +228,22 @@ Excellent! A label script lives in `src/labels/`, named by the label's subject:
 Returning nothing drops a label. Returning an object merges its fields over the label, so `return input` keeps it unchanged. This script keeps only the label values it lists:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local log = require("internal.logging")
+```ts
+import log from "internal.logging";
+import type { LabelEvent, LabelCtx } from "happyview:ctx";
 
-local ALLOWED = { ["!hide"] = true, ["spam"] = true }
+const ALLOWED = new Set(["!hide", "spam"]);
 
----@param input happyview.LabelEvent
----@param ctx happyview.LabelCtx
-function handle(input, ctx)
-  if not ALLOWED[input.val] then
-    return nil -- drop the label
-  end
+export default function handle(input: LabelEvent, ctx: LabelCtx) {
+  if (!ALLOWED.has(input.val)) {
+    return undefined; // drop the label
+  }
 
-  log.info("label kept", { val = input.val, uri = input.uri, neg = input.neg })
-  return input
-end
+  log.info("label kept", { val: input.val, uri: input.uri, neg: input.neg });
+  return input;
+}
 ```
 
 </TabItem>
@@ -270,22 +269,23 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import log from "internal.logging";
-import type { LabelEvent, LabelCtx } from "happyview:ctx";
+```lua
+local log = require("internal.logging")
 
-const ALLOWED = new Set(["!hide", "spam"]);
+local ALLOWED = { ["!hide"] = true, ["spam"] = true }
 
-export default function handle(input: LabelEvent, ctx: LabelCtx) {
-  if (!ALLOWED.has(input.val)) {
-    return undefined; // drop the label
-  }
+---@param input happyview.LabelEvent
+---@param ctx happyview.LabelCtx
+function handle(input, ctx)
+  if not ALLOWED[input.val] then
+    return nil -- drop the label
+  end
 
-  log.info("label kept", { val: input.val, uri: input.uri, neg: input.neg });
-  return input;
-}
+  log.info("label kept", { val = input.val, uri = input.uri, neg = input.neg })
+  return input
+end
 ```
 
 </TabItem>
@@ -304,14 +304,14 @@ An account script runs when the network reports a change to an account we index,
 What an account script returns is ignored. This one logs each account deletion, and runs before HappyView removes the account's records:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local log = require("internal.logging")
+```ts
+import log from "internal.logging";
 
-function handle(input, ctx)
-  log.info("account deleted", { did = input.did, previous_status = input.previous_status })
-end
+export default function handle(input: { did: string; previous_status: string | null }) {
+  log.info("account deleted", { did: input.did, previous_status: input.previous_status });
+}
 ```
 
 </TabItem>
@@ -326,14 +326,14 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import log from "internal.logging";
+```lua
+local log = require("internal.logging")
 
-export default function handle(input: { did: string; previous_status: string | null }) {
-  log.info("account deleted", { did: input.did, previous_status: input.previous_status });
-}
+function handle(input, ctx)
+  log.info("account deleted", { did = input.did, previous_status = input.previous_status })
+end
 ```
 
 </TabItem>

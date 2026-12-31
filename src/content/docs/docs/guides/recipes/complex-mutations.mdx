@@ -1,6 +1,6 @@
 ---
 title: Complex mutations
-description: A procedure script that loads a record, applies several changes, and saves it back, in Lua, JavaScript, and TypeScript.
+description: A procedure script that loads a record, applies several changes, and saves it back, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,6 +10,90 @@ Load an existing record, apply several changes, and save it back.
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-db`, `happyview-record`.
 
 <Tabs syncKey="lang">
+<TabItem label="TypeScript">
+
+```ts
+import time from "internal.time";
+import db from "happyview.db";
+import record from "happyview.record";
+
+interface Input {
+  uri?: string;
+  tags?: string[];
+  title?: string;
+}
+
+export default async function handle(input: Input) {
+  if (!input.uri) {
+    return { error: "UriRequired", message: "uri is required" };
+  }
+
+  const row = await db.get(input.uri);
+  if (!row) {
+    return { error: "RecordNotFound", message: "no record at that uri" };
+  }
+  const r = row.record;
+
+  // Increment a counter
+  r.likeCount = (r.likeCount ?? 0) + 1;
+
+  // Merge tags, deduplicating and capping at 10
+  if (input.tags?.length) {
+    r.tags = [...new Set([...(r.tags ?? []), ...input.tags])].slice(-10);
+  }
+
+  // Normalize a string field
+  if (input.title) {
+    r.title = input.title.trim();
+  }
+
+  // Set a computed field
+  r.updatedAt = time.to_iso8601(time.now());
+
+  return record.put(input.uri, r);
+}
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import time from "internal.time";
+import db from "happyview.db";
+import record from "happyview.record";
+
+export default async function handle(input, ctx) {
+  if (!input.uri) {
+    return { error: "UriRequired", message: "uri is required" };
+  }
+
+  const row = await db.get(input.uri);
+  if (!row) {
+    return { error: "RecordNotFound", message: "no record at that uri" };
+  }
+  const r = row.record;
+
+  // Increment a counter
+  r.likeCount = (r.likeCount ?? 0) + 1;
+
+  // Merge tags, deduplicating and capping at 10
+  if (input.tags?.length) {
+    r.tags = [...new Set([...(r.tags ?? []), ...input.tags])].slice(-10);
+  }
+
+  // Normalize a string field
+  if (input.title) {
+    r.title = input.title.trim();
+  }
+
+  // Set a computed field
+  r.updatedAt = time.to_iso8601(time.now());
+
+  return record.put(input.uri, r);
+}
+```
+
+</TabItem>
 <TabItem label="Lua">
 
 ```lua
@@ -63,90 +147,6 @@ function handle(input, ctx)
 
   return record.put(input.uri, r)
 end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import time from "internal.time";
-import db from "happyview.db";
-import record from "happyview.record";
-
-export default async function handle(input, ctx) {
-  if (!input.uri) {
-    return { error: "UriRequired", message: "uri is required" };
-  }
-
-  const row = await db.get(input.uri);
-  if (!row) {
-    return { error: "RecordNotFound", message: "no record at that uri" };
-  }
-  const r = row.record;
-
-  // Increment a counter
-  r.likeCount = (r.likeCount ?? 0) + 1;
-
-  // Merge tags, deduplicating and capping at 10
-  if (input.tags?.length) {
-    r.tags = [...new Set([...(r.tags ?? []), ...input.tags])].slice(-10);
-  }
-
-  // Normalize a string field
-  if (input.title) {
-    r.title = input.title.trim();
-  }
-
-  // Set a computed field
-  r.updatedAt = time.to_iso8601(time.now());
-
-  return record.put(input.uri, r);
-}
-```
-
-</TabItem>
-<TabItem label="TypeScript">
-
-```ts
-import time from "internal.time";
-import db from "happyview.db";
-import record from "happyview.record";
-
-interface Input {
-  uri?: string;
-  tags?: string[];
-  title?: string;
-}
-
-export default async function handle(input: Input) {
-  if (!input.uri) {
-    return { error: "UriRequired", message: "uri is required" };
-  }
-
-  const row = await db.get(input.uri);
-  if (!row) {
-    return { error: "RecordNotFound", message: "no record at that uri" };
-  }
-  const r = row.record;
-
-  // Increment a counter
-  r.likeCount = (r.likeCount ?? 0) + 1;
-
-  // Merge tags, deduplicating and capping at 10
-  if (input.tags?.length) {
-    r.tags = [...new Set([...(r.tags ?? []), ...input.tags])].slice(-10);
-  }
-
-  // Normalize a string field
-  if (input.title) {
-    r.title = input.title.trim();
-  }
-
-  // Set a computed field
-  r.updatedAt = time.to_iso8601(time.now());
-
-  return record.put(input.uri, r);
-}
 ```
 
 </TabItem>

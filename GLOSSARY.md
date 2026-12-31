@@ -125,7 +125,7 @@ What a backfill's records cost in record scripts. The API's field names, `hooks`
 What makes a script run, written as an id such as `record.create:xyz.statusphere.status`.
 
 **Language**:
-What a script is written in: Lua, JavaScript or TypeScript. Presented as equals.
+What a script is written in: TypeScript, JavaScript, or Lua. TypeScript comes first in lists and tabs, as the default for new projects and HappyProto instances; Lua stays supported.
 
 ## Plugins
 

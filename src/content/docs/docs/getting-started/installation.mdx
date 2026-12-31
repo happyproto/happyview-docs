@@ -71,7 +71,7 @@ An **interpreter** is a plugin that runs scripts in one language, and a **librar
 | Prompt             | What to answer                                                                                                                                                                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Superadmin DID** | The DID (`did:plc:…`) of the account you'll develop with. That account holds the superadmin privilege on the local instance. If you've signed in with `hpy registry login`, that account's DID is offered. To find an account's DID, look its handle up at [pdsls.dev](https://pdsls.dev). |
-| **Interpreters**   | The languages you'll write scripts in: Lua, JavaScript, or TypeScript. Lua is selected by default.                                                                                                                                                                                         |
+| **Interpreters**   | The languages you'll write scripts in: TypeScript, JavaScript, or Lua. TypeScript is selected by default.                                                                                                                                                                                  |
 | **Libraries**      | The libraries your scripts will use, such as `happyview.db` for reading records. You can add more later with `hpy happyview add`.                                                                                                                                                          |
 | **App name**       | Your app's name, shown in the dashboard. It defaults to the directory's name.                                                                                                                                                                                                              |
 
@@ -79,7 +79,7 @@ Looking good! `create` writes the files listed under [Generated files](#generate
 
 ## Generated files
 
-For `my-app` with Lua selected, `create` writes:
+For `my-app` with TypeScript selected, `create` writes:
 
 ```text
 my-app/
@@ -87,21 +87,21 @@ my-app/
 ├── happyview.lock
 ├── .env.example
 ├── .gitignore
-├── .luarc.json
+├── tsconfig.json
 └── src/
     └── lexicons/
         └── com/
             └── example/
                 ├── hello.json
-                └── hello.lua
+                └── hello.ts
 ```
 
 - `happyview.toml` names the HappyView version, the interpreters and libraries, and your instance's settings.
 - `happyview.lock` pins the exact plugin versions.
 - `.env.example` lists script variables for `hpy happyview dev`. Copy it to `.env` and each `KEY=value` line is available to scripts as `ctx.env.KEY`. A deployed instance takes script variables from its own settings or environment instead.
 - `.gitignore` keeps `.env` and the local instance's `.happyview/` directory out of git.
-- `.luarc.json` points an editor at HappyView's Lua types. A project with JavaScript or TypeScript also gets a `tsconfig.json`, which does the same for those languages.
-- `src/lexicons/com/example/hello.json` is a query lexicon, and `hello.lua` beside it is the script that answers it. The script is in the first language you picked.
+- `tsconfig.json` points an editor at HappyView's TypeScript and JavaScript types. A project with Lua also gets a `.luarc.json`, which does the same for Lua.
+- `src/lexicons/com/example/hello.json` is a query lexicon, and `hello.ts` beside it is the script that answers it. The script is in the first language you picked.
 
 [Project structure](/docs/getting-started/project-structure) describes each file.
 

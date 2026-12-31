@@ -1,6 +1,6 @@
 ---
 title: Create a record
-description: A procedure script that saves the request body as a record on the caller's PDS, in Lua, JavaScript, and TypeScript.
+description: A procedure script that saves the request body as a record on the caller's PDS, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,14 +10,14 @@ Save the request body as a record and return its URI.
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-record`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local record = require("happyview.record")
+```ts
+import record from "happyview.record";
 
-function handle(input, ctx)
-  return record.create("com.example.post", input)
-end
+export default function handle(input: Record<string, unknown>) {
+  return record.create("com.example.post", input);
+}
 ```
 
 </TabItem>
@@ -32,14 +32,14 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import record from "happyview.record";
+```lua
+local record = require("happyview.record")
 
-export default function handle(input: Record<string, unknown>) {
-  return record.create("com.example.post", input);
-}
+function handle(input, ctx)
+  return record.create("com.example.post", input)
+end
 ```
 
 </TabItem>

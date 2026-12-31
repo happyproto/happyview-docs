@@ -1,6 +1,6 @@
 ---
 title: Update or delete
-description: A procedure script that creates, updates, or deletes a record depending on its input, in Lua, JavaScript, and TypeScript.
+description: A procedure script that creates, updates, or deletes a record depending on its input, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,71 +10,6 @@ A single procedure that creates, updates, or deletes a record, depending on the 
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-db`, `happyview-record`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local db = require("happyview.db")
-local record = require("happyview.record")
-
-function handle(input, ctx)
-  if input.delete and input.uri then
-    record.delete(input.uri)
-    return { success = true }
-  end
-
-  if input.uri then
-    -- Update existing
-    local existing = db.get(input.uri)
-    if not existing then
-      return { error = "RecordNotFound", message = "no record at that uri" }
-    end
-    local body = existing.record
-    body.status = input.status
-    return record.put(input.uri, body)
-  end
-
-  if input.delete then
-    return { error = "UriRequired", message = "a delete needs the uri of the record" }
-  end
-
-  -- Create new
-  return record.create("xyz.statusphere.record", input)
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import db from "happyview.db";
-import record from "happyview.record";
-
-export default async function handle(input, ctx) {
-  if (input.delete && input.uri) {
-    await record.delete(input.uri);
-    return { success: true };
-  }
-
-  if (input.uri) {
-    // Update existing
-    const existing = await db.get(input.uri);
-    if (!existing) {
-      return { error: "RecordNotFound", message: "no record at that uri" };
-    }
-    const body = { ...existing.record, status: input.status };
-    return record.put(input.uri, body);
-  }
-
-  if (input.delete) {
-    return { error: "UriRequired", message: "a delete needs the uri of the record" };
-  }
-
-  // Create new
-  return record.create("xyz.statusphere.record", input);
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -110,6 +45,71 @@ export default async function handle(input: Input) {
   // Create new
   return record.create("xyz.statusphere.record", input);
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import db from "happyview.db";
+import record from "happyview.record";
+
+export default async function handle(input, ctx) {
+  if (input.delete && input.uri) {
+    await record.delete(input.uri);
+    return { success: true };
+  }
+
+  if (input.uri) {
+    // Update existing
+    const existing = await db.get(input.uri);
+    if (!existing) {
+      return { error: "RecordNotFound", message: "no record at that uri" };
+    }
+    const body = { ...existing.record, status: input.status };
+    return record.put(input.uri, body);
+  }
+
+  if (input.delete) {
+    return { error: "UriRequired", message: "a delete needs the uri of the record" };
+  }
+
+  // Create new
+  return record.create("xyz.statusphere.record", input);
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local db = require("happyview.db")
+local record = require("happyview.record")
+
+function handle(input, ctx)
+  if input.delete and input.uri then
+    record.delete(input.uri)
+    return { success = true }
+  end
+
+  if input.uri then
+    -- Update existing
+    local existing = db.get(input.uri)
+    if not existing then
+      return { error = "RecordNotFound", message = "no record at that uri" }
+    end
+    local body = existing.record
+    body.status = input.status
+    return record.put(input.uri, body)
+  end
+
+  if input.delete then
+    return { error = "UriRequired", message = "a delete needs the uri of the record" }
+  end
+
+  -- Create new
+  return record.create("xyz.statusphere.record", input)
+end
 ```
 
 </TabItem>

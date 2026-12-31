@@ -15,27 +15,28 @@ Test files run in the same interpreter plugins as your scripts. An interpreter b
 
 ## Write a test file
 
-A test file is any file under `src/` named `*.test.<ext>`, where `<ext>` is an extension an installed interpreter claims. For example, `src/lib/format.test.lua` tests `src/lib/format.lua`. A test file can sit anywhere under `src/`, next to the code it tests.
+A test file is any file under `src/` named `*.test.<ext>`, where `<ext>` is an extension an installed interpreter claims. For example, `src/lib/format.test.ts` tests `src/lib/format.ts`. A test file can sit anywhere under `src/`, next to the code it tests.
 
-A test file defines no `handle`. It declares tests, and each test passes, fails, or is skipped. Lua uses busted-style globals: `describe`, `it`, `pending`, `before_each`, `after_each`, and `assert`. JavaScript and TypeScript use Vitest-style functions imported from `internal.test`: `describe`, `it`, `it.skip`, `beforeEach`, `afterEach`, and `expect`.
+A test file defines no `handle`. It declares tests, and each test passes, fails, or is skipped. TypeScript and JavaScript use Vitest-style functions imported from `internal.test`: `describe`, `it`, `it.skip`, `beforeEach`, `afterEach`, and `expect`. Lua uses busted-style globals: `describe`, `it`, `pending`, `before_each`, `after_each`, and `assert`.
 
-Let's start with a module. This test assumes `src/lib/format.lua` (or `.js`, `.ts`) exports a `shout` function, and checks it directly, without firing anything:
+Let's start with a module. This test assumes `src/lib/format.ts` (or `.js`, `.lua`) exports a `shout` function, and checks it directly, without firing anything:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local format = require("./format")
+```ts
+import { describe, it, expect } from "internal.test";
+import { shout } from "./format";
 
-describe("format.shout", function()
-  it("upper-cases and adds a bang", function()
-    assert.are.equal("HELLO!", format.shout("hello"))
-  end)
+describe("format.shout", () => {
+  it("upper-cases and adds a bang", () => {
+    expect(shout("hello")).toBe("HELLO!");
+  });
 
-  it("leaves an empty string alone", function()
-    assert.are.equal("", format.shout(""))
-  end)
-end)
+  it("leaves an empty string alone", () => {
+    expect(shout("")).toBe("");
+  });
+});
 ```
 
 </TabItem>
@@ -57,21 +58,20 @@ describe("format.shout", () => {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import { describe, it, expect } from "internal.test";
-import { shout } from "./format";
+```lua
+local format = require("./format")
 
-describe("format.shout", () => {
-  it("upper-cases and adds a bang", () => {
-    expect(shout("hello")).toBe("HELLO!");
-  });
+describe("format.shout", function()
+  it("upper-cases and adds a bang", function()
+    assert.are.equal("HELLO!", format.shout("hello"))
+  end)
 
-  it("leaves an empty string alone", () => {
-    expect(shout("")).toBe("");
-  });
-});
+  it("leaves an empty string alone", function()
+    assert.are.equal("", format.shout(""))
+  end)
+end)
 ```
 
 </TabItem>
@@ -79,7 +79,7 @@ describe("format.shout", () => {
 
 A test file imports the project's own modules by a path relative to itself, as a script does.
 
-The Lua assertions are `assert(value, message)`, `assert.are.equal`, `assert.are.same` (deep), `assert.is_true`, `assert.is_false`, `assert.is_nil`, and `assert.has_error`. The JavaScript and TypeScript matchers are `toBe`, `toEqual`, `toBeTruthy`, `toBeNull`, `toContain`, `toMatchObject`, and `toThrow`, plus `.resolves` and `.rejects` for a promise.
+The TypeScript and JavaScript matchers are `toBe`, `toEqual`, `toBeTruthy`, `toBeNull`, `toContain`, `toMatchObject`, and `toThrow`, plus `.resolves` and `.rejects` for a promise. The Lua assertions are `assert(value, message)`, `assert.are.equal`, `assert.are.same` (deep), `assert.is_true`, `assert.is_false`, `assert.is_nil`, and `assert.has_error`.
 
 ## Run the tests
 
@@ -99,7 +99,7 @@ You can also call the HappyView binary yourself. It takes the project root as it
 happyview test .
 happyview test . format
 happyview test . --watch
-happyview test . --plugin ./plugins/lua   # load this interpreter instead
+happyview test . --plugin ./plugins/typescript   # load this interpreter instead
 ```
 
 `happyview test` loads interpreters from each `--plugin <dir>`, else from `$PLUGIN_DIR`, else from the project's `.happyview/plugins`.
@@ -109,11 +109,11 @@ happyview test . --plugin ./plugins/lua   # load this interpreter instead
 Each file gets a line. Then each failing test is listed with the place of the assertion that failed:
 
 ```
- PASS  src/lib/format.test.lua (2 tests) 12ms
- FAIL  src/lib/status.test.lua (2 tests, 1 failed) 48ms
+ PASS  src/lib/format.test.ts (2 tests) 12ms
+ FAIL  src/lib/status.test.ts (2 tests, 1 failed) 48ms
 
- FAIL  src/lib/status.test.lua > status record script > indexes a status from alice
-       src/lib/status.test.lua:10: expected 200, got 500
+ FAIL  src/lib/status.test.ts > status record script > indexes a status from alice
+       src/lib/status.test.ts:15: expected 200, got 500
 
 Test files  1 failed, 1 passed (2)
      Tests  1 failed, 3 passed (4)
@@ -139,46 +139,6 @@ Excellent! Next, let's test a script. The `test` object from `internal.test` fir
 Let's fire a record create at the `xyz.statusphere.status` record script from [Reacting to records](/docs/getting-started/reacting-to-records):
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local test = require("internal.test")
-
-describe("status record script", function()
-  it("indexes a status from alice", function()
-    local res = test.record_create("xyz.statusphere.status", {
-      as = "did:plc:alice",
-      record = { status = "👍", createdAt = "2026-10-30T12:00:00Z" },
-    })
-
-    assert.are.equal(200, res.status)
-    assert.are.same({}, res.body.errors)
-    assert.is_true(res.body.uri:find("at://did:plc:alice/", 1, true) == 1)
-  end)
-end)
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import { describe, it, expect, test } from "internal.test";
-
-describe("status record script", () => {
-  it("indexes a status from alice", async () => {
-    const res = await test.recordCreate("xyz.statusphere.status", {
-      as: "did:plc:alice",
-      record: { status: "👍", createdAt: "2026-10-30T12:00:00Z" },
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.body.errors).toEqual([]);
-    expect(res.body.uri.startsWith("at://did:plc:alice/")).toBe(true);
-  });
-});
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -204,17 +164,57 @@ describe("status record script", () => {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+import { describe, it, expect, test } from "internal.test";
+
+describe("status record script", () => {
+  it("indexes a status from alice", async () => {
+    const res = await test.recordCreate("xyz.statusphere.status", {
+      as: "did:plc:alice",
+      record: { status: "👍", createdAt: "2026-10-30T12:00:00Z" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.errors).toEqual([]);
+    expect(res.body.uri.startsWith("at://did:plc:alice/")).toBe(true);
+  });
+});
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local test = require("internal.test")
+
+describe("status record script", function()
+  it("indexes a status from alice", function()
+    local res = test.record_create("xyz.statusphere.status", {
+      as = "did:plc:alice",
+      record = { status = "👍", createdAt = "2026-10-30T12:00:00Z" },
+    })
+
+    assert.are.equal(200, res.status)
+    assert.are.same({}, res.body.errors)
+    assert.is_true(res.body.uri:find("at://did:plc:alice/", 1, true) == 1)
+  end)
+end)
+```
+
+</TabItem>
 </Tabs>
 
-The triggers are named in snake case in Lua and camel case in JavaScript and TypeScript:
+The triggers are named in camel case in TypeScript and JavaScript and snake case in Lua:
 
-| Lua | JavaScript and TypeScript | What it does | `body` |
+| TypeScript and JavaScript | Lua | What it does | `body` |
 | --- | --- | --- | --- |
 | `query(nsid, params, opts)` | `query` | Sends a GET through HappyView's XRPC router, in process. A list in `params` becomes a repeated parameter | The response JSON |
 | `procedure(nsid, input, opts)` | `procedure` | Sends a POST with `input` as the JSON body | The response JSON |
-| `record_create(collection, opts)` | `recordCreate` | Hands HappyView a create event, as the network would, so the collection's record scripts run and the record is indexed | `outcome`, `uri`, `cid`, `errors` |
-| `record_update(collection, opts)` | `recordUpdate` | The same, for an update. Needs `opts.rkey` | As above |
-| `record_delete(collection, opts)` | `recordDelete` | The same, for a delete. Needs `opts.rkey` | As above |
+| `recordCreate(collection, opts)` | `record_create` | Hands HappyView a create event, as the network would, so the collection's record scripts run and the record is indexed | `outcome`, `uri`, `cid`, `errors` |
+| `recordUpdate(collection, opts)` | `record_update` | The same, for an update. Needs `opts.rkey` | As above |
+| `recordDelete(collection, opts)` | `record_delete` | The same, for a delete. Needs `opts.rkey` | As above |
 | `job(type, input, opts)` | `job` | Creates a job of that type and runs its script once, to the end | `id`, `status`, `result`, `error`, `progress` |
 | `label(uri, label)` | `label` | Applies a label to `uri` and runs the label script. `label` is `val`, with optional `src`, `neg`, `cts`, and `exp` | `applied`, `errors` |
 
@@ -231,7 +231,7 @@ A few details:
 
 ## Act as a user
 
-`as` sets the caller a trigger runs as: `{ as = "did:plc:alice" }` in Lua, `{ as: "did:plc:alice" }` in JavaScript and TypeScript. `as` takes a DID. `query`, `procedure`, the record triggers, and `job` accept it. `label` doesn't.
+`as` sets the caller a trigger runs as: `{ as: "did:plc:alice" }` in TypeScript and JavaScript, `{ as = "did:plc:alice" }` in Lua. `as` takes a DID. `query`, `procedure`, the record triggers, and `job` accept it. `label` doesn't.
 
 A forged caller only exists in a test run. HappyView honors it only when the request comes from the test harness, and nothing arriving over the network can claim one.
 
@@ -244,56 +244,6 @@ A forged caller only exists in a test run. HappyView honors it only when the req
 A library you don't mock runs for real, network included. That's fine until a test starts depending on the weather in Paris. To answer a library from data instead, call `mock` with the library's namespace and a response for each method. `com.example.getWeather` stands in for a query your project defines. This test answers every `get` from `happyview.http`, then checks the script made one call:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local test = require("internal.test")
-
-describe("com.example.getWeather", function()
-  before_each(function()
-    test.mock("happyview.http", {
-      get = { status = 200, body = '{"temp":21}', headers = {} },
-    })
-  end)
-
-  it("answers a signed-in caller", function()
-    local res = test.query("com.example.getWeather", { city = "Paris" }, { as = "did:plc:alice" })
-
-    assert.are.equal(200, res.status)
-
-    local calls = test.calls("happyview.http")
-    assert.are.equal(1, #calls)
-    assert.are.equal("get", calls[1].method)
-  end)
-end)
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import { describe, it, expect, beforeEach, test } from "internal.test";
-
-describe("com.example.getWeather", () => {
-  beforeEach(() => {
-    test.mock("happyview.http", {
-      get: { status: 200, body: '{"temp":21}', headers: {} },
-    });
-  });
-
-  it("answers a signed-in caller", async () => {
-    const res = await test.query("com.example.getWeather", { city: "Paris" }, { as: "did:plc:alice" });
-
-    expect(res.status).toBe(200);
-
-    const calls = test.calls("happyview.http");
-    expect(calls.length).toBe(1);
-    expect(calls[0].method).toBe("get");
-  });
-});
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -328,13 +278,63 @@ describe("com.example.getWeather", () => {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+import { describe, it, expect, beforeEach, test } from "internal.test";
+
+describe("com.example.getWeather", () => {
+  beforeEach(() => {
+    test.mock("happyview.http", {
+      get: { status: 200, body: '{"temp":21}', headers: {} },
+    });
+  });
+
+  it("answers a signed-in caller", async () => {
+    const res = await test.query("com.example.getWeather", { city: "Paris" }, { as: "did:plc:alice" });
+
+    expect(res.status).toBe(200);
+
+    const calls = test.calls("happyview.http");
+    expect(calls.length).toBe(1);
+    expect(calls[0].method).toBe("get");
+  });
+});
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local test = require("internal.test")
+
+describe("com.example.getWeather", function()
+  before_each(function()
+    test.mock("happyview.http", {
+      get = { status = 200, body = '{"temp":21}', headers = {} },
+    })
+  end)
+
+  it("answers a signed-in caller", function()
+    local res = test.query("com.example.getWeather", { city = "Paris" }, { as = "did:plc:alice" })
+
+    assert.are.equal(200, res.status)
+
+    local calls = test.calls("happyview.http")
+    assert.are.equal(1, #calls)
+    assert.are.equal("get", calls[1].method)
+  end)
+end)
+```
+
+</TabItem>
 </Tabs>
 
 How mocks behave:
 
 - A single response answers every call to that method.
 - A list of responses answers in order. A call after the last one fails.
-- An error response, `{ ["$error"] = { code = "HTTP_ERROR", message = "timed out" } }` in Lua, makes the call fail with that code and message.
+- An error response, `{ $error: { code: "HTTP_ERROR", message: "timed out" } }` (`{ ["$error"] = { code = "HTTP_ERROR", message = "timed out" } }` in Lua), makes the call fail with that code and message.
 - A method the mock doesn't list fails, naming the methods it does list.
 - A namespace no installed library serves is refused when you set the mock, so a typo can't leave the real call running. Use the full namespace, such as `happyview.http`.
 - A mock lasts for the rest of the file once it's set. Set mocks in `before_each` (`beforeEach`) when tests need different ones.

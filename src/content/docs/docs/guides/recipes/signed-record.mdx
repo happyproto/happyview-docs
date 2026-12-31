@@ -1,6 +1,6 @@
 ---
 title: Signed record
-description: A procedure script that saves a record with an attestation signature attached, in Lua, JavaScript, and TypeScript.
+description: A procedure script that saves a record with an attestation signature attached, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,24 +10,28 @@ Save a record with an attestation signature attached.
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-record`, `happyview-atproto`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local time = require("internal.time")
-local record = require("happyview.record")
-local atproto = require("happyview.atproto")
+```ts
+import time from "internal.time";
+import record from "happyview.record";
+import atproto from "happyview.atproto";
 
-function handle(input, ctx)
-  local body = { text = input.text, createdAt = time.to_iso8601(time.now()) }
+export default async function handle(input: { text: string }) {
+  const body: Record<string, unknown> = {
+    text: input.text,
+    createdAt: time.to_iso8601(time.now()),
+  };
 
-  local ok, sig = pcall(atproto.sign, body)
-  if ok then
-    body.signature = sig
-  end
+  try {
+    body.signature = await atproto.sign(body);
+  } catch {
+    // No signature: the record is saved without one.
+  }
 
-  local ref = record.create("xyz.example.post", body)
-  return { uri = ref.uri, cid = ref.cid, signature = body.signature }
-end
+  const ref = await record.create("xyz.example.post", body);
+  return { uri: ref.uri, cid: ref.cid, signature: body.signature };
+}
 ```
 
 </TabItem>
@@ -53,28 +57,24 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import time from "internal.time";
-import record from "happyview.record";
-import atproto from "happyview.atproto";
+```lua
+local time = require("internal.time")
+local record = require("happyview.record")
+local atproto = require("happyview.atproto")
 
-export default async function handle(input: { text: string }) {
-  const body: Record<string, unknown> = {
-    text: input.text,
-    createdAt: time.to_iso8601(time.now()),
-  };
+function handle(input, ctx)
+  local body = { text = input.text, createdAt = time.to_iso8601(time.now()) }
 
-  try {
-    body.signature = await atproto.sign(body);
-  } catch {
-    // No signature: the record is saved without one.
-  }
+  local ok, sig = pcall(atproto.sign, body)
+  if ok then
+    body.signature = sig
+  end
 
-  const ref = await record.create("xyz.example.post", body);
-  return { uri: ref.uri, cid: ref.cid, signature: body.signature };
-}
+  local ref = record.create("xyz.example.post", body)
+  return { uri = ref.uri, cid = ref.cid, signature = body.signature }
+end
 ```
 
 </TabItem>

@@ -1,6 +1,6 @@
 ---
 title: Sidecar records
-description: A procedure script that creates two records in different collections under the same rkey, in Lua, JavaScript, and TypeScript.
+description: A procedure script that creates two records in different collections under the same rkey, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,60 +10,6 @@ Create two records with different collection NSIDs but the same rkey, linking th
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-record`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local time = require("internal.time")
-local tids = require("internal.tids")
-local record = require("happyview.record")
-
-function handle(input, ctx)
-  local rkey = tids.create()
-  local ts = time.to_iso8601(time.now())
-
-  local post = record.create("xyz.statusphere.post", {
-    text = input.text,
-    createdAt = ts,
-  }, { rkey = rkey })
-
-  local metadata = record.create("xyz.statusphere.postMetadata", {
-    lang = input.lang or "en",
-    source = input.source or "web",
-    createdAt = ts,
-  }, { rkey = rkey })
-
-  return { post = post, metadata = metadata }
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import time from "internal.time";
-import tids from "internal.tids";
-import record from "happyview.record";
-
-export default async function handle(input, ctx) {
-  const rkey = tids.create();
-  const ts = time.to_iso8601(time.now());
-
-  const post = await record.create("xyz.statusphere.post", {
-    text: input.text,
-    createdAt: ts,
-  }, { rkey });
-
-  const metadata = await record.create("xyz.statusphere.postMetadata", {
-    lang: input.lang ?? "en",
-    source: input.source ?? "web",
-    createdAt: ts,
-  }, { rkey });
-
-  return { post, metadata };
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -94,6 +40,60 @@ export default async function handle(input: Input) {
 
   return { post, metadata };
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import time from "internal.time";
+import tids from "internal.tids";
+import record from "happyview.record";
+
+export default async function handle(input, ctx) {
+  const rkey = tids.create();
+  const ts = time.to_iso8601(time.now());
+
+  const post = await record.create("xyz.statusphere.post", {
+    text: input.text,
+    createdAt: ts,
+  }, { rkey });
+
+  const metadata = await record.create("xyz.statusphere.postMetadata", {
+    lang: input.lang ?? "en",
+    source: input.source ?? "web",
+    createdAt: ts,
+  }, { rkey });
+
+  return { post, metadata };
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local time = require("internal.time")
+local tids = require("internal.tids")
+local record = require("happyview.record")
+
+function handle(input, ctx)
+  local rkey = tids.create()
+  local ts = time.to_iso8601(time.now())
+
+  local post = record.create("xyz.statusphere.post", {
+    text = input.text,
+    createdAt = ts,
+  }, { rkey = rkey })
+
+  local metadata = record.create("xyz.statusphere.postMetadata", {
+    lang = input.lang or "en",
+    source = input.source or "web",
+    createdAt = ts,
+  }, { rkey = rkey })
+
+  return { post = post, metadata = metadata }
+end
 ```
 
 </TabItem>

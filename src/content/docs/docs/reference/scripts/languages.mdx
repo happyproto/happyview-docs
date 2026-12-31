@@ -1,6 +1,6 @@
 ---
 title: Languages
-description: Install the Lua, JavaScript, and TypeScript interpreter plugins, pick a language for a new script, and start from the built-in starter scripts.
+description: Install the TypeScript, JavaScript, and Lua interpreter plugins, pick a language for a new script, and start from the built-in starter scripts.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,13 +9,13 @@ Each language runs in an interpreter plugin. Add the ones you want to write scri
 
 | Language | `script_type` | Plugin | File extensions |
 | --- | --- | --- | --- |
-| Lua | `lua` | `happyview-lua` | `.lua` |
-| JavaScript | `javascript` | `happyview-javascript` | `.js`, `.mjs` |
 | TypeScript | `typescript` | `happyview-typescript` | `.ts`, `.mts` |
+| JavaScript | `javascript` | `happyview-javascript` | `.js`, `.mjs` |
+| Lua | `lua` | `happyview-lua` | `.lua` |
 
 ## Choose a language in a project
 
-In a project, a script's file extension picks its language. `src/jobs/export.lua` runs in Lua, and `src/jobs/export.ts` runs in TypeScript. Where the file sits picks its trigger; see [Name a script file](/docs/reference/scripts/types-and-triggers#name-a-script-file). Scripts in different languages can sit side by side.
+In a project, a script's file extension picks its language. `src/jobs/export.ts` runs in TypeScript, and `src/jobs/export.lua` runs in Lua. Where the file sits picks its trigger; see [Name a script file](/docs/reference/scripts/types-and-triggers#name-a-script-file). Scripts in different languages can sit side by side.
 
 - An extension counts only when an installed interpreter claims it. A script whose extension none claims fails the build, and the error lists the extensions that are claimed.
 - Extensions match exactly. `format.LUA` is ignored, with a warning that tells you to rename it to `.lua`.
@@ -25,11 +25,10 @@ In a project, a script's file extension picks its language. `src/jobs/export.lua
 
 A self-hosted instance starts with no interpreter. HappyView does not bundle one, so a self-hosted instance can't save or run a script until you install one.
 
-An operator can preinstall interpreters with [`HAPPYVIEW_DEFAULT_PLUGINS`](#on-first-boot), so they may take a moment to appear after the first boot. HappyProto's provisioner preinstalls Lua on every HappyProto instance.
+An operator can preinstall interpreters with [`HAPPYVIEW_DEFAULT_PLUGINS`](#on-first-boot), so they may take a moment to appear after the first boot. HappyProto's provisioner preinstalls TypeScript on every new HappyProto instance. Instances created before TypeScript became the default have Lua.
 
-Lua is also the default language in three places:
+TypeScript is the default for new projects: `hpy happyview create` preselects it when the registry has it, and falls back to Lua when it doesn't. Two places still default to Lua:
 
-- `hpy happyview create` preselects Lua when it asks which interpreters to add.
 - The admin API stores a script as `lua` when a create request leaves `script_type` out.
 - The dashboard starts a new script in Lua when the Lua interpreter is installed.
 
@@ -37,10 +36,10 @@ Lua is also the default language in three places:
 
 ### In a project
 
-`hpy happyview create` asks which interpreters to add, with Lua preselected, or takes them from `--interpreter`. It needs at least one: without an interpreter, no script can run. To add one later, name its language:
+`hpy happyview create` asks which interpreters to add, with TypeScript preselected, or takes them from `--interpreter`. It needs at least one: without an interpreter, no script can run. To add one later, name its language:
 
 ```sh
-hpy happyview add typescript
+hpy happyview add lua
 ```
 
 This adds it under `[interpreters]` in `happyview.toml` and to `happyview.lock`. Restart `hpy happyview dev` to load it. `hpy happyview deploy` installs the locked version on an instance. See [Plugins and libraries](/docs/getting-started/plugins-and-libraries).
@@ -49,7 +48,7 @@ This adds it under `[interpreters]` in `happyview.toml` and to `happyview.lock`.
 
 1. Open **Integrations > Plugins** in the dashboard.
 2. Click **Add plugin**.
-3. Pick `happyview-lua`, `happyview-javascript`, or `happyview-typescript` from the registry.
+3. Pick `happyview-typescript`, `happyview-javascript`, or `happyview-lua` from the registry.
 4. Choose a **Channel**. The dashboard selects `latest` when the plugin publishes it, and otherwise the plugin's first channel.
 5. Review the capabilities the plugin asks for.
 6. Install the plugin.
@@ -61,7 +60,7 @@ All three interpreters ask for the same capabilities: `library:call`, `script:ho
 `HAPPYVIEW_DEFAULT_PLUGINS` installs a comma-separated list of plugin sources on the first boot that names them. Each source is a URL, such as a release's `manifest.json`. Listing a source consents to every capability its manifest declares. Installs run in the background and never delay boot. A source that installs is recorded and never installed again, so a plugin you later uninstall stays uninstalled. A source that fails is retried on the next boot.
 
 ```sh
-HAPPYVIEW_DEFAULT_PLUGINS=https://example.com/plugins/happyview-lua/manifest.json
+HAPPYVIEW_DEFAULT_PLUGINS=https://example.com/plugins/happyview-typescript/manifest.json
 ```
 
 ### Check what is installed
@@ -102,42 +101,6 @@ The new-script form fills the body with a starter for the chosen language and tr
 Logs the invocation and returns `input`. For a query, that echoes the query parameters back.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
--- Trigger script: `input` is the trigger's payload; `ctx` describes
--- this invocation (caller, environment, trigger id, and more). Return
--- a transformed value, or `nil` to skip the operation.
---
--- require("internal.*") and installed libraries provide the rest.
-
-local log = require("internal.logging")
-
-function handle(input, ctx)
-  log.info("script fired", { trigger = ctx.trigger, caller = ctx.caller_did })
-  return input
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-// Trigger script: `input` is the trigger's payload; `ctx` describes this
-// invocation (caller, environment, trigger id, and more). Return a value, or
-// nothing to skip the operation.
-//
-// Imports from "internal.*" and installed libraries provide the rest.
-
-import log from "internal.logging";
-
-export default function handle(input, ctx) {
-  log.info("script fired", { trigger: ctx.trigger, caller: ctx.caller_did });
-  return input;
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -162,6 +125,42 @@ export default function handle(input: unknown, ctx: Context) {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+// Trigger script: `input` is the trigger's payload; `ctx` describes this
+// invocation (caller, environment, trigger id, and more). Return a value, or
+// nothing to skip the operation.
+//
+// Imports from "internal.*" and installed libraries provide the rest.
+
+import log from "internal.logging";
+
+export default function handle(input, ctx) {
+  log.info("script fired", { trigger: ctx.trigger, caller: ctx.caller_did });
+  return input;
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+-- Trigger script: `input` is the trigger's payload; `ctx` describes
+-- this invocation (caller, environment, trigger id, and more). Return
+-- a transformed value, or `nil` to skip the operation.
+--
+-- require("internal.*") and installed libraries provide the rest.
+
+local log = require("internal.logging")
+
+function handle(input, ctx)
+  log.info("script fired", { trigger = ctx.trigger, caller = ctx.caller_did })
+  return input
+end
+```
+
+</TabItem>
 </Tabs>
 
 ### Record event starter
@@ -169,44 +168,6 @@ export default function handle(input: unknown, ctx: Context) {
 Logs the event and lets it through. It returns the record rather than `input`, because a returned object replaces the stored record. A delete carries no record, so it returns `true` there to let the delete proceed.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local log = require("internal.logging")
-
-function handle(input, ctx)
-  if input.action == "delete" then
-    log.info("record deleted", { uri = input.uri })
-  else
-    log.info("record " .. input.action, { uri = input.uri, did = input.did })
-  end
-
-  -- A nil return skips the operation, and a delete carries no record,
-  -- so `true` is what lets a delete through.
-  return input.record or true
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import log from "internal.logging";
-
-export default function handle(input, ctx) {
-  if (input.action === "delete") {
-    log.info("record deleted", { uri: input.uri });
-  } else {
-    log.info(`record ${input.action}`, { uri: input.uri, did: input.did });
-  }
-
-  // Returning nothing skips the operation, and a delete carries no record,
-  // so `true` is what lets a delete through.
-  return input.record ?? true;
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -235,6 +196,44 @@ export default function handle(input: RecordEvent) {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+import log from "internal.logging";
+
+export default function handle(input, ctx) {
+  if (input.action === "delete") {
+    log.info("record deleted", { uri: input.uri });
+  } else {
+    log.info(`record ${input.action}`, { uri: input.uri, did: input.did });
+  }
+
+  // Returning nothing skips the operation, and a delete carries no record,
+  // so `true` is what lets a delete through.
+  return input.record ?? true;
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local log = require("internal.logging")
+
+function handle(input, ctx)
+  if input.action == "delete" then
+    log.info("record deleted", { uri = input.uri })
+  else
+    log.info("record " .. input.action, { uri = input.uri, did = input.did })
+  end
+
+  -- A nil return skips the operation, and a delete carries no record,
+  -- so `true` is what lets a delete through.
+  return input.record or true
+end
+```
+
+</TabItem>
 </Tabs>
 
 ### Job starter
@@ -242,56 +241,6 @@ export default function handle(input: RecordEvent) {
 Reports progress, checks for a stop request, and returns a result. The JavaScript and TypeScript versions are `async`, because `ctx.job.wait` returns a promise there.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
--- Job runner: executes as a background job. `input` is the job's
--- input table; `ctx.job` exposes the job's id, progress(data),
--- should_stop(), and wait(seconds). Return value becomes the job's result.
---
--- require("internal.*") and installed libraries provide the rest.
-
-local log = require("internal.logging")
-
-function handle(input, ctx)
-  log.info("job started", { job_id = ctx.job.id })
-
-  ctx.job.progress({ status = "working" })
-
-  if ctx.job.should_stop() then
-    return { partial = true }
-  end
-
-  return { done = true }
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-// Job runner: executes as a background job. `input` is the job's input;
-// `ctx.job` exposes the job's id, progress(data), should_stop(), and
-// wait(seconds). The return value becomes the job's result.
-//
-// Imports from "internal.*" and installed libraries provide the rest.
-
-import log from "internal.logging";
-
-export default async function handle(input, ctx) {
-  log.info("job started", { job_id: ctx.job.id });
-
-  ctx.job.progress({ status: "working" });
-
-  if (ctx.job.should_stop()) {
-    return { partial: true };
-  }
-
-  return { done: true };
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -322,6 +271,56 @@ export default async function handle(input: unknown, ctx: { job: Job }) {
 
   return { done: true };
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+// Job runner: executes as a background job. `input` is the job's input;
+// `ctx.job` exposes the job's id, progress(data), should_stop(), and
+// wait(seconds). The return value becomes the job's result.
+//
+// Imports from "internal.*" and installed libraries provide the rest.
+
+import log from "internal.logging";
+
+export default async function handle(input, ctx) {
+  log.info("job started", { job_id: ctx.job.id });
+
+  ctx.job.progress({ status: "working" });
+
+  if (ctx.job.should_stop()) {
+    return { partial: true };
+  }
+
+  return { done: true };
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+-- Job runner: executes as a background job. `input` is the job's
+-- input table; `ctx.job` exposes the job's id, progress(data),
+-- should_stop(), and wait(seconds). Return value becomes the job's result.
+--
+-- require("internal.*") and installed libraries provide the rest.
+
+local log = require("internal.logging")
+
+function handle(input, ctx)
+  log.info("job started", { job_id = ctx.job.id })
+
+  ctx.job.progress({ status = "working" })
+
+  if ctx.job.should_stop() then
+    return { partial = true }
+  end
+
+  return { done = true }
+end
 ```
 
 </TabItem>

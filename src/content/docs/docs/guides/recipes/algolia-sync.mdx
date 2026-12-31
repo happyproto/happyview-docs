@@ -1,6 +1,6 @@
 ---
 title: Algolia sync
-description: A record script that keeps an Algolia search index in step with a collection, in Lua, JavaScript, and TypeScript.
+description: A record script that keeps an Algolia search index in step with a collection, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,85 +10,6 @@ Push records to an Algolia search index whenever they are created, updated, or d
 **Trigger:** `record.index:<nsid>`. **Needs:** `happyview-http`. **Script variables:** `ALGOLIA_APP_ID`, `ALGOLIA_API_KEY`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local json = require("internal.json")
-local http = require("happyview.http")
-
--- Percent-encode everything but unreserved characters, so the AT URI fits in a path segment
-local function enc(s)
-  return (s:gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", c:byte()) end))
-end
-
-function handle(input, ctx)
-  local url = "https://" .. ctx.env.ALGOLIA_APP_ID .. ".algolia.net/1/indexes/records/" .. enc(input.uri)
-  local headers = {
-    ["X-Algolia-API-Key"] = ctx.env.ALGOLIA_API_KEY,
-    ["X-Algolia-Application-Id"] = ctx.env.ALGOLIA_APP_ID,
-    ["Content-Type"] = "application/json",
-  }
-
-  local res
-  if input.action == "delete" then
-    res = http.delete(url, { headers = headers })
-  else
-    res = http.put(url, {
-      headers = headers,
-      body = json.encode({
-        objectID = input.uri,
-        collection = input.collection,
-        did = input.did,
-        record = input.record,
-      }),
-    })
-  end
-
-  if res.status >= 400 then
-    error("algolia answered " .. res.status)
-  end
-
-  -- On delete `record` is null, which still lets the delete proceed.
-  return input.record or true
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import http from "happyview.http";
-
-export default async function handle(input, ctx) {
-  const url = `https://${ctx.env.ALGOLIA_APP_ID}.algolia.net/1/indexes/records/${encodeURIComponent(input.uri)}`;
-  const headers = {
-    "X-Algolia-API-Key": ctx.env.ALGOLIA_API_KEY,
-    "X-Algolia-Application-Id": ctx.env.ALGOLIA_APP_ID,
-    "Content-Type": "application/json",
-  };
-
-  const res = input.action === "delete"
-    ? await http.delete(url, { headers })
-    : await http.put(url, {
-        headers,
-        body: JSON.stringify({
-          objectID: input.uri,
-          collection: input.collection,
-          did: input.did,
-          record: input.record,
-        }),
-      });
-
-  if (res.status >= 400) {
-    throw new Error(`algolia answered ${res.status}`);
-  }
-
-  // `record` is null on delete, so this returns `true` and the delete proceeds.
-  return input.record ?? true;
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -133,6 +54,85 @@ export default async function handle(input: RecordEvent, ctx: Context) {
   // `record` is null on delete, so this returns `true` and the delete proceeds.
   return input.record ?? true;
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import http from "happyview.http";
+
+export default async function handle(input, ctx) {
+  const url = `https://${ctx.env.ALGOLIA_APP_ID}.algolia.net/1/indexes/records/${encodeURIComponent(input.uri)}`;
+  const headers = {
+    "X-Algolia-API-Key": ctx.env.ALGOLIA_API_KEY,
+    "X-Algolia-Application-Id": ctx.env.ALGOLIA_APP_ID,
+    "Content-Type": "application/json",
+  };
+
+  const res = input.action === "delete"
+    ? await http.delete(url, { headers })
+    : await http.put(url, {
+        headers,
+        body: JSON.stringify({
+          objectID: input.uri,
+          collection: input.collection,
+          did: input.did,
+          record: input.record,
+        }),
+      });
+
+  if (res.status >= 400) {
+    throw new Error(`algolia answered ${res.status}`);
+  }
+
+  // `record` is null on delete, so this returns `true` and the delete proceeds.
+  return input.record ?? true;
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local json = require("internal.json")
+local http = require("happyview.http")
+
+-- Percent-encode everything but unreserved characters, so the AT URI fits in a path segment
+local function enc(s)
+  return (s:gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+function handle(input, ctx)
+  local url = "https://" .. ctx.env.ALGOLIA_APP_ID .. ".algolia.net/1/indexes/records/" .. enc(input.uri)
+  local headers = {
+    ["X-Algolia-API-Key"] = ctx.env.ALGOLIA_API_KEY,
+    ["X-Algolia-Application-Id"] = ctx.env.ALGOLIA_APP_ID,
+    ["Content-Type"] = "application/json",
+  }
+
+  local res
+  if input.action == "delete" then
+    res = http.delete(url, { headers = headers })
+  else
+    res = http.put(url, {
+      headers = headers,
+      body = json.encode({
+        objectID = input.uri,
+        collection = input.collection,
+        did = input.did,
+        record = input.record,
+      }),
+    })
+  end
+
+  if res.status >= 400 then
+    error("algolia answered " .. res.status)
+  end
+
+  -- On delete `record` is null, which still lets the delete proceed.
+  return input.record or true
+end
 ```
 
 </TabItem>

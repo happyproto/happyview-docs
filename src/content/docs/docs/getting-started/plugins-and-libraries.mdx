@@ -14,17 +14,17 @@ The examples use the `happyview.db` library and the `xyz.statusphere.status` col
 HappyView runs your scripts inside WebAssembly plugins. Two kinds matter for scripts:
 
 - An **interpreter** runs scripts in one language. The official ones are `happyview-lua`, `happyview-javascript`, and `happyview-typescript`. A script's language is whichever interpreter claims its file extension.
-- A **library** gives scripts a set of functions under a `happyview.*` name, such as `happyview.db` for reading indexed records or `happyview.jobs` for queuing background jobs. A script loads a library with `require` in Lua or `import` in JavaScript and TypeScript.
+- A **library** gives scripts a set of functions under a `happyview.*` name, such as `happyview.db` for reading indexed records or `happyview.jobs` for queuing background jobs. A script loads a library with `import` in TypeScript and JavaScript, or `require` in Lua.
 
 HappyView itself ships with no interpreter and no library. Everything a script can reach beyond the built-in `internal.*` modules comes from a library your project adds.
 
 :::note[Self-hosted instances start with no interpreter]
-A self-hosted instance has no interpreter until one is installed. At boot it logs a warning: "no interpreter plugin is installed, so no script can be saved or run". An operator can preinstall plugins with `HAPPYVIEW_DEFAULT_PLUGINS`: the plugins it names are installed on the first boot whose variable lists them. HappyProto's provisioner preinstalls Lua on every HappyProto instance.
+A self-hosted instance has no interpreter until one is installed. At boot it logs a warning: "no interpreter plugin is installed, so no script can be saved or run". An operator can preinstall plugins with `HAPPYVIEW_DEFAULT_PLUGINS`: the plugins it names are installed on the first boot whose variable lists them. HappyProto's provisioner preinstalls TypeScript on every new HappyProto instance, and instances created before TypeScript became the default have Lua.
 :::
 
 ## Add a plugin to your project
 
-`hpy happyview create` already added the interpreters we chose, Lua by default. To add a library or another interpreter, we run `hpy happyview add` from the project root with the library's name or the interpreter's language:
+`hpy happyview create` already added the interpreters we chose, TypeScript by default. To add a library or another interpreter, we run `hpy happyview add` from the project root with the library's name or the interpreter's language:
 
 ```sh
 hpy happyview add happyview.db          # a library, by its namespace
@@ -97,45 +97,6 @@ If anything fails, such as a name the registry doesn't know or a download that d
 Excellent! With `happyview.db` in our project, any script can load it. Let's write a query script that lists one account's statuses, newest first:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local db = require("happyview.db")
-local log = require("internal.logging")
-
-function handle(input, ctx)
-  local page = db.records("xyz.statusphere.status")
-    :did(input.did)
-    :sort("createdAt", "desc")
-    :limit(input.limit)
-    :run()
-
-  log.info("statuses read", { did = input.did, count = #page.records })
-  return { statuses = page.records, cursor = page.cursor }
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import db from "happyview.db";
-import log from "internal.logging";
-
-export default async function handle(input, ctx) {
-  const page = await db
-    .records("xyz.statusphere.status")
-    .did(input.did)
-    .sort("createdAt", "desc")
-    .limit(input.limit)
-    .run();
-
-  log.info("statuses read", { did: input.did, count: page.records.length });
-  return { statuses: page.records, cursor: page.cursor };
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -161,9 +122,48 @@ export default async function handle(input: Params) {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+import db from "happyview.db";
+import log from "internal.logging";
+
+export default async function handle(input, ctx) {
+  const page = await db
+    .records("xyz.statusphere.status")
+    .did(input.did)
+    .sort("createdAt", "desc")
+    .limit(input.limit)
+    .run();
+
+  log.info("statuses read", { did: input.did, count: page.records.length });
+  return { statuses: page.records, cursor: page.cursor };
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local db = require("happyview.db")
+local log = require("internal.logging")
+
+function handle(input, ctx)
+  local page = db.records("xyz.statusphere.status")
+    :did(input.did)
+    :sort("createdAt", "desc")
+    :limit(input.limit)
+    :run()
+
+  log.info("statuses read", { did = input.did, count = #page.records })
+  return { statuses = page.records, cursor = page.cursor }
+end
+```
+
+</TabItem>
 </Tabs>
 
-`require` looks for a built-in `internal.*` module first, then for an installed library with that name. In JavaScript and TypeScript, every library call returns a promise, so `await` it. In Lua, a library call returns its result directly.
+`import`, or `require` in Lua, looks for a built-in `internal.*` module first, then for an installed library with that name. In TypeScript and JavaScript, every library call returns a promise, so `await` it. In Lua, a library call returns its result directly.
 
 If the library isn't installed, the script fails when it runs, with an error such as `module 'happyview.db' not found -- is the 'happyview.db' library plugin installed?`. The build doesn't check library names, so `hpy happyview check` won't catch this. Add the library before you rely on it.
 
@@ -172,18 +172,18 @@ If the library isn't installed, the script fails when it runs, with an error suc
 A library that fails raises an error in your script. The message carries an error code, such as `BAD_INPUT` or `NO_SESSION`. Each library's README lists its codes. Catch the error when you expect it:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local db = require("happyview.db")
+```ts
+import db from "happyview.db";
 
-function handle(input, ctx)
-  local ok, result = pcall(db.get, input.uri)
-  if not ok then
-    return { error = tostring(result) }
-  end
-  return { record = result }
-end
+export default async function handle(input: { uri: string }) {
+  try {
+    return { record: await db.get(input.uri) };
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+}
 ```
 
 </TabItem>
@@ -202,18 +202,18 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import db from "happyview.db";
+```lua
+local db = require("happyview.db")
 
-export default async function handle(input: { uri: string }) {
-  try {
-    return { record: await db.get(input.uri) };
-  } catch (err) {
-    return { error: (err as Error).message };
-  }
-}
+function handle(input, ctx)
+  local ok, result = pcall(db.get, input.uri)
+  if not ok then
+    return { error = tostring(result) }
+  end
+  return { record = result }
+end
 ```
 
 </TabItem>

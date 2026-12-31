@@ -1,6 +1,6 @@
 ---
 title: Verify a signed record
-description: A query script that fetches a record and verifies its attestation signature, in Lua, JavaScript, and TypeScript.
+description: A query script that fetches a record and verifies its attestation signature, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,36 +10,35 @@ Fetch a record and verify its attestation signature.
 **Trigger:** `xrpc.query:<nsid>`. **Needs:** `happyview-db`, `happyview-atproto`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local db = require("happyview.db")
-local atproto = require("happyview.atproto")
+```ts
+import db from "happyview.db";
+import atproto from "happyview.atproto";
 
-function handle(input, ctx)
-  local row = db.get(input.uri)
-  if not row then
-    return { error = "RecordNotFound", message = "no record at that uri" }
-  end
-  local record = row.record
+export default async function handle(input: { uri: string }) {
+  const row = await db.get(input.uri);
+  if (!row) {
+    return { error: "RecordNotFound", message: "no record at that uri" };
+  }
+  const record = row.record;
 
-  local verified = false
-  if record.signature then
-    local ok, result = pcall(
-      atproto.verify_signature,
-      { text = record.text, createdAt = record.createdAt },
-      record.signature,
-      row.did
-    )
-    if not ok then
-      -- We could not check. Say so, rather than reporting a bad signature.
-      return { record = record, verified = nil, verifyError = tostring(result) }
-    end
-    verified = result
-  end
+  let verified = false;
+  if (record.signature) {
+    try {
+      verified = await atproto.verify_signature(
+        { text: record.text, createdAt: record.createdAt },
+        record.signature,
+        row.did,
+      );
+    } catch (err) {
+      // We could not check. Say so, rather than reporting a bad signature.
+      return { record, verifyError: String(err) };
+    }
+  }
 
-  return { record = record, verified = verified }
-end
+  return { record, verified };
+}
 ```
 
 </TabItem>
@@ -75,35 +74,36 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import db from "happyview.db";
-import atproto from "happyview.atproto";
+```lua
+local db = require("happyview.db")
+local atproto = require("happyview.atproto")
 
-export default async function handle(input: { uri: string }) {
-  const row = await db.get(input.uri);
-  if (!row) {
-    return { error: "RecordNotFound", message: "no record at that uri" };
-  }
-  const record = row.record;
+function handle(input, ctx)
+  local row = db.get(input.uri)
+  if not row then
+    return { error = "RecordNotFound", message = "no record at that uri" }
+  end
+  local record = row.record
 
-  let verified = false;
-  if (record.signature) {
-    try {
-      verified = await atproto.verify_signature(
-        { text: record.text, createdAt: record.createdAt },
-        record.signature,
-        row.did,
-      );
-    } catch (err) {
-      // We could not check. Say so, rather than reporting a bad signature.
-      return { record, verifyError: String(err) };
-    }
-  }
+  local verified = false
+  if record.signature then
+    local ok, result = pcall(
+      atproto.verify_signature,
+      { text = record.text, createdAt = record.createdAt },
+      record.signature,
+      row.did
+    )
+    if not ok then
+      -- We could not check. Say so, rather than reporting a bad signature.
+      return { record = record, verified = nil, verifyError = tostring(result) }
+    end
+    verified = result
+  end
 
-  return { record, verified };
-}
+  return { record = record, verified = verified }
+end
 ```
 
 </TabItem>
