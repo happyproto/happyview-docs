@@ -290,7 +290,7 @@ A removal with an unsettled conflict answers `409`, naming each. A template that
 
 - Each source is installed once, ever, and recorded under the instance setting `default_templates.applied`. A template an operator later removes stays removed.
 - A source is recorded once its template is installed and its variables' defaults are stored. One that fails isn't recorded, and the next boot tries it again.
-- A template already installed under the same id is left alone, apart from storing any of its variables' defaults still unset, and is recorded.
-- Naming a template is consent to it. It is consent to a plugin the template would install only when `HAPPYVIEW_DEFAULT_PLUGINS` names that plugin by a registry reference to the same publisher and project. A template that would install any other plugin isn't installed; the log names the plugins, and the next boot tries again.
+- A template already installed under the same id isn't upgraded. On the first boot that names it, any of its variables still unset get their defaults, and the source is recorded.
+- Naming a template is consent to it. It is consent to a plugin the template would install only when `HAPPYVIEW_DEFAULT_PLUGINS` names that plugin by a registry reference to the same publisher and project. A template that would install any other plugin isn't installed; the log names the plugins, and the next boot tries again. List those plugins in `HAPPYVIEW_DEFAULT_PLUGINS` by DID, with a pinned version, such as `did:plc:mo7vq4jbioxwafy5zkcc3eux/happyview-lua@0.3.0`, so the plugin a template installs is the one the operator consented to.
 - The template's defaults stand: its backfills, and its variables' default values. There are no conflict resolutions, so a template that conflicts with the project isn't installed. Required variables with no default are left for the operator to set.
 - An instance started with `HAPPYVIEW_PROJECT` installs none of them.
