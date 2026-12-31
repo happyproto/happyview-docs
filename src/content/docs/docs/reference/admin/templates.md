@@ -3,10 +3,6 @@ title: "Templates"
 description: "Admin API endpoints for installing, upgrading, and removing a template in the deployed project."
 ---
 
-:::note
-Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705), [happyview#716](https://github.com/gamesgamesgamesgamesgames/happyview/pull/716) for registry references and `HAPPYVIEW_DEFAULT_TEMPLATES`, and [happyview#720](https://github.com/gamesgamesgamesgamesgames/happyview/pull/720) for the plugins a default template installs.
-:::
-
 A template is a versioned piece of a project: lexicons, scripts, jobs, and the `happyview.toml` settings for them, published as a tar.gz package. Installing one merges its files into the deployed project. HappyView records each install, upgrade, and removal as one revision of the project with origin `template`, and builds and serves it as it does a [deploy](/docs/reference/admin/project). An instance with no deployed project gets its first one this way.
 
 ```sh
