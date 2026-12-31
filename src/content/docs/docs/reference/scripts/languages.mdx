@@ -368,12 +368,13 @@ To set your own aliases, put `compilerOptions.paths`, and optionally `compilerOp
 ```
 
 - Only the project root is read. When both files are there, only `tsconfig.json` is used. Comments, trailing commas, and a BOM are allowed.
-- `@/` stays as long as neither the file nor anything it extends sets `paths`. To turn it off, set `"paths": {}`.
+- `@/` stays as long as neither the file nor anything it extends sets `paths`, and a `baseUrl` applies alongside it. A file that sets `paths` replaces `@/` entirely, so one that maps only `~/*` has no `@/`. To turn `@/` off with no aliases of your own, set `"paths": {}`.
 - A bare name is tried as a built-in module first, then against `paths`, then beneath `baseUrl`, and last as an installed library. When an alias matches but no file exists, a library of that exact name is used if one is installed.
 - An import without an extension tries the interpreter's own extensions, as a relative import does. A directory's `index` file is never picked: write `@/lib/format`, not `@/lib`.
 - `extends` is followed only for paths that start with `./` or `../`, and only to a `tsconfig.*.json` or `jsconfig.*.json` at the root or a file under `src/`. Any other `extends`, such as a package, is skipped with a build warning.
 - A target outside `src/` is skipped with a build warning and never read.
 - A file HappyView can't read, such as one with broken JSON or a pattern with two `*`, fails the build with its name and line.
+- `hpy happyview deploy` sends the root `tsconfig*.json` and `jsconfig*.json` files to HappyView 3.0.0-beta.57 and later, and warns instead for older instances.
 
 An import that matches an alias but finds no file fails with the alias, the file it's from, and every path tried:
 
