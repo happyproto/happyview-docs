@@ -800,6 +800,7 @@ The imports above reach spaces this instance hosts. The imports below reach spac
 | --- | --- | --- |
 | `host_caller_spaces_list` | `spaces:read` | `{space_type?, space_did?, limit?, cursor?}` → the `com.atproto.space.listSpaces` answer from the caller's own PDS: the spaces they belong to |
 | `host_caller_space_get_record` | `spaces:read` | `{space, repo, collection, rkey}` → the `com.atproto.space.getRecord` answer, or null when there is no such record |
+| `host_caller_space_get_blob` | `spaces:read` | `{space, repo, cid}` → `{bytes, mime_type, size}` from `com.atproto.space.getBlob`, or null when there is no such blob. Only raster images of up to 1 MiB, checked against `cid` |
 | `host_caller_space_list_records` | `spaces:read` | `{space, repo, collection, limit?, cursor?}` → the `com.atproto.space.listRecords` answer |
 | `host_caller_space_list_writers` | `spaces:read` | `{space, limit?, cursor?}` → the `com.atproto.space.listWriters` answer from the space's host: the repos in the space and each one's latest revision |
 | `host_caller_space_create_record` | `spaces:write` | `{space, collection, rkey?, record, validate?}` → `{uri, cid}` |
