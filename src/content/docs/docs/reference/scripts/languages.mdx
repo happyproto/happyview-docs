@@ -27,7 +27,7 @@ A self-hosted instance starts with no interpreter. HappyView does not bundle one
 
 An operator can preinstall interpreters with [`HAPPYVIEW_DEFAULT_PLUGINS`](#on-first-boot), so they may take a moment to appear after the first boot. HappyProto's provisioner preinstalls TypeScript on every new HappyProto instance. Instances created before TypeScript became the default have Lua.
 
-TypeScript is the default for new projects: `hpy happyview create` preselects it when the registry has it, and falls back to Lua when it doesn't. The dashboard starts a new script in TypeScript too. The admin API still stores a script as `lua` when a create request leaves `script_type` out.
+TypeScript is the default for new projects: `hpy happyview create` preselects it when the registry has it, and falls back to Lua when it doesn't. The dashboard starts a new script in TypeScript too, and so does the admin API when a create request leaves `script_type` out.
 
 ## Install an interpreter
 
@@ -350,13 +350,13 @@ TypeScript is compiled to JavaScript and then run on QuickJS-ng, as JavaScript i
 
 ## Import aliases
 
-In TypeScript and JavaScript, a script can import a project module through an alias instead of a relative path. With no settings of your own, `@/` stands for `src/`:
+In TypeScript and JavaScript, a script can import a project module through an alias instead of a relative path. Unless the project sets its own, `@/` stands for `src/`:
 
 ```ts title="src/lexicons/com/example/hello.ts"
 import { shout } from "@/lib/format"; // src/lib/format.ts
 ```
 
-To change the aliases, set `compilerOptions.paths`, and optionally `compilerOptions.baseUrl`, in a `tsconfig.json` or `jsconfig.json` at the project root. HappyView reads them the way TypeScript does, and so do editors. `hpy happyview create` writes a `tsconfig.json` that maps `@/*` to `src/*`, and the dashboard's editor resolves the same aliases.
+To set your own aliases, put `compilerOptions.paths`, and optionally `compilerOptions.baseUrl`, in a `tsconfig.json` or `jsconfig.json` beside `happyview.toml`. HappyView reads them the way TypeScript does, and so do editors. `hpy happyview create` writes a `tsconfig.json` that maps `@/*` to `src/*`, and the dashboard's editor resolves the same aliases.
 
 ```json title="tsconfig.json"
 {
@@ -367,13 +367,19 @@ To change the aliases, set `compilerOptions.paths`, and optionally `compilerOpti
 }
 ```
 
-- Only the project root is read. When both files are there, `tsconfig.json` is used. Comments and trailing commas are allowed.
-- Either file replaces the default, so one that sets no `paths` has no `@/` alias.
-- `extends` may point only at another file in the project, by a relative path.
-- Every target has to be inside `src/`.
-- A specifier is tried as a built-in module first, then against `paths`, then against `baseUrl`, and last as a library.
-- A directory's `index` file is never picked: write `@/lib/format`, not `@/lib`.
-- `hpy happyview deploy` sends the root `tsconfig.json` and `jsconfig.json` with the project, and `hpy happyview pull` brings them back.
+- Only the project root is read. When both files are there, only `tsconfig.json` is used. Comments, trailing commas, and a BOM are allowed.
+- `@/` stays as long as neither the file nor anything it extends sets `paths`. To turn it off, set `"paths": {}`.
+- A bare name is tried as a built-in module first, then against `paths`, then beneath `baseUrl`, and last as an installed library. When an alias matches but no file exists, a library of that exact name is used if one is installed.
+- An import without an extension tries the interpreter's own extensions, as a relative import does. A directory's `index` file is never picked: write `@/lib/format`, not `@/lib`.
+- `extends` is followed only for paths that start with `./` or `../`, and only to a `tsconfig.*.json` or `jsconfig.*.json` at the root or a file under `src/`. Any other `extends`, such as a package, is skipped with a build warning.
+- A target outside `src/` is skipped with a build warning and never read.
+- A file HappyView can't read, such as one with broken JSON or a pattern with two `*`, fails the build with its name and line.
+
+An import that matches an alias but finds no file fails with the alias, the file it's from, and every path tried:
+
+```text
+no module '@/lib/nothing' from src/jobs/tick.ts: it matches the alias '@/*' in tsconfig.json, and looked for src/lib/nothing.ts
+```
 
 Lua scripts have no aliases.
 
