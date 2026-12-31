@@ -375,7 +375,7 @@ To set your own aliases, put `compilerOptions.paths`, and optionally `compilerOp
 - A target outside `src/` is skipped with a build warning and never read.
 - A file HappyView can't read, such as one with broken JSON or a pattern with two `*`, fails `happyview check` and deploys with its name and line. A running instance warns and uses the default `@/` until it's fixed.
 - Installing a template whose files import through `@/` keeps them working: when your config sets `paths` without `@/*`, the install adds `"@/*"`; when it sets `"paths": {}` or maps `@/*` elsewhere, the install rewrites the template's `@/` imports as relative paths and leaves your config alone.
-- `hpy happyview deploy` sends the root `tsconfig*.json` and `jsconfig*.json` files to HappyView 3.0.0-beta.58 and later, and warns instead for older instances.
+- `hpy happyview deploy` sends the root `tsconfig*.json` and `jsconfig*.json` files to HappyView 3.0.0-beta.57 and later, and warns instead for older instances.
 
 An import that matches an alias but finds no file fails with the alias, the file it's from, and every path tried:
 
