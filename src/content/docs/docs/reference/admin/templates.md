@@ -3,10 +3,6 @@ title: "Templates"
 description: "Admin API endpoints for installing, upgrading, and removing a template in the deployed project."
 ---
 
-:::note
-Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
-:::
-
 A template is a versioned piece of a project: lexicons, scripts, jobs, and the `happyview.toml` settings for them, published as a tar.gz package. Installing one merges its files into the deployed project. HappyView records each install, upgrade, and removal as one revision of the project with origin `template`, and builds and serves it as it does a [deploy](/docs/reference/admin/project). An instance with no deployed project gets its first one this way.
 
 ```sh
@@ -80,6 +76,18 @@ labels = ["did:plc:ar7c4by46qjdydhdevvrndac"]
 detached = ["src/lexicons/community/lexicon/bookmarks/bookmark.json"]
 ```
 
+A template installed from the registry records its publisher, project, channel, and package CID in place of `url`:
+
+```toml
+[templates.bookmarks]
+did = "did:plc:mo7vq4jbioxwafy5zkcc3eux"
+name = "bookmarks"
+version = "1.0.0"
+channel = "latest"
+cid = "bafkrei…"
+sha256 = "9f2c…"
+```
+
 `network_lexicons` and `labels` list the `[network_lexicons] include` and `[labels] subscribe` entries the template added. An entry the project had before the install isn't listed, and stays when the template goes. A file in `detached` was kept against the template: it is an ordinary project file, and upgrades skip it.
 
 ## List installed templates
@@ -102,6 +110,8 @@ GET /admin/templates
 ]
 ```
 
+A registry install lists `did`, `name`, `channel`, and `cid` in place of `url`.
+
 ## Preview an install or upgrade
 
 ```
@@ -114,11 +124,19 @@ POST /admin/templates/preview
 
 `sha256` is optional. When given, a package with another hash is refused with `400`. When the template is already installed, the preview is of an upgrade to this package.
 
+A template published to the registry is named by its project instead, with a `version` or a `channel` (`latest` when neither is given):
+
+```json
+{ "registry": { "did": "did:plc:mo7vq4jbioxwafy5zkcc3eux", "name": "bookmarks", "channel": "latest" } }
+```
+
+Send `url` or `registry`, not both; `sha256` goes only with `url`. HappyView resolves the version through the registry and refuses one its publisher marked uninstallable, one the registry doesn't hold, or one flagged as suspect. It fetches the package from the registry by the blob CID the version names and refuses bytes that don't match that CID. The package must be the named template (its `id` is the project name) at the named version.
+
 **Response**: `200 OK`
 
 | Field | Description |
 | --- | --- |
-| `id`, `name`, `version`, `sha256`, `url`, `happyview` | The package |
+| `id`, `name`, `version`, `sha256`, `url`, `happyview` | The package. A registry install has `registry` in place of `url`: `did`, `name`, `version`, `channel` (when resolved through one), `version_uri`, and the package `cid` |
 | `step` | `install` or `upgrade` |
 | `installed_version` | On an upgrade, the version installed now |
 | `plugins` | Each plugin the template needs: `kind`, `name`, `did`, `requirement`, and `status`, which is `satisfied`, `install`, or `update`. An `install` carries the plugin's own [preview](/docs/reference/admin/plugins), whose `preview_digest` and accepted capabilities the install sends back |
@@ -127,7 +145,7 @@ POST /admin/templates/preview
 | `breaking` | On an upgrade, each lexicon that changes incompatibly, with `changes` and how many `records` it holds |
 | `network_lexicons_added`, `network_lexicons_removed` | NSIDs added to or dropped from `[network_lexicons] include` |
 | `settings_kept` | Each `happyview.toml` setting where the project's own value stays over the template's, such as `[lexicons."community.lexicon.bookmarks.bookmark"] backfill` |
-| `source_changed_from` | On an upgrade from a different URL than the installed one, the installed URL |
+| `source_changed_from` | On an upgrade from a different source than the installed one, the installed source: its URL, or `<did>/<name>` for a registry install |
 | `unreadable_templates` | Other installed templates whose package couldn't be read. Files shared with them can't be told apart, so a removal keeps every file it would delete |
 | `backfill` | Each lexicon whose backfill can be chosen, with its `default` and the manifest's `note` |
 | `build` | The bundle dry run: `changes`, `backfills`, `warnings`, and `problems`, as a [deploy](/docs/reference/admin/project#deploy-a-project) reports them. `backfills` includes each network lexicon the install would first track with `backfill = true`. `deferred` is `true` when a plugin the template needs isn't installed yet, and the build waits for the install |
@@ -179,7 +197,7 @@ POST /admin/templates
 
 | Field | Description |
 | --- | --- |
-| `url`, `sha256` | As for the preview |
+| `url`, `sha256`, `registry` | As for the preview |
 | `preview_digest` | The preview's |
 | `plugins` | For each plugin the preview would install, by name, its preview's `preview_digest` and the consent fields of [adding a plugin](/docs/reference/admin/plugins) |
 | `variables` | Values for the template's variables. A required variable with no default that isn't set already must be given. Unset variables with a default get the default |
@@ -222,11 +240,12 @@ If a plugin install fails, the template isn't installed and the plugins installe
 
 | Status | When |
 | --- | --- |
-| 400 | The package can't be fetched, doesn't match `sha256`, isn't a valid template, or needs another HappyView version; a variable or backfill names something the template doesn't have; a required variable is missing |
+| 400 | The package can't be fetched, doesn't match `sha256`, isn't a valid template, or needs another HappyView version; a registry version may not be installed, or its package is another template or version; a variable or backfill names something the template doesn't have; a required variable is missing |
 | 403 | The caller lacks a permission the install needs |
+| 404 | The registry has no such template version, or none on the channel |
 | 409 | The preview is out of date; a conflict has no resolution; a plugin needs an update first; `accept_breaking` is needed; a plugin install failed; `LexiconClaimed`: a plugin relies on a lexicon the template would replace; the instance serves `HAPPYVIEW_PROJECT` |
 | 422 | `InvalidProject`: the project wouldn't build |
-| 502 | A plugin the template needs can't be resolved in its registry |
+| 502 | The registry can't be reached, answers for another project, or serves a package that doesn't match its CID; a plugin the template needs can't be resolved in its registry |
 
 A plugin installed at a version that doesn't meet the template's requirement isn't updated by the install: update it on the Plugins page first.
 
@@ -260,3 +279,14 @@ Plugins are never removed. `removable_plugins` lists the ones the template neede
 **Response**: `200 OK`, with `files`, `conflicts` (on a dry run), `network_lexicons_removed`, `unreadable_templates`, `removable_plugins`, and, after a removal, the new bundle's `sha256`, `changes`, and `warnings`.
 
 A removal with an unsettled conflict answers `409`, naming each. A template that isn't installed answers `404`.
+
+## Default templates
+
+`HAPPYVIEW_DEFAULT_TEMPLATES` lists templates a new instance starts with, separated by commas, each a URL or a registry reference: `<did-or-handle>/<template id>@<version|channel>`, or the at:// URI of a `software.release.version` record. HappyView installs them in the background on the first boot whose value lists them, after `HAPPYVIEW_DEFAULT_PLUGINS`.
+
+- Each source is installed once, ever, and recorded under the instance setting `default_templates.applied`. A template an operator later removes stays removed.
+- A source is recorded once its template is installed and its variables' defaults are stored. One that fails isn't recorded, and the next boot tries it again.
+- A template already installed under the same id isn't upgraded. On the first boot that names it, any of its variables still unset get their defaults, and the source is recorded.
+- Naming a template is consent to it and to every plugin it installs, whichever version a channel such as `latest` resolves to. The log names each plugin a default template installs, with its publisher, version, and capabilities.
+- The template's defaults stand: its backfills, and its variables' default values. There are no conflict resolutions, so a template that conflicts with the project isn't installed. Required variables with no default are left for the operator to set.
+- An instance started with `HAPPYVIEW_PROJECT` installs none of them.

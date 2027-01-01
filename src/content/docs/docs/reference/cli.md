@@ -226,6 +226,8 @@ usage:
                                               check a template package and build it
   happyview template test <package> [--plugin <dir>]... [filter]
                                               run a template package's tests/
+  happyview template pack <package> --out <file> [--plugin <dir>]...
+                                              check and build a package, write its tar.gz, and print what it holds as JSON
   happyview template add <root> <package|url> [--sha256 <hex>] [--keep|--replace <path>]...
                                               install a template into the project at <root>
   happyview template upgrade <root> <package|url> [--sha256 <hex>] [--keep|--replace|--remove <path>]...
@@ -303,14 +305,13 @@ Write editor types for each language the project's interpreters offer, into `--o
 
 ### happyview template
 
-Pending: [happyview#705](https://github.com/gamesgamesgamesgamesgames/happyview/pull/705).
-
 Work with [templates](/docs/reference/admin/templates): check a package, or install one into a local project. A `<package>` is a package directory or a `.tar.gz`; a `<url>` is fetched.
 
 | Command | What it does |
 | --- | --- |
 | `template check <package>` | Read the package, check its manifest, fragment, and paths, and build it as a project. `--plugin` is as for `check`. Exits `0` when it builds, `1` when it doesn't, and `2` when the check can't run |
 | `template test <package> [filter]` | Run the package's `tests/` against it, as `happyview test` runs a project's. Exits as `happyview test` does |
+| `template pack <package> --out <file>` | Check and build the package as `template check` does, then write it as a `.tar.gz` to `<file>` and print what it holds as JSON: its manifest's facts, lexicons, network lexicons, script triggers, variables, `sha256`, and size. A `hpy.toml` beside `template.toml` stays out of the archive. `<file>` can't be inside the package. `hpy registry template publish` runs this to build what it publishes. Exits as `template check` does |
 | `template add <root> <package\|url>` | Merge the template into the project at `<root>`: its files, its `happyview.toml` settings, and a `[templates]` entry. Prints the plugins and variables it needs |
 | `template upgrade <root> <package\|url>` | Upgrade the installed template to the package given, with a three-way merge against the installed version |
 | `template remove <root> <id>` | Take the template out. `--keep-files` keeps every file as an ordinary project file |

@@ -134,7 +134,7 @@ Bearer tokens, DPoP, and API keys aren't affected, because a browser never attac
 
 Many of the URLs HappyView fetches aren't yours to choose: a PDS endpoint from a DID document, a handle someone typed, a webhook URL from a stored row, a plugin's request. Any of them can resolve to an address on the instance's own network. HappyView refuses to connect to loopback, private, link-local, and other non-public addresses for these. It checks the address it actually connected to, so a redirect or a DNS answer that changes between lookup and connection can't get around it.
 
-Services you point HappyView at yourself can be private. The exemption covers the host in each of these variables: `PLC_URL`, `RELAY_URL`, `JETSTREAM_URL`, `TELEMETRY_COLLECTOR_URL`, `PLUGIN_REGISTRY_URL`, `PLUGIN_URLS`, `HAPPYVIEW_DEFAULT_PLUGINS`, `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY`. It covers one port per URL: the one written in it, else the scheme's usual port, such as 443 for https. With `PLC_URL=http://127.0.0.1:2582`, port 2582 on loopback is reachable and port 5432 isn't. `PUBLIC_URL` gets no exemption.
+Services you point HappyView at yourself can be private. The exemption covers the host in each of these variables: `PLC_URL`, `RELAY_URL`, `JETSTREAM_URL`, `TELEMETRY_COLLECTOR_URL`, `PLUGIN_REGISTRY_URL`, `PLUGIN_URLS`, `HAPPYVIEW_DEFAULT_PLUGINS`, `HAPPYVIEW_DEFAULT_TEMPLATES`, `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY`. It covers one port per URL: the one written in it, else the scheme's usual port, such as 443 for https. With `PLC_URL=http://127.0.0.1:2582`, port 2582 on loopback is reachable and port 5432 isn't. `PUBLIC_URL` gets no exemption.
 
 Two variables widen this:
 
