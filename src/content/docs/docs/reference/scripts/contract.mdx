@@ -1,6 +1,6 @@
 ---
 title: The script contract
-description: The handle(input, ctx) function every script defines, in Lua, JavaScript, and TypeScript, and what input and ctx carry for each script type.
+description: The handle(input, ctx) function every script defines, in TypeScript, JavaScript, and Lua, and what input and ctx carry for each script type.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -12,34 +12,28 @@ Code at file scope runs while the script loads, before `handle` is called, so ne
 ## The function in each language
 
 <Tabs syncKey="lang">
-  <TabItem label="Lua">
+  <TabItem label="TypeScript">
 
-A global function named `handle`. Load libraries and built-in modules with `require` at the top of the file:
+The same as JavaScript, with types. Types are erased before the script runs and are never checked, so declare the shapes you read:
 
-```lua
-local db = require("happyview.db")
-local log = require("internal.logging")
+```ts
+import db from "happyview.db";
+import http from "happyview.http";
+import log from "internal.logging";
 
-function handle(input, ctx)
-  log.info("looking up", { q = input.q, who = ctx.caller_did })
-  return db.records("app.example.post"):limit(input.limit or 10):run()
-end
-```
+interface Input {
+  did: string;
+  limit?: number;
+}
 
-A library call blocks until it answers. To run several calls at once, wrap each in a function and pass them to `all` from the built-in `internal.async` module. `all` returns each function's first value in argument order:
-
-```lua
-local async = require("internal.async")
-local db = require("happyview.db")
-local http = require("happyview.http")
-
-function handle(input, ctx)
-  local posts, profile = async.all(
-    function() return db.records("app.example.post"):limit(10):run() end,
-    function() return http.get("https://example.com/" .. input.did) end
-  )
-  return { posts = posts, profile = profile }
-end
+export default async function handle(input: Input, ctx: { caller_did?: string }) {
+  log.info("looking up", { did: input.did, who: ctx.caller_did });
+  const [posts, profile] = await Promise.all([
+    db.records("app.example.post").limit(input.limit ?? 10).run(),
+    http.get(`https://example.com/${input.did}`),
+  ]);
+  return { posts, profile };
+}
 ```
 
   </TabItem>
@@ -78,28 +72,34 @@ import { records } from "happyview.db";
 A named import also lets you reach a function whose name is a reserved word, such as `import { delete as remove } from "happyview.http"`.
 
   </TabItem>
-  <TabItem label="TypeScript">
+  <TabItem label="Lua">
 
-The same as JavaScript, with types. Types are erased before the script runs and are never checked, so declare the shapes you read:
+A global function named `handle`. Load libraries and built-in modules with `require` at the top of the file:
 
-```ts
-import db from "happyview.db";
-import http from "happyview.http";
-import log from "internal.logging";
+```lua
+local db = require("happyview.db")
+local log = require("internal.logging")
 
-interface Input {
-  did: string;
-  limit?: number;
-}
+function handle(input, ctx)
+  log.info("looking up", { q = input.q, who = ctx.caller_did })
+  return db.records("app.example.post"):limit(input.limit or 10):run()
+end
+```
 
-export default async function handle(input: Input, ctx: { caller_did?: string }) {
-  log.info("looking up", { did: input.did, who: ctx.caller_did });
-  const [posts, profile] = await Promise.all([
-    db.records("app.example.post").limit(input.limit ?? 10).run(),
-    http.get(`https://example.com/${input.did}`),
-  ]);
-  return { posts, profile };
-}
+A library call blocks until it answers. To run several calls at once, wrap each in a function and pass them to `all` from the built-in `internal.async` module. `all` returns each function's first value in argument order:
+
+```lua
+local async = require("internal.async")
+local db = require("happyview.db")
+local http = require("happyview.http")
+
+function handle(input, ctx)
+  local posts, profile = async.all(
+    function() return db.records("app.example.post"):limit(10):run() end,
+    function() return http.get("https://example.com/" .. input.did) end
+  )
+  return { posts = posts, profile = profile }
+end
 ```
 
   </TabItem>

@@ -12,59 +12,6 @@ Send every create, update, and delete in a collection to an external service, an
 The receiving service should treat each request as "set the state of this URI", keyed by `uri`. The same record can reach this script more than once, so a service that appends a row per request will see duplicates. See [Create scripts may run more than once](/docs/reference/scripts/idempotency).
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local json = require("internal.json")
-local http = require("happyview.http")
-
-function handle(input, ctx)
-  local res = http.post(ctx.env.WEBHOOK_URL, {
-    headers = { ["Content-Type"] = "application/json" },
-    body = json.encode({
-      action = input.action,
-      uri = input.uri,
-      did = input.did,
-      record = input.record,
-    }),
-  })
-
-  if res.status >= 400 then
-    error("webhook answered " .. res.status)
-  end
-
-  -- On delete `record` is null, which still lets the delete proceed.
-  return input.record or true
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import http from "happyview.http";
-
-export default async function handle(input, ctx) {
-  const res = await http.post(ctx.env.WEBHOOK_URL, {
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      action: input.action,
-      uri: input.uri,
-      did: input.did,
-      record: input.record,
-    }),
-  });
-
-  if (res.status >= 400) {
-    throw new Error(`webhook answered ${res.status}`);
-  }
-
-  // `record` is null on delete, so this returns `true` and the delete proceeds.
-  return input.record ?? true;
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -99,6 +46,59 @@ export default async function handle(input: RecordEvent, ctx: Context) {
   // `record` is null on delete, so this returns `true` and the delete proceeds.
   return input.record ?? true;
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import http from "happyview.http";
+
+export default async function handle(input, ctx) {
+  const res = await http.post(ctx.env.WEBHOOK_URL, {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: input.action,
+      uri: input.uri,
+      did: input.did,
+      record: input.record,
+    }),
+  });
+
+  if (res.status >= 400) {
+    throw new Error(`webhook answered ${res.status}`);
+  }
+
+  // `record` is null on delete, so this returns `true` and the delete proceeds.
+  return input.record ?? true;
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local json = require("internal.json")
+local http = require("happyview.http")
+
+function handle(input, ctx)
+  local res = http.post(ctx.env.WEBHOOK_URL, {
+    headers = { ["Content-Type"] = "application/json" },
+    body = json.encode({
+      action = input.action,
+      uri = input.uri,
+      did = input.did,
+      record = input.record,
+    }),
+  })
+
+  if res.status >= 400 then
+    error("webhook answered " .. res.status)
+  end
+
+  -- On delete `record` is null, which still lets the delete proceed.
+  return input.record or true
+end
 ```
 
 </TabItem>

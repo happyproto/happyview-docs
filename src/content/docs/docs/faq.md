@@ -17,7 +17,7 @@ Yes, by default. A record lexicon is indexed unless you set `indexed = false` fo
 
 ## Which languages can I write scripts in?
 
-Lua, JavaScript, and TypeScript. Each runs in an interpreter plugin that you add to your project or instance; see [Languages](/docs/reference/scripts/languages).
+TypeScript, JavaScript, and Lua. Each runs in an interpreter plugin that you add to your project or instance; see [Languages](/docs/reference/scripts/languages).
 
 ## Can I write scripts in Rust?
 

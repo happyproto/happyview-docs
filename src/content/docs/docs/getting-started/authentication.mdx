@@ -99,16 +99,21 @@ Queries may be anonymous. Procedures may not: a procedure called with no credent
 This query answers differently for signed-in and anonymous callers:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-function handle(input, ctx)
-  if ctx.caller_did == nil then
-    return { signedIn = false }
-  end
+```ts
+interface Ctx {
+  caller_did?: string;
+  has_pds_auth: boolean;
+}
 
-  return { signedIn = true, did = ctx.caller_did }
-end
+export default function handle(input: Record<string, unknown>, ctx: Ctx) {
+  if (ctx.caller_did === undefined) {
+    return { signedIn: false };
+  }
+
+  return { signedIn: true, did: ctx.caller_did };
+}
 ```
 
 </TabItem>
@@ -125,21 +130,16 @@ export default function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-interface Ctx {
-  caller_did?: string;
-  has_pds_auth: boolean;
-}
+```lua
+function handle(input, ctx)
+  if ctx.caller_did == nil then
+    return { signedIn = false }
+  end
 
-export default function handle(input: Record<string, unknown>, ctx: Ctx) {
-  if (ctx.caller_did === undefined) {
-    return { signedIn: false };
-  }
-
-  return { signedIn: true, did: ctx.caller_did };
-}
+  return { signedIn = true, did = ctx.caller_did }
+end
 ```
 
 </TabItem>

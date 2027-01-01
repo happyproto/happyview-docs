@@ -36,26 +36,26 @@ A job type is 1 to 128 characters of lowercase letters, digits, `.`, `_`, and `-
 Our script works through a list of items, saves its progress as it goes, and stops early if someone cancels or pauses it:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local log = require("internal.logging")
+```ts
+import log from "internal.logging";
+import type { JobCtx } from "happyview:ctx";
 
----@param ctx happyview.JobCtx
-function handle(input, ctx)
-  local total = #input.items
+export default async function handle(input: { items: unknown[] }, ctx: JobCtx) {
+  const total = input.items.length;
 
-  for i, item in ipairs(input.items) do
-    if ctx.job.should_stop() then
-      return { partial = true, processed = i - 1 }
-    end
+  for (let i = 0; i < total; i++) {
+    if (ctx.job.should_stop()) {
+      return { partial: true, processed: i };
+    }
 
-    log.info("processing item", { index = i })
-    ctx.job.progress({ processed = i, total = total })
-  end
+    log.info("processing item", { index: i });
+    ctx.job.progress({ processed: i + 1, total });
+  }
 
-  return { processed = total }
-end
+  return { processed: total };
+}
 ```
 
 </TabItem>
@@ -85,26 +85,26 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import log from "internal.logging";
-import type { JobCtx } from "happyview:ctx";
+```lua
+local log = require("internal.logging")
 
-export default async function handle(input: { items: unknown[] }, ctx: JobCtx) {
-  const total = input.items.length;
+---@param ctx happyview.JobCtx
+function handle(input, ctx)
+  local total = #input.items
 
-  for (let i = 0; i < total; i++) {
-    if (ctx.job.should_stop()) {
-      return { partial: true, processed: i };
-    }
+  for i, item in ipairs(input.items) do
+    if ctx.job.should_stop() then
+      return { partial = true, processed = i - 1 }
+    end
 
-    log.info("processing item", { index: i });
-    ctx.job.progress({ processed: i + 1, total });
-  }
+    log.info("processing item", { index = i })
+    ctx.job.progress({ processed = i, total = total })
+  end
 
-  return { processed: total };
-}
+  return { processed = total }
+end
 ```
 
 </TabItem>
@@ -119,15 +119,15 @@ Nice. Jobs are queued from scripts, with `create(job_type, input)` from the `hap
 `com.example.startExport` stands in for a procedure our project defines, so the file is `src/lexicons/com/example/startExport.lua`, next to `startExport.json`. Let's have it queue an `export` job and answer straight away with its id:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
+<TabItem label="TypeScript">
 
-```lua
-local jobs = require("happyview.jobs")
+```ts
+import jobs from "happyview.jobs";
 
-function handle(input, ctx)
-  local id = jobs.create("export", { items = input.items })
-  return { job_id = id }
-end
+export default async function handle(input: { items: unknown[] }) {
+  const id = await jobs.create("export", { items: input.items });
+  return { job_id: id };
+}
 ```
 
 </TabItem>
@@ -143,15 +143,15 @@ export default async function handle(input, ctx) {
 ```
 
 </TabItem>
-<TabItem label="TypeScript">
+<TabItem label="Lua">
 
-```ts
-import jobs from "happyview.jobs";
+```lua
+local jobs = require("happyview.jobs")
 
-export default async function handle(input: { items: unknown[] }) {
-  const id = await jobs.create("export", { items: input.items });
-  return { job_id: id };
-}
+function handle(input, ctx)
+  local id = jobs.create("export", { items = input.items })
+  return { job_id = id }
+end
 ```
 
 </TabItem>
@@ -165,7 +165,7 @@ Queuing a job whose type has no job script doesn't fail. The job fails when the 
 
 By default a job can't write to anyone's PDS: `ctx.has_pds_auth` is `false`, and library calls that write as the caller, such as `record.create`, fail with `NO_SESSION`. Reads, HTTP, and local index writes all work.
 
-To let the job write as the user who queued it, pass `{ auth = true }` (Lua) or `{ auth: true }` (JavaScript and TypeScript) as the third argument. The queuing script must itself have an app's DPoP session to pass on, such as a procedure an app calls for a signed-in user; without one, `create` fails with `NO_SESSION`. If that session has ended by the time the job runs, the job's writes as the user fail.
+To let the job write as the user who queued it, pass `{ auth: true }` (TypeScript and JavaScript) or `{ auth = true }` (Lua) as the third argument. The queuing script must itself have an app's DPoP session to pass on, such as a procedure an app calls for a signed-in user; without one, `create` fails with `NO_SESSION`. If that session has ended by the time the job runs, the job's writes as the user fail.
 
 ## The `ctx.job` object
 

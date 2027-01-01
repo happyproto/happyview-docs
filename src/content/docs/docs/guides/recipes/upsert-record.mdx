@@ -1,6 +1,6 @@
 ---
 title: Upsert a record
-description: A procedure script that creates a record, or updates it when the app sends its rkey, in Lua, JavaScript, and TypeScript.
+description: A procedure script that creates a record, or updates it when the app sends its rkey, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -10,68 +10,6 @@ Create a new record, or update an existing one when the app provides its rkey.
 **Trigger:** `xrpc.procedure:<nsid>`. **Needs:** `happyview-db`, `happyview-record`.
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local time = require("internal.time")
-local tids = require("internal.tids")
-local db = require("happyview.db")
-local record = require("happyview.record")
-
-local COLLECTION = "xyz.statusphere.status"
-
-function handle(input, ctx)
-  local rkey = input.rkey or tids.create()
-  local uri = "at://" .. ctx.caller_did .. "/" .. COLLECTION .. "/" .. rkey
-  local ts = time.to_iso8601(time.now())
-
-  local existing = db.get(uri)
-  if existing then
-    local body = existing.record
-    body.status = input.status
-    body.updatedAt = ts
-    return record.put(uri, body)
-  end
-
-  return record.create(COLLECTION, {
-    status = input.status,
-    createdAt = ts,
-    updatedAt = ts,
-  }, { rkey = rkey })
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import time from "internal.time";
-import tids from "internal.tids";
-import db from "happyview.db";
-import record from "happyview.record";
-
-const COLLECTION = "xyz.statusphere.status";
-
-export default async function handle(input, ctx) {
-  const rkey = input.rkey ?? tids.create();
-  const uri = `at://${ctx.caller_did}/${COLLECTION}/${rkey}`;
-  const ts = time.to_iso8601(time.now());
-
-  const existing = await db.get(uri);
-  if (existing) {
-    const body = { ...existing.record, status: input.status, updatedAt: ts };
-    return record.put(uri, body);
-  }
-
-  return record.create(
-    COLLECTION,
-    { status: input.status, createdAt: ts, updatedAt: ts },
-    { rkey },
-  );
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -108,6 +46,68 @@ export default async function handle(input: Input, ctx: Context) {
     { rkey },
   );
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import time from "internal.time";
+import tids from "internal.tids";
+import db from "happyview.db";
+import record from "happyview.record";
+
+const COLLECTION = "xyz.statusphere.status";
+
+export default async function handle(input, ctx) {
+  const rkey = input.rkey ?? tids.create();
+  const uri = `at://${ctx.caller_did}/${COLLECTION}/${rkey}`;
+  const ts = time.to_iso8601(time.now());
+
+  const existing = await db.get(uri);
+  if (existing) {
+    const body = { ...existing.record, status: input.status, updatedAt: ts };
+    return record.put(uri, body);
+  }
+
+  return record.create(
+    COLLECTION,
+    { status: input.status, createdAt: ts, updatedAt: ts },
+    { rkey },
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local time = require("internal.time")
+local tids = require("internal.tids")
+local db = require("happyview.db")
+local record = require("happyview.record")
+
+local COLLECTION = "xyz.statusphere.status"
+
+function handle(input, ctx)
+  local rkey = input.rkey or tids.create()
+  local uri = "at://" .. ctx.caller_did .. "/" .. COLLECTION .. "/" .. rkey
+  local ts = time.to_iso8601(time.now())
+
+  local existing = db.get(uri)
+  if existing then
+    local body = existing.record
+    body.status = input.status
+    body.updatedAt = ts
+    return record.put(uri, body)
+  end
+
+  return record.create(COLLECTION, {
+    status = input.status,
+    createdAt = ts,
+    updatedAt = ts,
+  }, { rkey = rkey })
+end
 ```
 
 </TabItem>

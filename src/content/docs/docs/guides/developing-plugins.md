@@ -505,7 +505,7 @@ Leaving something out is never an error: an export with no `returns` is typed as
 
 #### Naming
 
-A library's names reach a script as the surface spells them, in every language: `namespace`, export `name`, and method names are all snake_case, so `save_local` is `record.save_local` in Lua, JavaScript, and TypeScript alike. A namespace resolves by exact match, so a library published as `happyview.linked_repos` is loaded as `require("happyview.linked_repos")` or `import linkedRepos from "happyview.linked_repos"`.
+A library's names reach a script as the surface spells them, in every language: `namespace`, export `name`, and method names are all snake_case, so `save_local` is `record.save_local` in TypeScript, JavaScript, and Lua alike. A namespace resolves by exact match, so a library published as `happyview.linked_repos` is loaded as `require("happyview.linked_repos")` or `import linkedRepos from "happyview.linked_repos"`.
 
 #### Kinds and objects
 

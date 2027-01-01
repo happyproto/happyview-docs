@@ -662,7 +662,7 @@ curl -X POST http://127.0.0.1:3000/admin/scripts \
 | Field         | Type   | Required | Description                                                    |
 | ------------- | ------ | -------- | -------------------------------------------------------------- |
 | `id`          | string | yes      | Trigger string (e.g. `record.index:xyz.statusphere.status`)    |
-| `script_type` | string | no       | Script language; defaults to `"lua"`. Must be one an installed interpreter claims |
+| `script_type` | string | no       | Script language. Must be one an installed interpreter claims. When it's left out, a replaced script keeps its language and a new one is `"typescript"`, which is refused if no TypeScript interpreter is installed |
 | `body`        | string | yes      | The script source code                                         |
 | `description` | string | no       | Human-readable description (max 300 bytes of UTF-8). An empty string is stored as `null` |
 

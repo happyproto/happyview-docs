@@ -11,9 +11,9 @@ Code that runs on your instance when something happens: an XRPC query or
 procedure is called, a record or label arrives, or a job runs. Every script
 defines `handle(input, ctx)`. `input` is what the trigger passes (a query's
 parameters, a procedure's body, the record event). `ctx` carries the caller
-and the run's context. A script loads what it needs with `require`. Scripts
-are written in a language an installed [interpreter](#interpreter) runs: Lua,
-JavaScript, or TypeScript.
+and the run's context. A script loads what it needs with `import`, or
+`require` in Lua. Scripts are written in a language an installed
+[interpreter](#interpreter) runs: TypeScript, JavaScript, or Lua.
 
 v2's script globals (`db`, `Record`, `params`, and 29 others) are gone in v3.
 See [Migrating scripts to v3](/docs/guides/migrating-scripts).
@@ -35,7 +35,7 @@ configures the [instance](#instance).
 
 ### Language
 
-What a [script](#script) is written in: Lua, JavaScript, or TypeScript. Each is
+What a [script](#script) is written in: TypeScript, JavaScript, or Lua. Each is
 run by its own [interpreter](#interpreter).
 
 ### Interpreter

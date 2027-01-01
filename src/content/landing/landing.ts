@@ -1,11 +1,11 @@
 // Copy for the happyview.dev landing page. Copy only: the page's layout and
 // components are the docs site's `Landing.astro`. Every claim is sourced in
 // CLAIMS.md beside this file; the sample files under sample/ are a project that
-// ran on HappyView 3.0.0-alpha.42 and produced the response below.
+// ran on HappyView 3.0.0-beta.56 and produced the response below.
 import toml from './sample/happyview.toml?raw'
 import lexicon from './sample/src/lexicons/com/example/hello.json?raw'
-import script from './sample/src/lexicons/com/example/hello.lua?raw'
-import test from './sample/src/lexicons/com/example/hello.test.lua?raw'
+import script from './sample/src/lexicons/com/example/hello.ts?raw'
+import test from './sample/src/lexicons/com/example/hello.test.ts?raw'
 
 export type Link = { label: string; href: string }
 
@@ -14,7 +14,7 @@ export const hero = {
 	title: 'Write the lexicon. HappyView serves the API.',
 	// 25 words.
 	subline:
-		'An open-source AppView for atproto. Each query or procedure lexicon becomes an XRPC endpoint, a short Lua, JavaScript, or TypeScript script answers it, and HappyView indexes your records.',
+		'An open-source AppView for atproto. Each query or procedure lexicon becomes an XRPC endpoint, a short TypeScript, JavaScript, or Lua script answers it, and HappyView indexes your records.',
 	ctas: {
 		primary: { label: 'Get started', href: '/docs/getting-started/installation' },
 		secondary: { label: 'View on GitHub', href: 'https://github.com/gamesgamesgamesgamesgames/happyview' },
@@ -39,7 +39,7 @@ export const sample = {
 	tabs: [
 		{ label: 'Request', lang: 'shell', code: `$ hpy happyview dev\n\n$ ${request}\n${response}` },
 		{ label: 'Lexicon', path: 'src/lexicons/com/example/hello.json', lang: 'json', code: lexicon },
-		{ label: 'Script', path: 'src/lexicons/com/example/hello.lua', lang: 'lua', code: script },
+		{ label: 'Script', path: 'src/lexicons/com/example/hello.ts', lang: 'typescript', code: script },
 		{ label: 'happyview.toml', path: 'happyview.toml', lang: 'toml', code: toml },
 	] satisfies SampleTab[],
 	after: 'Change the script, save it, and call it again: the new version answers, with no restart.',
@@ -48,11 +48,11 @@ export const sample = {
 	// Not in the tabbed design. Here in case the page wants a fifth tab.
 	test: {
 		label: 'Test',
-		path: 'src/lexicons/com/example/hello.test.lua',
-		lang: 'lua',
+		path: 'src/lexicons/com/example/hello.test.ts',
+		lang: 'typescript',
 		code: test,
 		run: 'hpy happyview test',
-		output: ' PASS  src/lexicons/com/example/hello.test.lua (1 tests) 124ms',
+		output: ' PASS  src/lexicons/com/example/hello.test.ts (1 tests) 200ms',
 	},
 }
 
@@ -72,7 +72,7 @@ export const capabilities: Tile[] = [
 		href: '/docs/getting-started/queries-and-procedures',
 	},
 	{
-		title: 'Lua, JavaScript, or TypeScript',
+		title: 'TypeScript, JavaScript, or Lua',
 		blurb: 'Each language is an interpreter plugin from the registry. Install the ones your scripts are written in.',
 		href: '/docs/getting-started/scripts',
 	},
@@ -127,7 +127,7 @@ export const hosting = {
 	managed: {
 		title: 'HappyProto',
 		points: [
-			'Your instance at your-app.hpy.at, with Lua already installed.',
+			'Your instance at your-app.hpy.at, with TypeScript already installed.',
 			'Deploy a project from your terminal with `hpy happyview deploy` (hpy 1.0 beta).',
 			'Three plan sizes, from 512 MB of memory and 5 GB of storage.',
 			'In beta now, by invite.',

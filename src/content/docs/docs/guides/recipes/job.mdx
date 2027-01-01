@@ -1,6 +1,6 @@
 ---
 title: A background job
-description: A procedure that queues a job and the job script that processes it, reporting progress and stopping when asked, in Lua, JavaScript, and TypeScript.
+description: A procedure that queues a job and the job script that processes it, reporting progress and stopping when asked, in TypeScript, JavaScript, and Lua.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -14,30 +14,6 @@ A procedure that queues a job, and the job script that does the work in the back
 The procedure queues the job and returns straight away with its id:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local jobs = require("happyview.jobs")
-
-function handle(input, ctx)
-  local id = jobs.create("app.example.process", { items = input.items })
-  return { job_id = id }
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import jobs from "happyview.jobs";
-
-export default async function handle(input, ctx) {
-  const id = await jobs.create("app.example.process", { items: input.items });
-  return { job_id: id };
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -50,6 +26,30 @@ export default async function handle(input: { items: unknown[] }) {
 ```
 
 </TabItem>
+<TabItem label="JavaScript">
+
+```js
+import jobs from "happyview.jobs";
+
+export default async function handle(input, ctx) {
+  const id = await jobs.create("app.example.process", { items: input.items });
+  return { job_id: id };
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local jobs = require("happyview.jobs")
+
+function handle(input, ctx)
+  local id = jobs.create("app.example.process", { items = input.items })
+  return { job_id = id }
+end
+```
+
+</TabItem>
 </Tabs>
 
 ## Run the job
@@ -57,50 +57,6 @@ export default async function handle(input: { items: unknown[] }) {
 The job script works through `input.items`, saves progress as it goes, and stops early if the job is cancelled or paused:
 
 <Tabs syncKey="lang">
-<TabItem label="Lua">
-
-```lua
-local log = require("internal.logging")
-
-function handle(input, ctx)
-  local total = #input.items
-
-  for i, item in ipairs(input.items) do
-    if ctx.job.should_stop() then
-      return { partial = true, processed = i - 1 }
-    end
-
-    log.info("processing", { job_id = ctx.job.id, index = i })
-    ctx.job.progress({ processed = i, total = total })
-  end
-
-  return { processed = total }
-end
-```
-
-</TabItem>
-<TabItem label="JavaScript">
-
-```js
-import log from "internal.logging";
-
-export default async function handle(input, ctx) {
-  const total = input.items.length;
-
-  for (let i = 0; i < total; i++) {
-    if (ctx.job.should_stop()) {
-      return { partial: true, processed: i };
-    }
-
-    log.info("processing", { job_id: ctx.job.id, index: i + 1 });
-    ctx.job.progress({ processed: i + 1, total });
-  }
-
-  return { processed: total };
-}
-```
-
-</TabItem>
 <TabItem label="TypeScript">
 
 ```ts
@@ -127,6 +83,50 @@ export default async function handle(input: { items: unknown[] }, ctx: { job: Jo
 
   return { processed: total };
 }
+```
+
+</TabItem>
+<TabItem label="JavaScript">
+
+```js
+import log from "internal.logging";
+
+export default async function handle(input, ctx) {
+  const total = input.items.length;
+
+  for (let i = 0; i < total; i++) {
+    if (ctx.job.should_stop()) {
+      return { partial: true, processed: i };
+    }
+
+    log.info("processing", { job_id: ctx.job.id, index: i + 1 });
+    ctx.job.progress({ processed: i + 1, total });
+  }
+
+  return { processed: total };
+}
+```
+
+</TabItem>
+<TabItem label="Lua">
+
+```lua
+local log = require("internal.logging")
+
+function handle(input, ctx)
+  local total = #input.items
+
+  for i, item in ipairs(input.items) do
+    if ctx.job.should_stop() then
+      return { partial = true, processed = i - 1 }
+    end
+
+    log.info("processing", { job_id = ctx.job.id, index = i })
+    ctx.job.progress({ processed = i, total = total })
+  end
+
+  return { processed = total }
+end
 ```
 
 </TabItem>

@@ -39,7 +39,7 @@ Scaffold a new project in a new directory. Prompts for what the flags don't give
 | --- | --- | --- |
 | `--name <dir>` | required | Directory to create, relative to the current one. |
 | `--superadmin <did>` | the account `hpy registry login` holds | The DID given the superadmin privilege on the local instance. |
-| `--interpreter <language>` | `lua` | An interpreter to add: `lua`, `javascript`, or `typescript`. Repeatable. |
+| `--interpreter <language>` | `typescript`, or `lua` when the registry has no TypeScript | An interpreter to add: `typescript`, `javascript`, or `lua`. Repeatable. |
 | `--library <library>` | none | A library to add, by namespace or project name. Repeatable. |
 | `--project <at-uri>` | none | The registry project to take a plugin from, when more than one answers to the same name. Repeatable. |
 | `--app-name <name>` | the directory's name | `[instance] app_name`. |

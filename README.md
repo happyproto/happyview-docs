@@ -26,7 +26,7 @@ bun run test:browser  # search and the client router in Chromium; run after a bu
 
 ## Writing a page
 
-Every page has a `title` in sentence case and a one-sentence `description`. A how-to page may list `prerequisites`, as paths. Use Starlight's asides (`:::note`, `:::tip`, `:::caution`, `:::danger`) for callouts, and `<Tabs syncKey="lang">` from `@astrojs/starlight/components` for code in several languages, in the order Lua, JavaScript, TypeScript.
+Every page has a `title` in sentence case and a one-sentence `description`. A how-to page may list `prerequisites`, as paths. Use Starlight's asides (`:::note`, `:::tip`, `:::caution`, `:::danger`) for callouts, and `<Tabs syncKey="lang">` from `@astrojs/starlight/components` for code in several languages, in the order TypeScript, JavaScript, Lua.
 
 Reference pages own every key, flag and field. A guide explains the few a reader needs first and links to the reference for the rest. Give every v3 diagram an `accTitle`; a test checks it.
 
